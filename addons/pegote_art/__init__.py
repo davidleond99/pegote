@@ -16,7 +16,7 @@ def _load_chart_template(env):
 def post_init_hook(env):
     """Idioma español, zona horaria y plan contable español."""
     env["res.lang"]._activate_and_install_lang("es_ES")
-    env.ref("base.main_company").partner_id.lang = "es_ES"
+    env.ref("base.main_company").partner_id.write({"lang": "es_ES", "tz": "Europe/Madrid"})
     env.ref("base.user_admin").write({"lang": "es_ES", "tz": "Europe/Madrid"})
 
     if env.registry.loaded:
