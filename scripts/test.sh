@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Ejecuta los tests de los módulos Pegote en una BD efímera.
+# Uso: scripts/test.sh [test-tags]   (por defecto: /pegote_art,/pegote_brand)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+TAGS="${1:-/pegote_art,/pegote_brand}"
+DB="pegote_test_$(date +%s)"
+LOG="$(mktemp -t pegote-test)"
+
+cleanup() {
+  docker compose exec -T db dropdb -U "${POSTGRES_USER:-odoo}" --if-exists "$DB" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+docker compose up -d db >/dev/null
+set +e
+docker compose run --rm -T odoo \
+  -c /etc/odoo/odoo.conf -d "$DB" \
+  -i pegote_art,pegote_brand \
+  --test-enable --test-tags "$TAGS" \
+  --stop-after-init --without-demo=all --log-level=test 2>&1 | tee "$LOG"
+status=${PIPESTATUS[0]}
+set -e
+
+# Odoo puede salir con 0 aunque haya tests fallidos: exigimos el resumen limpio
+# y ninguna línea de log de nivel ERROR o CRITICAL.
+if [ "$status" -ne 0 ] \
+  || ! grep -Eq "odoo\.tests\.result: 0 failed, 0 error\(s\) of [1-9][0-9]* tests" "$LOG" \
+  || grep -Eq "^[0-9-]+ [0-9:,]+ [0-9]+ (ERROR|CRITICAL) " "$LOG"; then
+  echo "❌ Tests en rojo" >&2
+  exit 1
+fi
+echo "✅ Tests en verde"

@@ -1,0 +1,15 @@
+# Código de referencia y fuente Odoo Enterprise (no se versiona)
+vendor/
+*.tar.gz
+
+# Secretos y local
+.env
+.claude/settings.local.json
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+

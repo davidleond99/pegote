@@ -1,0 +1,14 @@
+# Imagen oficial como base: aporta Python, wkhtmltopdf y dependencias del sistema.
+# El código que se ejecuta es el de vendor/odoo (19.0+e), montado en /opt/odoo.
+FROM odoo:19.0
+
+USER root
+# Dependencias Python que pida vendor/odoo/requirements.txt y no traiga la imagen.
+# COPY requirements-extra.txt /tmp/
+# RUN pip3 install --no-cache-dir --break-system-packages -r /tmp/requirements-extra.txt
+
+ENV PYTHONPATH=/opt/odoo
+USER odoo
+
+ENTRYPOINT ["python3", "/opt/odoo/setup/odoo"]
+CMD ["-c", "/etc/odoo/odoo.conf"]
