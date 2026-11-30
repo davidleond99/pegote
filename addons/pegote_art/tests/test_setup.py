@@ -20,6 +20,7 @@ class TestSetup(TransactionCase):
         self.assertEqual(company.country_id, self.env.ref("base.es"))
         self.assertEqual(company.currency_id, self.env.ref("base.EUR"))
         self.assertEqual(company.chart_template, "es_pymes")
+        self.assertEqual(company.tz, "Europe/Madrid")
 
     def test_spanish_language(self):
         self.assertTrue(self.env["res.lang"]._lang_get("es_ES").active)
