@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- "Powered by Odoo" en el lateral de presupuestos y facturas. -->
+    <template id="portal_record_sidebar" inherit_id="portal.portal_record_sidebar">
+        <xpath expr="//a[contains(@href, 'odoo.com')]/.." position="replace"/>
+    </template>
+
+    <!-- Botón "Connect with your software!" y su modal (promoción de Odoo). -->
+    <template id="sale_order_portal_template" inherit_id="sale.sale_order_portal_template">
+        <xpath expr="//div[@t-if='sale_order._get_edi_builders()']" position="replace"/>
+        <xpath expr="//div[@id='sale_portal_connect_software_modal']" position="replace"/>
+    </template>
+
+    <!-- Condiciones por defecto: frase que menciona a Odoo S.A. -->
+    <template id="account_default_terms_and_conditions" inherit_id="account.account_default_terms_and_conditions">
+        <xpath expr="//h1/following-sibling::p[2]" position="replace"/>
+    </template>
+</odoo>

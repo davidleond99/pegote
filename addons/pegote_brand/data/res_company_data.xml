@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Logo provisional (recortado de la tabla de precios). Sustituir por el original del cliente. -->
+    <record id="base.main_company" model="res.company">
+        <field name="logo" type="base64" file="pegote_brand/static/img/logo.png"/>
+        <field name="primary_color">#7C0B0C</field>
+        <field name="secondary_color">#2B2B2B</field>
+        <field name="email_primary_color">#7C0B0C</field>
+        <field name="email_secondary_color">#7C0B0C</field>
+    </record>
+
+    <!-- Autor de los mensajes automáticos ("OdooBot") visible en el portal y en correos. -->
+    <record id="base.partner_root" model="res.partner">
+        <field name="name">Pegote Art</field>
+        <field name="image_1920" type="base64" file="pegote_brand/static/img/logo.png"/>
+    </record>
+</odoo>

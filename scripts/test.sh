@@ -9,7 +9,7 @@ DB="pegote_test_$(date +%s)"
 LOG="$(mktemp -t pegote-test)"
 
 cleanup() {
-  docker compose exec -T db dropdb -U "${POSTGRES_USER:-odoo}" --if-exists "$DB" >/dev/null 2>&1 || true
+  docker compose exec -T db dropdb -U "${POSTGRES_USER:-odoo}" --if-exists --force "$DB" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 

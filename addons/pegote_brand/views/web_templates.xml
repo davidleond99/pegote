@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Título y favicon por defecto de todas las páginas públicas. -->
+    <template id="layout" inherit_id="web.layout">
+        <xpath expr="//head/title" position="replace">
+            <title t-esc="title or 'Pegote Art'"/>
+        </xpath>
+        <xpath expr="//head/link[@rel='shortcut icon']" position="attributes">
+            <attribute name="t-att-href">x_icon or '/pegote_brand/static/img/favicon.ico'</attribute>
+        </xpath>
+    </template>
+
+    <!-- Pie "Powered by Odoo" del portal, pago y páginas de error. -->
+    <template id="brand_promotion" inherit_id="web.brand_promotion">
+        <xpath expr="//div[hasclass('o_brand_promotion')]" position="replace"/>
+    </template>
+
+    <!-- Pie del login: "Manage Databases" y "Powered by Odoo". -->
+    <template id="login_layout" inherit_id="web.login_layout">
+        <xpath expr="//div[@t-if='not disable_footer']" position="replace"/>
+    </template>
+
+    <!-- Títulos de informes PDF y su vista previa. -->
+    <template id="report_layout" inherit_id="web.report_layout">
+        <xpath expr="//head/title" position="replace">
+            <title><t t-esc="title or 'Pegote Art'"/></title>
+        </xpath>
+    </template>
+    <template id="report_preview_layout" inherit_id="web.report_preview_layout">
+        <xpath expr="//head/title" position="replace">
+            <title><t t-esc="title or 'Pegote Art'"/></title>
+        </xpath>
+    </template>
+</odoo>
