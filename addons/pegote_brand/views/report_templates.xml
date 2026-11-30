@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Logo de Odoo en el centro de los QR de pago: se sustituye por el de Pegote. -->
+    <template id="report_invoice_document" inherit_id="account.report_invoice_document">
+        <xpath expr="(//img[@id='qrcode_odoo_logo'])[1]" position="attributes">
+            <attribute name="src">/pegote_brand/static/img/logo.png</attribute>
+        </xpath>
+        <xpath expr="(//img[@id='qrcode_odoo_logo'])[2]" position="attributes">
+            <attribute name="src">/pegote_brand/static/img/logo.png</attribute>
+        </xpath>
+    </template>
+    <template id="report_invoice_qr_code_preview" inherit_id="account.report_invoice_qr_code_preview">
+        <xpath expr="//img[@id='qrcode_odoo_logo']" position="attributes">
+            <attribute name="src">/pegote_brand/static/img/logo.png</attribute>
+        </xpath>
+    </template>
+</odoo>

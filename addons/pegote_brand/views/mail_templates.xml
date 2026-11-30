@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Pie de correos: se quita "Powered by Odoo" y se conserva el enlace de baja. -->
+    <template id="mail_notification_layout" inherit_id="mail.mail_notification_layout">
+        <xpath expr="//div[@t-if='show_footer'][a[contains(@href, 'odoo.com')]]" position="before">
+            <div t-if="show_footer" id="pegote_mail_footer" style="color: #555555; font-size:11px;"/>
+        </xpath>
+        <xpath expr="//div[@id='pegote_mail_footer']" position="inside">
+            <xpath expr="//span[@id='mail_unfollow']" position="move"/>
+        </xpath>
+        <xpath expr="//div[@t-if='show_footer'][a[contains(@href, 'odoo.com')]]" position="replace"/>
+    </template>
+
+    <template id="mail_notification_light" inherit_id="mail.mail_notification_light">
+        <xpath expr="//tr[td/a[contains(@href, 'odoo.com')]]" position="before">
+            <tr><td align="center" id="pegote_mail_footer" style="min-width: 590px;"/></tr>
+        </xpath>
+        <xpath expr="//td[@id='pegote_mail_footer']" position="inside">
+            <xpath expr="//span[@id='mail_unfollow']" position="move"/>
+        </xpath>
+        <xpath expr="//tr[td/a[contains(@href, 'odoo.com')]]" position="replace"/>
+    </template>
+
+    <template id="reset_password_email" inherit_id="auth_signup.reset_password_email">
+        <xpath expr="//tr[td/table/tr/td/a[contains(@href, 'odoo.com')]]" position="replace"/>
+    </template>
+</odoo>

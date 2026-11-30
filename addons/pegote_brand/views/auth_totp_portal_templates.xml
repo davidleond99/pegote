@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Enlace a la documentación de odoo.com junto a "Autenticación de dos factores". -->
+    <template id="totp_portal_hook" inherit_id="auth_totp_portal.totp_portal_hook">
+        <xpath expr="//a[contains(@href, 'odoo.com')]" position="replace"/>
+    </template>
+</odoo>
