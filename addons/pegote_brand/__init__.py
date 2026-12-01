@@ -1,6 +1,6 @@
 from odoo.tools import pdf as odoo_pdf
 
-from . import models
+from . import controllers, models
 
 PDF_METADATA = {"/Creator": "Pegote Art", "/Producer": "Pegote Art"}
 

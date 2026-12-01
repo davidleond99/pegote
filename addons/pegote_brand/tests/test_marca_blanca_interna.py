@@ -1,0 +1,111 @@
+"""Marca blanca interna: el backend que usa el equipo de Pegote no muestra "Odoo"."""
+
+from odoo.tests import HttpCase, new_test_user, tagged
+
+from .test_marca_blanca import odoo_mentions
+
+GRANATE_RGB = "rgb(124, 11, 12)"
+
+# Comprobaciones en el navegador sobre el cliente web ya cargado.
+BACKEND_JS = """
+const { ErrorDialog, ClientErrorDialog, NetworkErrorDialog } =
+    odoo.loader.modules.get("@web/core/errors/error_dialogs");
+const { Dialog } = odoo.loader.modules.get("@web/core/dialog/dialog");
+const { registry } = odoo.loader.modules.get("@web/core/registry");
+const problems = [];
+const titles = [ErrorDialog.title, ClientErrorDialog.title, NetworkErrorDialog.title,
+                Dialog.defaultProps.title, document.title];
+for (const title of titles) {
+    if (/odoo/i.test(String(title))) problems.push(`título: ${title}`);
+}
+const userMenu = registry.category("user_menuitems");
+for (const key of ["support", "odoo_account"]) {
+    if (userMenu.contains(key)) problems.push(`menú de usuario: ${key}`);
+}
+const btn = document.createElement("button");
+btn.className = "btn btn-primary";
+document.body.appendChild(btn);
+const color = getComputedStyle(btn).backgroundColor;
+btn.remove();
+if (color !== "%(granate)s") problems.push(`color primario: ${color}`);
+if (problems.length) {
+    console.error("Odoo visible en el backend: " + problems.join(" | "));
+} else {
+    console.log("test successful");
+}
+""" % {"granate": GRANATE_RGB}
+
+# Portal (assets_frontend): aviso de sesión caducada y color primario.
+FRONTEND_JS = """
+const { registry } = odoo.loader.modules.get("@web/core/registry");
+const problems = [];
+const expired = registry.category("error_notifications").get("odoo.http.SessionExpiredException");
+for (const text of [expired.title, expired.message]) {
+    if (/odoo/i.test(String(text))) problems.push(`sesión caducada: ${text}`);
+}
+const btn = document.querySelector(".btn-primary");
+const color = btn && getComputedStyle(btn).backgroundColor;
+if (color !== "%(granate)s") problems.push(`color primario: ${color}`);
+if (problems.length) {
+    console.error("Odoo visible en el portal: " + problems.join(" | "));
+} else {
+    console.log("test successful");
+}
+""" % {"granate": GRANATE_RGB}
+
+
+@tagged("post_install", "-at_install", "pegote", "marca_blanca")
+class TestMarcaBlancaInterna(HttpCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.agent = new_test_user(
+            cls.env, login="agente_interno", password="agente_interno",
+            groups="base.group_user", name="Agente Interno", lang="es_ES",
+        )
+
+    def setUp(self):
+        super().setUp()
+        # Sesión anónima ligada a la BD de test (si no, sale el selector de BD).
+        self.authenticate(None, None)
+
+    def test_webclient_head(self):
+        self.authenticate("agente_interno", "agente_interno")
+        response = self.url_open("/odoo")
+        self.assertEqual(response.status_code, 200)
+        page = response.text
+        self.assertIn("<title>Pegote Art</title>", page)
+        self.assertIn("/pegote_brand/static/img/favicon.ico", page)
+        self.assertIn("/pegote_brand/static/img/icon-ios.png", page)
+        self.assertIn('content="#7C0B0C"', page)
+        self.assertNotIn("odoo-icon", page)
+        self.assertNotIn("#714B67", page)
+
+    def test_webmanifest(self):
+        manifest = self.url_open("/web/manifest.webmanifest").json()
+        self.assertEqual(manifest["name"], "Pegote Art")
+        self.assertEqual(manifest["theme_color"], "#7C0B0C")
+        self.assertTrue(manifest["icons"])
+        for icon in manifest["icons"]:
+            self.assertTrue(icon["src"].startswith("/pegote_brand/static/img/"), icon)
+            self.assertEqual(self.url_open(icon["src"]).status_code, 200, icon["src"])
+
+    def test_offline_page(self):
+        response = self.url_open("/odoo/offline")
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(odoo_mentions(response.text), odoo_mentions(response.text))
+
+    def test_js_translations_es(self):
+        """Los textos nuevos de los diálogos llegan traducidos al cliente web."""
+        self.env["res.lang"]._activate_lang("es_ES")
+        response = self.url_open("/web/webclient/translations?lang=es_ES&mods=pegote_brand")
+        terms = response.json()["modules"]["pegote_brand"]["messages"]
+        translated = {term["id"]: term["string"] for term in terms}
+        self.assertEqual(translated.get("Session Expired"), "Sesión caducada")
+        self.assertEqual(translated.get("Server Error"), "Error del servidor")
+
+    def test_backend_js(self):
+        self.browser_js("/odoo", BACKEND_JS, ready="odoo.isReady", login="agente_interno")
+
+    def test_portal_js(self):
+        self.browser_js("/web/login", FRONTEND_JS, ready="odoo.isReady")

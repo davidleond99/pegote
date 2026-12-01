@@ -1,0 +1,78 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# * pegote_brand
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0+e\n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Language: es\n"
+
+#. module: pegote_brand
+#: model_terms:ir.ui.view,arch_db:pegote_brand.webclient_offline
+msgid ""
+"Check your network connection and come back here. Pegote Art will load as "
+"soon as you're back online."
+msgstr ""
+"Revisa tu conexión y vuelve a intentarlo. Pegote Art se cargará en cuanto "
+"vuelvas a estar en línea."
+
+#. module: pegote_brand
+#. odoo-javascript
+#: code:addons/pegote_brand/static/src/js/error_dialogs.js:0
+msgid "Client Error"
+msgstr "Error del cliente"
+
+#. module: pegote_brand
+#. odoo-javascript
+#: code:addons/pegote_brand/static/src/js/error_dialogs.js:0
+msgid "Error"
+msgstr "Error"
+
+#. module: pegote_brand
+#. odoo-javascript
+#: code:addons/pegote_brand/static/src/js/error_dialogs.js:0
+msgid "Network Error"
+msgstr "Error de red"
+
+#. module: pegote_brand
+#. odoo-javascript
+#: code:addons/pegote_brand/static/src/xml/notification_alert.xml:0
+msgid ""
+"Push notifications have been blocked. Go to your browser settings to allow "
+"them."
+msgstr ""
+"Se han bloqueado las notificaciones push. Ve a la configuración de tu "
+"navegador para permitirlas."
+
+#. module: pegote_brand
+#. odoo-javascript
+#: code:addons/pegote_brand/static/src/js/error_dialogs.js:0
+msgid "Server Error"
+msgstr "Error del servidor"
+
+#. module: pegote_brand
+#. odoo-javascript
+#: code:addons/pegote_brand/static/src/js/public_error_notifications.js:0
+#: code:addons/pegote_brand/static/src/xml/error_dialogs.xml:0
+msgid "Session Expired"
+msgstr "Sesión caducada"
+
+#. module: pegote_brand
+#. odoo-javascript
+#: code:addons/pegote_brand/static/src/js/error_dialogs.js:0
+msgid "Warning"
+msgstr "Advertencia"
+
+#. module: pegote_brand
+#. odoo-javascript
+#: code:addons/pegote_brand/static/src/js/public_error_notifications.js:0
+#: code:addons/pegote_brand/static/src/xml/error_dialogs.xml:0
+msgid "Your session expired. The current page is about to be refreshed."
+msgstr "Tu sesión ha caducado. La página se va a recargar."
