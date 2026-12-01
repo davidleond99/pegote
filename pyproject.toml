@@ -1,0 +1,34 @@
+# Configuración de herramientas (no es un paquete instalable).
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"  # mínimo soportado por Odoo 19
+extend-exclude = ["vendor", "tarea", "docs"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # orden de imports
+    "UP",       # sintaxis moderna de Python
+    "B",        # bugbear
+    "C4",       # comprensiones
+    "PIE",
+    "RUF",
+]
+ignore = [
+    "RUF012",   # atributos de clase mutables (_inherit, _sql_constraints… de Odoo)
+    "RUF001", "RUF002", "RUF003",  # caracteres ambiguos: textos en español
+    "UP031",    # formato con % (estilo de Odoo; evita escapar llaves en JS/QWeb)
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["odoo"]
+section-order = ["future", "standard-library", "third-party", "first-party", "odoo-addons", "local-folder"]
+
+[tool.ruff.lint.isort.sections]
+"odoo-addons" = ["odoo.addons"]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]
+"__manifest__.py" = ["B018"]

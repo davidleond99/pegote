@@ -1,2 +1,1 @@
-from . import test_smoke
-from . import test_setup
+from . import test_setup, test_smoke

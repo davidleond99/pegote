@@ -2,14 +2,14 @@
 <odoo>
     <record id="res_groups_privilege_pegote" model="res.groups.privilege">
         <field name="name">Pegote</field>
-        <field name="sequence">2</field>
+        <field name="sequence" eval="2"/>
         <field name="category_id" ref="base.module_category_sales"/>
     </record>
 
     <!-- Atiende conversaciones y pedidos; ve todos los pedidos y emite facturas. -->
     <record id="group_pegote_agent" model="res.groups">
         <field name="name">Agente</field>
-        <field name="sequence">10</field>
+        <field name="sequence" eval="10"/>
         <field name="privilege_id" ref="res_groups_privilege_pegote"/>
         <field name="implied_ids" eval="[
             (4, ref('sales_team.group_sale_salesman_all_leads')),
@@ -20,7 +20,7 @@
     <!-- Configura catálogo, precios, capacidad y asistente. -->
     <record id="group_pegote_admin" model="res.groups">
         <field name="name">Administrador</field>
-        <field name="sequence">20</field>
+        <field name="sequence" eval="20"/>
         <field name="privilege_id" ref="res_groups_privilege_pegote"/>
         <field name="implied_ids" eval="[
             (4, ref('group_pegote_agent')),

@@ -7,10 +7,13 @@ import io
 import re
 
 from lxml import html as lxml_html
+
+from odoo import Command
 from odoo.tests import HttpCase, new_test_user, tagged
 from odoo.tools.pdf import PdfReader
 
 from odoo.addons.mail.tests.common import MockEmail
+from odoo.addons.payment import utils as payment_utils
 
 ODOO_RE = re.compile(r"odoo", re.IGNORECASE)
 # Atributos que el cliente puede ver o seguir (texto alternativo, enlaces, imágenes, metadatos).
@@ -46,26 +49,55 @@ class TestMarcaBlanca(HttpCase, MockEmail):
     def setUpClass(cls):
         super().setUpClass()
         cls.portal_user = new_test_user(
-            cls.env, login="cliente_pegote", password="cliente_pegote",
-            groups="base.group_portal", name="Cliente Pegote", email="cliente@example.com",
+            cls.env,
+            login="cliente_pegote",
+            password="cliente_pegote",
+            groups="base.group_portal",
+            name="Cliente Pegote",
+            email="cliente@example.com",
             lang="es_ES",
         )
         cls.customer = cls.portal_user.partner_id
         cls.agent = new_test_user(
-            cls.env, login="agente_pegote", groups="base.group_user,sales_team.group_sale_salesman_all_leads",
-            name="Agente Pegote", email="agente@example.com",
+            cls.env,
+            login="agente_pegote",
+            groups="base.group_user,sales_team.group_sale_salesman_all_leads",
+            name="Agente Pegote",
+            email="agente@example.com",
         )
         cls.product = cls.env["product.product"].create({"name": "Pegote Mediano", "list_price": 230.0})
-        cls.order = cls.env["sale.order"].create({
-            "partner_id": cls.customer.id,
-            "order_line": [(0, 0, {"product_id": cls.product.id, "product_uom_qty": 1})],
-        })
-        cls.invoice = cls.env["account.move"].create({
-            "move_type": "out_invoice",
-            "partner_id": cls.customer.id,
-            "invoice_line_ids": [(0, 0, {"product_id": cls.product.id, "quantity": 1, "price_unit": 230.0})],
-        })
+        cls.order = cls.env["sale.order"].create(
+            {
+                "partner_id": cls.customer.id,
+                "order_line": [(0, 0, {"product_id": cls.product.id, "product_uom_qty": 1})],
+            }
+        )
+        cls.invoice = cls.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "partner_id": cls.customer.id,
+                "invoice_line_ids": [(0, 0, {"product_id": cls.product.id, "quantity": 1, "price_unit": 230.0})],
+            }
+        )
         cls.invoice.action_post()
+        cls.provider = cls._create_test_payment_provider()
+
+    @classmethod
+    def _create_test_payment_provider(cls):
+        """Proveedor de pago genérico en modo pruebas (Stripe se configura en P2.1)."""
+        method = cls.env.ref("payment.payment_method_unknown")
+        provider = cls.env["payment.provider"].create(
+            {
+                "name": "Tarjeta (pruebas)",
+                "code": "none",
+                "state": "test",
+                "is_published": True,
+                "payment_method_ids": [Command.set(method.ids)],
+                "available_currency_ids": [Command.set(cls.env.company.currency_id.ids)],
+            }
+        )
+        method.active = True  # solo se puede activar con un proveedor que lo soporte
+        return provider
 
     def setUp(self):
         super().setUp()
@@ -122,13 +154,18 @@ class TestMarcaBlanca(HttpCase, MockEmail):
 
     def test_emails_with_layouts(self):
         with self.mock_mail_gateway():
-            for layout in ("mail.mail_notification_layout", "mail.mail_notification_light",
-                           "mail.mail_notification_layout_with_responsible_signature"):
+            for layout in (
+                "mail.mail_notification_layout",
+                "mail.mail_notification_light",
+                "mail.mail_notification_layout_with_responsible_signature",
+            ):
                 self.order.with_user(self.agent).with_context(
                     email_notification_force_footer=True,
                 ).message_post(
-                    body="Tu presupuesto", partner_ids=self.customer.ids,
-                    email_layout_xmlid=layout, message_type="comment",
+                    body="Tu presupuesto",
+                    partner_ids=self.customer.ids,
+                    email_layout_xmlid=layout,
+                    message_type="comment",
                     subtype_xmlid="mail.mt_comment",
                 )
         self.assertEqual(len(self._new_mails), 3)
@@ -144,7 +181,9 @@ class TestMarcaBlanca(HttpCase, MockEmail):
 
     def test_quotation_and_invoice_emails(self):
         with self.mock_mail_gateway():
-            self.order.with_user(self.agent).with_context(email_notification_allow_footer=True).message_post_with_source(
+            self.order.with_user(self.agent).with_context(
+                email_notification_allow_footer=True
+            ).message_post_with_source(
                 self.env.ref("sale.email_template_edi_sale"),
                 email_layout_xmlid="mail.mail_notification_layout_with_responsible_signature",
                 subtype_xmlid="mail.mt_comment",
@@ -179,6 +218,57 @@ class TestMarcaBlanca(HttpCase, MockEmail):
                 template = self.env.ref(xmlid).with_context(lang=lang)
                 body = template._render_field("body_html", record.ids)[record.id]
                 self.assertNoOdoo(body, f"plantilla {xmlid} [{lang}]")
+
+    # --- Pago --------------------------------------------------------------------------
+
+    def test_order_payment_link_page(self):
+        """Enlace de pago del pedido (el que enviará el bot): portal con el formulario de pago."""
+        self.order.require_payment = True
+        wizard = (
+            self.env["payment.link.wizard"]
+            .with_context(
+                active_model="sale.order",
+                active_id=self.order.id,
+            )
+            .create({})
+        )
+        url = wizard.link.removeprefix(self.order.get_base_url())
+        page = self.get_page(url)
+        self.assertIn('id="o_payment_form"', page, "el enlace muestra el formulario de pago")
+        self.assertNoOdoo(page, url)
+
+    def test_generic_payment_page(self):
+        amount, currency = 230.0, self.env.company.currency_id
+        token = payment_utils.generate_access_token(self.customer.id, amount, currency.id, env=self.env)
+        url = (
+            f"/payment/pay?amount={amount}&currency_id={currency.id}&partner_id={self.customer.id}&access_token={token}"
+        )
+        page = self.get_page(url)
+        self.assertIn('id="o_payment_form"', page, "/payment/pay muestra el formulario de pago")
+        self.assertNoOdoo(page, "/payment/pay")
+
+    def test_payment_confirmation_and_status_pages(self):
+        for state in ("pending", "done", "cancel", "error"):
+            tx = (
+                self.env["payment.transaction"]
+                .sudo()
+                .create(
+                    {
+                        "provider_id": self.provider.id,
+                        "payment_method_id": self.env.ref("payment.payment_method_unknown").id,
+                        "reference": f"PEGOTE-TEST-{state}",
+                        "amount": 230.0,
+                        "currency_id": self.env.company.currency_id.id,
+                        "partner_id": self.customer.id,
+                        "operation": "online_redirect",
+                        "state": state,
+                    }
+                )
+            )
+            token = payment_utils.generate_access_token(tx.partner_id.id, tx.amount, tx.currency_id.id, env=self.env)
+            url = f"/payment/confirmation?tx_id={tx.id}&access_token={token}"
+            self.assertNoOdoo(self.get_page(url), f"confirmación de pago [{state}]")
+        self.assertNoOdoo(self.get_page("/payment/status"), "/payment/status")
 
     # --- PDF ---------------------------------------------------------------------------
 
