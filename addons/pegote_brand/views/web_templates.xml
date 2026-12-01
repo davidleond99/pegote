@@ -3,7 +3,7 @@
     <!-- Título y favicon por defecto de todas las páginas públicas. -->
     <template id="layout" inherit_id="web.layout">
         <xpath expr="//head/title" position="replace">
-            <title t-esc="title or 'Pegote Art'"/>
+            <title t-out="title or 'Pegote Art'"/>
         </xpath>
         <xpath expr="//head/link[@rel='shortcut icon']" position="attributes">
             <attribute name="t-att-href">x_icon or '/pegote_brand/static/img/favicon.ico'</attribute>
@@ -20,15 +20,36 @@
         <xpath expr="//div[@t-if='not disable_footer']" position="replace"/>
     </template>
 
+    <!-- Backend: color de la barra del navegador móvil e icono de iOS.
+         Prioridad alta para aplicarse después de web_enterprise (que fija el morado). -->
+    <template id="webclient_bootstrap" inherit_id="web.webclient_bootstrap" priority="99">
+        <xpath expr="//meta[@name='theme-color']" position="replace">
+            <meta name="theme-color" t-att-content="'#242733' if color_scheme == 'dark' else '#7C0B0C'"/>
+        </xpath>
+        <xpath expr="//link[@rel='apple-touch-icon']" position="attributes">
+            <attribute name="href">/pegote_brand/static/img/icon-ios.png</attribute>
+        </xpath>
+    </template>
+
+    <!-- Página sin conexión de la app instalable (PWA). -->
+    <template id="webclient_offline" inherit_id="web.webclient_offline">
+        <xpath expr="//div[hasclass('card')]/img" position="attributes">
+            <attribute name="alt">Pegote Art</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('card')]/p" position="replace">
+            <p>Check your network connection and come back here. Pegote Art will load as soon as you're back online.</p>
+        </xpath>
+    </template>
+
     <!-- Títulos de informes PDF y su vista previa. -->
     <template id="report_layout" inherit_id="web.report_layout">
         <xpath expr="//head/title" position="replace">
-            <title><t t-esc="title or 'Pegote Art'"/></title>
+            <title><t t-out="title or 'Pegote Art'"/></title>
         </xpath>
     </template>
     <template id="report_preview_layout" inherit_id="web.report_preview_layout">
         <xpath expr="//head/title" position="replace">
-            <title><t t-esc="title or 'Pegote Art'"/></title>
+            <title><t t-out="title or 'Pegote Art'"/></title>
         </xpath>
     </template>
 </odoo>

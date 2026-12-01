@@ -1,12 +1,13 @@
 {
     "name": "Pegote Brand",
     "summary": "Marca blanca de Pegote Art: portal, correos, PDF y backend",
-    "version": "19.0.1.1.0",
+    "version": "19.0.1.2.0",
     "category": "Hidden",
     "author": "UAIOS",
     "license": "OEEL-1",
     "depends": [
         "web",
+        "web_enterprise",
         "portal",
         "mail",
         "auth_signup",
@@ -17,12 +18,34 @@
     "data": [
         "security/ir.model.access.csv",
         "data/res_company_data.xml",
+        "data/ir_config_parameter_data.xml",
         "views/web_templates.xml",
         "views/portal_templates.xml",
         "views/report_templates.xml",
         "views/mail_templates.xml",
         "views/auth_totp_portal_templates.xml",
     ],
-    "installable": True,
-    "application": False,
+    "assets": {
+        "web._assets_primary_variables": [
+            (
+                "before",
+                "web_enterprise/static/src/scss/primary_variables.scss",
+                "pegote_brand/static/src/scss/primary_variables.scss",
+            ),
+        ],
+        "web.assets_backend": [
+            "pegote_brand/static/src/js/brand.js",
+            "pegote_brand/static/src/js/error_dialogs.js",
+            "pegote_brand/static/src/js/title_service.js",
+            "pegote_brand/static/src/js/user_menu.js",
+            "pegote_brand/static/src/xml/error_dialogs.xml",
+            "pegote_brand/static/src/xml/notification_alert.xml",
+        ],
+        "web.assets_frontend": [
+            "pegote_brand/static/src/js/brand.js",
+            "pegote_brand/static/src/js/error_dialogs.js",
+            "pegote_brand/static/src/js/public_error_notifications.js",
+            "pegote_brand/static/src/xml/error_dialogs.xml",
+        ],
+    },
 }
