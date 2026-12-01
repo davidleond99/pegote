@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 
 TAGS="${1:-/pegote_art,/pegote_brand}"
 DB="pegote_test_$(date +%s)"
-LOG="$(mktemp -t pegote-test)"
+LOG="$(mktemp -t pegote-test.XXXXXX)"
 
 cleanup() {
   docker compose exec -T db dropdb -U "${POSTGRES_USER:-odoo}" --if-exists --force "$DB" >/dev/null 2>&1 || true

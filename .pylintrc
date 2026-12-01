@@ -1,0 +1,32 @@
+# pylint solo para las comprobaciones específicas de Odoo (pylint-odoo).
+# Estilo, imports y errores generales de Python los cubre ruff (pyproject.toml).
+[MASTER]
+load-plugins=pylint_odoo
+score=n
+
+[ODOOLINT]
+valid-odoo-versions=19.0
+manifest-required-authors=UAIOS
+manifest-required-keys=license
+license-allowed=OEEL-1,LGPL-3
+
+[MESSAGES CONTROL]
+disable=all
+enable=odoolint,
+       sql-injection,
+       translation-required,
+       translation-contains-variable,
+       translation-positional-used,
+       print-used,
+       attribute-deprecated,
+       method-required-super,
+       manifest-version-format,
+       manifest-required-author,
+       license-allowed,
+       development-status-allowed,
+       missing-return,
+       external-request-timeout
+
+[REPORTS]
+output-format=colorized
+reports=no

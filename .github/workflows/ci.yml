@@ -1,0 +1,53 @@
+name: CI
+
+# Puerta de calidad en cada push y PR: pre-commit + tests (incluido test_marca_blanca).
+# Para que bloquee el merge: en GitHub, regla de protección de `main` y `develop`
+# con los checks "lint" y "tests" obligatorios.
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+      - run: pip install pre-commit
+      - run: scripts/check.sh --lint
+
+  tests:
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      # El fuente de Odoo 19 Enterprise no se versiona: se descarga de una URL privada
+      # (secreto ODOO_SOURCE_URL, el mismo tar.gz que vendor/ en local).
+      - name: Fuente de Odoo 19 Enterprise
+        env:
+          ODOO_SOURCE_URL: ${{ secrets.ODOO_SOURCE_URL }}
+        run: |
+          if [ -z "$ODOO_SOURCE_URL" ]; then
+            echo "::error::Falta el secreto ODOO_SOURCE_URL"
+            exit 1
+          fi
+          mkdir -p vendor/odoo
+          curl -fsSL "$ODOO_SOURCE_URL" | tar -xz --strip-components=1 -C vendor/odoo
+      - name: Imagen de Odoo
+        run: docker compose build odoo
+      - name: Tests
+        run: scripts/check.sh --tests
