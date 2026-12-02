@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Catálogo inicial de temáticas. Provisional hasta que el cliente pase la lista
+     real, sus imágenes de referencia y los elementos permitidos (ROADMAP, Decisiones).
+     noupdate: a partir de la instalación lo mantiene Pegote desde Odoo. -->
+<odoo noupdate="1">
+    <!-- Reglas generales del estilo Pegote (sin temática: valen para todas) -->
+    <record id="elemento_fondo_figurativo" model="pegote.tematica.elemento">
+        <field name="name">Fondos figurativos (paisajes, edificios, estadios, escenas)</field>
+        <field name="rule">forbidden</field>
+        <field name="sequence" eval="10"/>
+        <field name="note">El fondo es siempre de colores, sin dibujos; se pueden elegir los colores.</field>
+    </record>
+    <record id="elemento_colores_fondo" model="pegote.tematica.elemento">
+        <field name="name">Colores de fondo personalizados</field>
+        <field name="rule">allowed</field>
+        <field name="sequence" eval="10"/>
+        <field name="note">Siguiendo la línea de las obras publicadas en Instagram.</field>
+    </record>
+
+    <!-- Temáticas -->
+    <record id="tematica_futbol" model="pegote.tematica">
+        <field name="name">Fútbol</field>
+        <field name="kind">sport</field>
+        <field name="sequence" eval="10"/>
+        <field name="element_ids" eval="[
+            Command.create({'name': 'Balón', 'rule': 'allowed'}),
+            Command.create({'name': 'Equipación con los colores del equipo', 'rule': 'allowed'}),
+        ]"/>
+    </record>
+    <record id="tematica_padel" model="pegote.tematica">
+        <field name="name">Pádel</field>
+        <field name="kind">sport</field>
+        <field name="sequence" eval="20"/>
+        <field name="element_ids" eval="[
+            Command.create({'name': 'Pala y pelota', 'rule': 'allowed'}),
+        ]"/>
+    </record>
+    <record id="tematica_baloncesto" model="pegote.tematica">
+        <field name="name">Baloncesto</field>
+        <field name="kind">sport</field>
+        <field name="sequence" eval="30"/>
+        <field name="element_ids" eval="[
+            Command.create({'name': 'Balón', 'rule': 'allowed'}),
+        ]"/>
+    </record>
+    <record id="tematica_tenis" model="pegote.tematica">
+        <field name="name">Tenis</field>
+        <field name="kind">sport</field>
+        <field name="sequence" eval="40"/>
+        <field name="element_ids" eval="[
+            Command.create({'name': 'Raqueta y pelota', 'rule': 'allowed'}),
+        ]"/>
+    </record>
+    <record id="tematica_golf" model="pegote.tematica">
+        <field name="name">Golf</field>
+        <field name="kind">sport</field>
+        <field name="sequence" eval="50"/>
+        <field name="element_ids" eval="[
+            Command.create({'name': 'Palo y bola', 'rule': 'allowed'}),
+        ]"/>
+    </record>
+    <record id="tematica_surf" model="pegote.tematica">
+        <field name="name">Surf</field>
+        <field name="kind">sport</field>
+        <field name="sequence" eval="60"/>
+        <field name="element_ids" eval="[
+            Command.create({'name': 'Tabla', 'rule': 'allowed'}),
+            Command.create({'name': 'Olas o mar dibujados', 'rule': 'forbidden', 'note': 'Es fondo figurativo: se resuelve con colores.'}),
+        ]"/>
+    </record>
+    <record id="tematica_ciclismo" model="pegote.tematica">
+        <field name="name">Ciclismo</field>
+        <field name="kind">sport</field>
+        <field name="sequence" eval="70"/>
+        <field name="element_ids" eval="[
+            Command.create({'name': 'Bicicleta y casco', 'rule': 'allowed'}),
+        ]"/>
+    </record>
+</odoo>
