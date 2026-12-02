@@ -64,21 +64,26 @@ PEGOTE_PORTAL_STAGE_LABELS = {
     "done": "Entregado",
     "cancelled": "Cancelado",
 }
-# Etapas en las que el encargo está «vivo» para el cliente (se resaltan con el acento).
-PEGOTE_PORTAL_ACTIVE_STAGES = {"pending_payment", "confirmed", "production", "shipped"}
+# Tono de la etiqueta de etapa (chips del sistema Taller: pg-chip-ok/-pay/-neutral).
+PEGOTE_PORTAL_STAGE_TONES = {
+    "pending_payment": "pay",
+    "confirmed": "ok",
+    "production": "ok",
+    "shipped": "ok",
+}
 PEGOTE_PORTAL_HEADLINES = {
     "inquiry": "Estamos preparando tu presupuesto",
     "quote": "Tu presupuesto está listo",
     "pending_payment": "Falta el pago para reservar tu semana",
-    "confirmed": "Tu Pegote está confirmado",
-    "production": "Estamos pintando tu Pegote",
-    "shipped": "Tu Pegote va de camino",
-    "done": "Tu Pegote ya está en casa",
+    "confirmed": "Tu cuadro está confirmado",
+    "production": "Estamos pintando tu cuadro",
+    "shipped": "Tu cuadro va de camino",
+    "done": "Tu cuadro ya está en casa",
     "cancelled": "Este pedido está cancelado",
 }
 # Pasos que ve el cliente en su pedido: (etapa a partir de la que se cumple, texto).
 PEGOTE_PORTAL_STEPS = [
-    ("confirmed", "Pago recibido"),
+    ("confirmed", "Pagado"),
     ("confirmed", "Confirmado"),
     ("production", "En el taller"),
     ("shipped", "Enviado"),
@@ -129,11 +134,11 @@ class SaleOrder(models.Model):
     # --- Portal del cliente ------------------------------------------------------------
 
     def _get_pegote_portal_stage(self):
-        """Etapa tal como la ve el cliente: texto y tono de la etiqueta (acento o neutro)."""
+        """Etapa tal como la ve el cliente: texto y tono de la etiqueta (ok, pay o neutral)."""
         self.ensure_one()
         return {
             "label": self.env._(PEGOTE_PORTAL_STAGE_LABELS[self.pegote_stage]),
-            "tone": "accent" if self.pegote_stage in PEGOTE_PORTAL_ACTIVE_STAGES else "neutral",
+            "tone": PEGOTE_PORTAL_STAGE_TONES.get(self.pegote_stage, "neutral"),
         }
 
     def _get_pegote_portal_headline(self):
@@ -195,6 +200,27 @@ class SaleOrder(models.Model):
         self.ensure_one()
         return ", ".join(monigote.name or monigote.display_name for monigote in self.monigote_ids)
 
+    def _get_pegote_portal_card(self):
+        """Textos de la tarjeta del cuadro (maquetas 1b y 1c).
+
+        «Playa · Mediano con marco» de título y «33×24 cm · Papá y Lucía» debajo.
+        """
+        self.ensure_one()
+        size_name, measure = "", ""
+        if self.pegote_size:
+            label = dict(self._fields["pegote_size"]._description_selection(self.env))[self.pegote_size]
+            size_name, _sep, rest = label.partition(" (")
+            measure = rest.rstrip(")")
+        if size_name and self.pegote_frame:
+            size_name = self.env._("%(size)s con marco", size=size_name)
+        title = " · ".join(part for part in (self.tematica_id.name, size_name) if part)
+        names = [monigote.name or monigote.display_name for monigote in self.monigote_ids]
+        people = "".join(names)
+        if len(names) > 1:
+            people = self.env._("%(first)s y %(last)s", first=", ".join(names[:-1]), last=names[-1])
+        details = " · ".join(part for part in (measure, people) if part)
+        return {"title": title or self.name, "details": details}
+
     def _get_pegote_week_range(self, short=False):
         """Semana de entrega en palabras: «del 14 al 20 de diciembre» o, corta, «14 – 20 dic»."""
         self.ensure_one()
@@ -226,7 +252,7 @@ class SaleOrder(models.Model):
 
     @api.model
     def _get_pegote_portal_summary(self, orders):
-        """Franja de resumen del inicio del portal (maqueta 1b): pedido en curso, entrega y pago."""
+        """Resumen del inicio del portal (maqueta 1b): pedido en curso, anteriores, entrega y pago."""
         open_orders = orders.filtered(lambda order: order.pegote_stage not in ("done", "cancelled"))
         # El pedido en curso es el más avanzado de los abiertos; a igualdad, el más reciente.
         current = open_orders.sorted(
@@ -236,6 +262,7 @@ class SaleOrder(models.Model):
         currency = orders[:1].currency_id or self.env.company.currency_id
         summary = {
             "current": current,
+            "previous": orders - current,
             "current_note": "",
             "delivery": "",
             "delivery_note": "",

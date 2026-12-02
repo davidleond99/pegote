@@ -1,27 +1,44 @@
-// PDF de presupuesto y factura (maqueta "Pegote Cliente" 1f). wkhtmltopdf no
-// entiende bien las variables CSS: se usan los valores de los tokens.
+// PDF de presupuesto, factura y ficha (maqueta «Pegote Sistema Taller», 3b · Factura PDF).
+// wkhtmltopdf no entiende bien las variables CSS: se usan los valores de los tokens
+// (tokens.scss). Nunito llega por el @font-face de tokens.scss; Arial de respaldo.
 // `div.` sube la especificidad sobre web.styles_company_report (.o_company_N_layout),
 // que pinta títulos y total con el color primario y la fuente de la empresa.
 div.o_pegote_layout {
-    font-family: "Archivo", Arial, sans-serif;
-    color: #201e1d;
+    font-family: "Nunito", Arial, sans-serif;
+    color: #2b2622;
     font-size: 13px;
-    .pg-head { border-bottom: 2px solid #201e1d; padding-bottom: 16px; margin-bottom: 24px; }
-    .pg-mark {
-        display: inline-block; width: 44px; height: 44px; line-height: 44px; text-align: center;
-        background: #7c1405; color: #f3f2f2; font-weight: 800; font-size: 24px; vertical-align: middle;
+    .pg-head { padding-bottom: 16px; margin-bottom: 24px; }
+    .pg-sello {
+        width: 56px; height: 56px; border-radius: 50%;
+        vertical-align: middle;
     }
-    .pg-brand { font-weight: 800; font-size: 26px; vertical-align: middle; margin-left: 8px; }
-    .pg-kicker { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #7c1405; font-weight: 800; }
-    h2 { font-weight: 800; font-size: 32px; color: #201e1d; }
+    .pg-brand { font-weight: 800; font-size: 26px; letter-spacing: -.01em; vertical-align: middle; margin-left: 14px; }
+    .pg-company { font-size: 12px; line-height: 1.6; color: #7a6f66; }
+    h2 { font-weight: 800; font-size: 30px; letter-spacing: -.01em; color: #2b2622; }
+    // Dirección del cliente: caja Papel.
+    .address div[name="address"] {
+        background: #f5efe6; border-radius: 14px; padding: 16px 20px; line-height: 1.6;
+    }
     table.table {
         thead th {
-            font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
-            border-top: 0; border-bottom: 2px solid #201e1d;
+            font-size: 12px; font-weight: 400; color: #7a6f66;
+            border-top: 0; border-bottom: 1px solid #e3d9cc; background: transparent;
         }
-        td { border-top: 0; border-bottom: 1px solid #9b9797; }
+        td { border-top: 0; border-bottom: 1px solid #e3d9cc; }
     }
-    .o_total td { font-weight: 800; color: #201e1d; border-bottom: 2px solid #201e1d; }
-    .o_total strong { color: #201e1d; }
-    .pg-foot { border-top: 2px solid #9b9797; font-size: 11px; color: #605d5d; padding-top: 8px; }
+    // Totales: etiquetas en Piedra y total en caja Papel.
+    .o_total_table {
+        border-top: 1px solid #e3d9cc !important;
+        tr, .o_total { border-top-color: #e3d9cc !important; }
+        td { border-bottom: 0; }
+        tr:not(.o_total) td:first-child { color: #7a6f66; }
+    }
+    .o_total td {
+        font-weight: 800; font-size: 20px; color: #2b2622;
+        background: #f5efe6; border: 0;
+        &:first-child { border-radius: 12px 0 0 12px; padding-left: 18px; }
+        &:last-child { border-radius: 0 12px 12px 0; padding-right: 18px; }
+    }
+    .o_total strong { color: #2b2622; }
+    .pg-foot { border-top: 1px solid #e3d9cc; font-size: 11px; color: #7a6f66; padding-top: 16px; }
 }

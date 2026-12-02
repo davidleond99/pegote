@@ -15,9 +15,9 @@
         <xpath expr="//div[hasclass('o_brand_promotion')]" position="replace"/>
     </template>
 
-    <!-- Login, registro y restablecer contraseña (maqueta "Pegote Cliente" 1a):
-         cartel granate a la izquierda y formulario a la derecha. Sustituye la tarjeta
-         estándar entera, con su pie ("Manage Databases" y "Powered by Odoo"). -->
+    <!-- Login, registro y restablecer contraseña (maqueta «Pegote Sistema Taller» 3b · Login):
+         foto de un cuadro a la izquierda y formulario con el sello a la derecha. Sustituye la
+         tarjeta estándar entera, con su pie ("Manage Databases" y "Powered by Odoo"). -->
     <template id="login_layout" inherit_id="web.login_layout">
         <!-- web_enterprise añade al final sus t-set (fondo lila y tarjeta blanca): los
              nuestros van detrás para prevalecer. -->
@@ -27,22 +27,23 @@
         </xpath>
         <xpath expr="//div[hasclass('container')]" position="replace">
             <div class="pg-login">
-                <div class="pg-login-poster">
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="pg-mark">p</span>
-                        <span class="pg-wordmark">pegote</span>
-                    </div>
-                    <div>
-                        <div class="pg-login-claim">Tu hobby,<br/>recuerdo en lienzo</div>
-                        <p class="pg-login-lead">Cuadros pintados a mano y personalizados. Cada pieza es única.</p>
-                    </div>
-                    <small>pegote.art</small>
+                <div class="pg-login-photo">
+                    <img src="/pegote_brand/static/img/obras/escalada.png" alt=""/>
                 </div>
                 <div class="pg-login-form">
-                    <div class="pg-kicker">Acceso</div>
-                    <t t-set="pg_login_titles" t-value="{'/web/signup': 'Crea tu cuenta', '/web/reset_password': 'Recupera tu contraseña'}"/>
-                    <h2 class="pg-login-title" t-out="pg_login_titles.get(request.httprequest.path, 'Entra en tu cuenta') if request else 'Entra en tu cuenta'"/>
-                    <t t-out="0"/>
+                    <div class="pg-brand pg-brand-lg">
+                        <img class="pg-sello" src="/pegote_brand/static/img/logo.png" alt=""/>
+                        <span class="pg-wordmark">pegote</span>
+                    </div>
+                    <div class="pg-login-main">
+                        <t t-set="pg_login_path" t-value="request.httprequest.path if request else '/web/login'"/>
+                        <t t-set="pg_login_titles" t-value="{'/web/signup': 'Crea tu cuenta', '/web/reset_password': 'Recupera tu contraseña'}"/>
+                        <h1 t-if="pg_login_path in pg_login_titles" class="pg-login-title" t-out="pg_login_titles[pg_login_path]"/>
+                        <h1 t-else="" class="pg-display">tu hobby,<br/>en lienzo.</h1>
+                        <p t-if="pg_login_path not in pg_login_titles" class="pg-login-lead">Entra para ver cómo va tu cuadro.</p>
+                        <t t-out="0"/>
+                    </div>
+                    <span class="pg-login-foot">@pegote.art</span>
                 </div>
             </div>
         </xpath>
@@ -52,7 +53,7 @@
          Prioridad alta para aplicarse después de web_enterprise (que fija el morado). -->
     <template id="webclient_bootstrap" inherit_id="web.webclient_bootstrap" priority="99">
         <xpath expr="//meta[@name='theme-color']" position="replace">
-            <meta name="theme-color" t-att-content="'#242733' if color_scheme == 'dark' else '#f3f2f2'"/>
+            <meta name="theme-color" t-att-content="'#242733' if color_scheme == 'dark' else '#f5efe6'"/>
         </xpath>
         <xpath expr="//link[@rel='apple-touch-icon']" position="attributes">
             <attribute name="href">/pegote_brand/static/img/icon-ios.png</attribute>

@@ -1,45 +1,52 @@
-// Sistema Modernist: tokens compartidos por backend, portal, correo y PDF.
-// Fuente de verdad: design/Rediseño proyecto completo (maquetas Backoffice y Cliente).
-// Archivo servida en local (OFL, static/fonts/OFL.txt): sin llamadas a Google Fonts.
-@font-face { font-family: "Archivo"; font-style: normal; font-weight: 400; font-display: swap;
-    src: url("/pegote_brand/static/fonts/archivo-latin-400-normal.woff2") format("woff2"),
-        url("/pegote_brand/static/fonts/archivo-latin-400-normal.woff") format("woff"); }
-@font-face { font-family: "Archivo"; font-style: normal; font-weight: 600; font-display: swap;
-    src: url("/pegote_brand/static/fonts/archivo-latin-600-normal.woff2") format("woff2"),
-        url("/pegote_brand/static/fonts/archivo-latin-600-normal.woff") format("woff"); }
-@font-face { font-family: "Archivo"; font-style: normal; font-weight: 800; font-display: swap;
-    src: url("/pegote_brand/static/fonts/archivo-latin-800-normal.woff2") format("woff2"),
-        url("/pegote_brand/static/fonts/archivo-latin-800-normal.woff") format("woff"); }
+// Sistema Taller: tokens compartidos por backend, portal y PDF.
+// Fuente de verdad: design/Rediseño proyecto completo/Pegote Sistema Taller.dc.html (3a).
+// Guía para nuevos desarrollos: pegote_brand/DISENO.md.
+// Nunito servida en local (OFL, static/fonts/OFL.txt): sin llamadas a Google Fonts.
+@font-face { font-family: "Nunito"; font-style: normal; font-weight: 400; font-display: swap;
+    src: url("/pegote_brand/static/fonts/nunito-latin-400-normal.woff2") format("woff2"),
+        url("/pegote_brand/static/fonts/nunito-latin-400-normal.woff") format("woff"); }
+@font-face { font-family: "Nunito"; font-style: normal; font-weight: 600; font-display: swap;
+    src: url("/pegote_brand/static/fonts/nunito-latin-600-normal.woff2") format("woff2"),
+        url("/pegote_brand/static/fonts/nunito-latin-600-normal.woff") format("woff"); }
+@font-face { font-family: "Nunito"; font-style: normal; font-weight: 700; font-display: swap;
+    src: url("/pegote_brand/static/fonts/nunito-latin-700-normal.woff2") format("woff2"),
+        url("/pegote_brand/static/fonts/nunito-latin-700-normal.woff") format("woff"); }
+@font-face { font-family: "Nunito"; font-style: normal; font-weight: 800; font-display: swap;
+    src: url("/pegote_brand/static/fonts/nunito-latin-800-normal.woff2") format("woff2"),
+        url("/pegote_brand/static/fonts/nunito-latin-800-normal.woff") format("woff"); }
 
 :root {
-    --pg-bg: #f3f2f2;
-    --pg-surface: #eae9e9;
-    --pg-text: #201e1d;
-    --pg-accent: #ec3013;
-    --pg-divider: color-mix(in srgb, #201e1d 40%, transparent);
-    --pg-neutral-100: #f8f4f4;
-    --pg-neutral-200: #eae7e7;
-    --pg-neutral-300: #d7d3d3;
-    --pg-neutral-600: #7d7979;
-    --pg-neutral-700: #605d5d;
-    --pg-neutral-800: #444141;
-    --pg-accent-100: #fff2ef;
-    --pg-accent-300: #ffc4b8;
-    --pg-accent-600: #dd2b0f;
-    --pg-accent-700: #ae1800;
-    --pg-accent-800: #7c1405;
-    --pg-font: "Archivo", system-ui, sans-serif;
-    --pg-shadow-md: 0 3px 10px color-mix(in srgb, #2d2b2b 16%, transparent);
+    // Paleta
+    --pg-papel: #f5efe6;   // fondo general
+    --pg-lienzo: #fbf8f3;  // superficies, campos
+    --pg-arena: #ebe2d6;   // rellenos, avatares, chips sin seleccionar
+    --pg-linea: #e3d9cc;   // bordes y separadores de 1px
+    --pg-piedra: #7a6f66;  // texto secundario
+    --pg-tinta: #2b2622;   // texto, botón secundario
+    --pg-vino: #a3161f;    // una acción principal por pantalla (rojo del sello)
+    --pg-lacre: #7c0f16;   // hover y pulsado del principal
+    --pg-muted: #5d544c;   // párrafo atenuado, enlaces de navegación inactivos
+    --pg-ghost-border: #d9cdbd; // borde del botón con borde
+    --pg-reserved: #c9b9a4; // reservado sin pagar (barras de capacidad)
+    --pg-white: #fff;      // texto sobre Vino, campos del backoffice
+
+    // Estados (fondo / texto)
+    --pg-ok-bg: #e4ebdc;   --pg-ok: #3f5a3a;   // confirmado, libre
+    --pg-pay-bg: #f3e6cc;  --pg-pay: #7a5410;  // esperando pago, avisos
+    --pg-need-bg: #fbe4dc; --pg-need: #a3240f; // te necesita, completa, errores
+
+    // Forma
+    --pg-r-control: 12px;  // botones, campos, fotos
+    --pg-r-row: 14px;      // filas y tarjetas interiores
+    --pg-r-card: 16px;     // tarjetas
+    --pg-r-panel: 20px;    // paneles
+    --pg-r-nav: 10px;      // elementos de navegación
+    --pg-r-pill: 999px;    // chips
+
+    --pg-font: "Nunito", system-ui, sans-serif;
 }
 
-@mixin pg-kicker { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
-@mixin pg-heading { font-family: var(--pg-font); font-weight: 800; letter-spacing: -.015em; line-height: 1.12; }
-
-// Marca "p": cuadrado granate con la inicial.
-.pg-mark {
-    display: inline-grid; place-items: center; width: 32px; height: 32px;
-    background: var(--pg-accent-800); color: var(--pg-bg);
-    font-family: var(--pg-font); font-weight: 800; font-size: 18px; line-height: 1;
-}
-.pg-wordmark { font-family: var(--pg-font); font-weight: 800; font-size: 18px; color: var(--pg-text); }
-.pg-kicker { @include pg-kicker; font-weight: 800; color: var(--pg-accent-700); }
+// Títulos: Nunito 800, interletrado ligeramente negativo. Sin mayúsculas sostenidas.
+@mixin pg-heading { font-family: var(--pg-font); font-weight: 800; letter-spacing: -.01em; line-height: 1.15; }
+// Meta y notas: 13px en Piedra.
+@mixin pg-meta { font-size: 13px; color: var(--pg-piedra); }

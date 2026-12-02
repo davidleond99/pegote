@@ -4,8 +4,8 @@ from odoo.tests import HttpCase, new_test_user, tagged
 
 from .test_marca_blanca import odoo_mentions
 
-# Acento del rediseño Modernist (#ec3013) en el botón primario.
-ACCENT_RGB = "rgb(236, 48, 19)"
+# Vino del sistema Taller (#a3161f) en el botón primario.
+ACCENT_RGB = "rgb(163, 22, 31)"
 
 # Comprobaciones en el navegador sobre el cliente web ya cargado.
 BACKEND_JS = """
@@ -29,6 +29,13 @@ document.body.appendChild(btn);
 const color = getComputedStyle(btn).backgroundColor;
 btn.remove();
 if (color !== "%(accent)s") problems.push(`color primario: ${color}`);
+// Barra lateral del sistema Taller (static/src/webclient/sidebar), con el sello y «pegote».
+const sidebar = document.querySelector(".pg-sidebar");
+const wordmark = sidebar && sidebar.querySelector(".pg-wordmark");
+if (!sidebar || !sidebar.querySelector(".pg-sello") || !wordmark || wordmark.textContent !== "pegote") {
+    problems.push("barra lateral sin la marca de Pegote");
+}
+if (sidebar && /odoo/i.test(sidebar.textContent)) problems.push(`barra lateral: ${sidebar.textContent}`);
 if (problems.length) {
     console.error("Odoo visible en el backend: " + problems.join(" | "));
 } else {
@@ -82,14 +89,14 @@ class TestMarcaBlancaInterna(HttpCase):
         self.assertIn("<title>Pegote Art</title>", page)
         self.assertIn("/pegote_brand/static/img/favicon.ico", page)
         self.assertIn("/pegote_brand/static/img/icon-ios.png", page)
-        self.assertIn('content="#f3f2f2"', page)
+        self.assertIn('content="#f5efe6"', page)
         self.assertNotIn("odoo-icon", page)
         self.assertNotIn("#714B67", page)
 
     def test_webmanifest(self):
         manifest = self.url_open("/web/manifest.webmanifest").json()
         self.assertEqual(manifest["name"], "Pegote Art")
-        self.assertEqual(manifest["theme_color"], "#f3f2f2")
+        self.assertEqual(manifest["theme_color"], "#f5efe6")
         self.assertTrue(manifest["icons"])
         for icon in manifest["icons"]:
             self.assertTrue(icon["src"].startswith("/pegote_brand/static/img/"), icon)

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Formulario estándar del pedido (también desde Ventas y los enlaces de los correos):
-         datos del encargo y ficha de monigotes. Maqueta: Backoffice → Pedido. -->
+         datos del encargo y ficha de monigotes. Maqueta: «Pegote Sistema Taller» 3c · Pedido. -->
     <record id="view_order_form_inherit_pegote" model="ir.ui.view">
         <field name="name">sale.order.form.pegote</field>
         <field name="model">sale.order</field>
@@ -31,29 +31,28 @@
                             <field name="sequence"/>
                             <field name="photo_count"/>
                             <templates>
-                                <t t-name="card" class="flex-row">
-                                    <aside class="o_pegote_monigote_photos">
-                                        <div class="d-flex align-items-center justify-content-center border text-center small text-muted p-1"
-                                            style="width: 96px; height: 120px;">
-                                            <t t-if="record.photo_count.raw_value == 1">1 foto</t>
-                                            <t t-elif="record.photo_count.raw_value">
-                                                <t t-out="record.photo_count.raw_value"/> fotos
-                                            </t>
-                                            <t t-else="">Sin fotos</t>
-                                        </div>
+                                <t t-name="card" class="flex-row pg-monigote-card">
+                                    <aside class="o_pegote_monigote_photos pg-monigote-photos">
+                                        <t t-if="record.photo_count.raw_value == 1">1 foto</t>
+                                        <t t-elif="record.photo_count.raw_value">
+                                            <t t-out="record.photo_count.raw_value"/> fotos
+                                        </t>
+                                        <t t-else="">Sin fotos</t>
                                     </aside>
-                                    <main class="ms-3">
-                                        <field name="display_name" class="fw-bolder fs-5 mb-1"/>
-                                        <div class="o_pegote_monigote_details small">
+                                    <main class="ms-3 flex-grow-1">
+                                        <field name="display_name" class="pg-monigote-name"/>
+                                        <div class="o_pegote_monigote_details pg-monigote-details">
                                             <div t-if="record.hair_color.raw_value or record.hair_type.raw_value">
-                                                <span class="text-muted me-2">Pelo</span>
-                                                <field name="hair_color"/>
-                                                <t t-if="record.hair_color.raw_value and record.hair_type.raw_value">, </t>
-                                                <field name="hair_type"/>
+                                                <span class="pg-monigote-label">Pelo</span>
+                                                <span>
+                                                    <field name="hair_color"/>
+                                                    <t t-if="record.hair_color.raw_value and record.hair_type.raw_value">, </t>
+                                                    <field name="hair_type"/>
+                                                </span>
                                             </div>
-                                            <div t-if="record.clothing.raw_value"><span class="text-muted me-2">Ropa</span><field name="clothing"/></div>
-                                            <div t-if="record.accessories.raw_value"><span class="text-muted me-2">Accesorios</span><field name="accessories"/></div>
-                                            <div t-if="record.notes.raw_value"><span class="text-muted me-2">Notas</span><field name="notes"/></div>
+                                            <div t-if="record.clothing.raw_value"><span class="pg-monigote-label">Ropa</span><field name="clothing"/></div>
+                                            <div t-if="record.accessories.raw_value"><span class="pg-monigote-label">Accesorios</span><field name="accessories"/></div>
+                                            <div t-if="record.notes.raw_value"><span class="pg-monigote-label">Notas</span><field name="notes"/></div>
                                         </div>
                                     </main>
                                 </t>
@@ -103,7 +102,7 @@
         </field>
     </record>
 
-    <!-- Tablero por etapa. Maqueta: Backoffice → Pedidos (Tablero). -->
+    <!-- Tablero por etapa. Maqueta: «Pegote Sistema Taller» 3c · Pedidos (Tablero). -->
     <record id="view_order_kanban_pegote" model="ir.ui.view">
         <field name="name">sale.order.kanban.pegote</field>
         <field name="model">sale.order</field>
@@ -116,13 +115,13 @@
                     colors='{"planned": "success", "today": "warning", "overdue": "danger"}'/>
                 <templates>
                     <t t-name="card">
-                        <div class="pg-kicker d-flex flex-wrap gap-1">
+                        <div class="pg-kanban-meta d-flex flex-wrap gap-1">
                             <field name="name"/>
                             <t t-if="record.semana_id.raw_value">·</t>
                             <field name="semana_id" options="{'no_open': True}"/>
                         </div>
-                        <field name="partner_id" class="fw-bolder fs-5"/>
-                        <div class="small d-flex flex-wrap gap-1">
+                        <field name="partner_id" class="pg-kanban-title"/>
+                        <div class="pg-kanban-details d-flex flex-wrap gap-1">
                             <field name="pegote_size"/>
                             <t t-if="record.pegote_size.raw_value and record.tematica_id.raw_value">·</t>
                             <field name="tematica_id"/>
@@ -134,10 +133,10 @@
                             </t>
                         </div>
                         <footer class="align-items-end">
-                            <span class="small text-muted" invisible="not pegote_frame">Con marco</span>
-                            <span class="small text-muted" invisible="pegote_frame">Sin marco</span>
+                            <span class="pg-kanban-details" invisible="not pegote_frame">Con marco</span>
+                            <span class="pg-kanban-details" invisible="pegote_frame">Sin marco</span>
                             <field name="activity_ids" widget="kanban_activity"/>
-                            <field name="amount_total" widget="monetary" class="fw-bolder ms-auto"/>
+                            <field name="amount_total" widget="monetary" class="fw-bold ms-auto"/>
                         </footer>
                     </t>
                 </templates>
@@ -145,7 +144,7 @@
         </field>
     </record>
 
-    <!-- Lista. Maqueta: Backoffice → Pedidos (Lista). -->
+    <!-- Lista. Maqueta: «Pegote Sistema Taller» 3c · Pedidos (Lista). -->
     <record id="view_order_list_pegote" model="ir.ui.view">
         <field name="name">sale.order.list.pegote</field>
         <field name="model">sale.order</field>
@@ -164,7 +163,6 @@
                 <field name="activity_ids" widget="list_activity" optional="show"/>
                 <field name="pegote_stage"
                     widget="badge"
-                    decoration-info="pegote_stage in ('inquiry', 'quote')"
                     decoration-warning="pegote_stage == 'pending_payment'"
                     decoration-success="pegote_stage in ('confirmed', 'production', 'shipped')"/>
                 <field name="amount_total" string="Importe" widget="monetary" sum="Total"/>

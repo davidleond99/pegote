@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo noupdate="1">
-    <!-- Logo provisional (recortado de la tabla de precios). Sustituir por el original del cliente. -->
+    <!-- Logo: sello de pintura del sistema Taller (design/Rediseño proyecto completo/assets/logo-sello.png). -->
     <record id="base.main_company" model="res.company">
         <field name="logo" type="base64" file="pegote_brand/static/img/logo.png"/>
-        <!-- Rediseño Modernist (tokens.scss). En correos: primary = texto del botón,
-             secondary = fondo del botón. -->
-        <field name="primary_color">#ec3013</field>
-        <field name="secondary_color">#201e1d</field>
-        <field name="email_primary_color">#f3f2f2</field>
-        <field name="email_secondary_color">#ec3013</field>
+        <!-- Sistema Taller (tokens.scss). En correos: primary = texto del botón,
+             secondary = fondo del botón. Mismos valores en migrations/19.0.1.5.0. -->
+        <field name="primary_color">#a3161f</field>
+        <field name="secondary_color">#2b2622</field>
+        <field name="email_primary_color">#ffffff</field>
+        <field name="email_secondary_color">#a3161f</field>
         <field name="external_report_layout_id" ref="pegote_brand.external_layout_pegote"/>
     </record>
 

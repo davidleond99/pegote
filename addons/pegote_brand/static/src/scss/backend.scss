@@ -1,86 +1,254 @@
-// Backend (agentes y administración): maqueta "Pegote Backoffice".
-// Estructura plana, reglas de 2px entre secciones y 1px entre filas, sin esquinas.
+// Backoffice (agentes y administración): maqueta «Pegote Sistema Taller», sección 3c.
+// Marco Papel con la barra lateral a la izquierda y el contenido en un panel Lienzo
+// redondeado. Bordes de 1px en Línea, sin sombras.
+$pg-sidebar-width: 220px;
+
 body.o_web_client {
     font-family: var(--pg-font);
-    background: var(--pg-bg);
-    color: var(--pg-text);
+    background: var(--pg-papel);
+    color: var(--pg-tinta);
 }
 
+// --- Barra lateral (static/src/webclient/sidebar) ------------------------------------------
+.pg-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: $zindex-fixed;
+    width: $pg-sidebar-width;
+    flex-direction: column;
+    gap: 28px;
+    padding: 24px 16px;
+    background: var(--pg-papel);
+    overflow-y: auto;
+    .pg-sidebar-brand { padding: 0 8px; }
+    .pg-sidebar-nav { display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
+    .pg-nav-item {
+        display: flex;
+        align-items: center;
+        padding: 10px 12px;
+        border-radius: var(--pg-r-nav);
+        color: var(--pg-tinta);
+        text-decoration: none;
+        &:hover { background: color-mix(in srgb, var(--pg-lienzo) 60%, transparent); color: var(--pg-tinta); }
+        &.active { background: var(--pg-lienzo); font-weight: 800; }
+    }
+    .pg-nav-group { display: flex; flex-direction: column; gap: 2px; }
+    .pg-nav-group-title { padding: 14px 12px 4px; @include pg-meta; }
+    .pg-nav-apps { margin-top: 12px; color: var(--pg-piedra); }
+    .pg-sidebar-user {
+        margin-top: auto;
+        padding: 0 8px;
+        display: flex;
+        flex-direction: column;
+        .pg-sidebar-user-name { font-size: 14px; font-weight: 700; }
+    }
+}
+
+// Escritorio con barra lateral: el contenido se desplaza y va en un panel Lienzo.
+// Sin la barra superior de Odoo (acciones a pantalla completa) no hay barra lateral.
+@include media-breakpoint-up(lg) {
+    body.o_web_client.pg-with-sidebar {
+        padding-left: $pg-sidebar-width;
+        &:not(:has(> .o_navbar)) {
+            padding-left: 0;
+            .pg-sidebar { display: none !important; }
+        }
+        // La barra superior se queda con el systray (mensajes, actividades, usuario):
+        // apps y secciones están en la barra lateral.
+        .o_main_navbar {
+            .o_menu_toggle, .o_menu_brand, .o_menu_brand_icon, .o_menu_sections { display: none !important; }
+        }
+        > .o_action_manager {
+            margin: 0 12px 12px 0;
+            border-radius: var(--pg-r-card);
+            background: var(--pg-lienzo);
+        }
+    }
+}
+
+// --- Barra superior ------------------------------------------------------------------------
 .o_main_navbar {
-    border-bottom: 2px solid var(--pg-divider);
+    background: var(--pg-papel);
+    border-bottom: 0;
+    color: var(--pg-tinta);
     .o_menu_brand { font-weight: 800; }
-    .o_menu_sections .active,
-    .o_menu_sections .show > .dropdown-toggle {
-        background: var(--pg-accent);
-        color: var(--pg-bg);
-    }
+    .o_menu_sections .o_nav_entry, .o_menu_sections .dropdown-toggle { border-radius: var(--pg-r-nav); }
+    .o_menu_sections .active, .o_menu_sections .show > .dropdown-toggle { background: var(--pg-lienzo); font-weight: 800; }
 }
+// Menú de aplicaciones: sin la imagen de fondo de Odoo.
+body.o_home_menu_background { background: var(--pg-papel) !important; }
+.o_home_menu_background .o_home_menu { background: transparent; }
 
+// --- Cabecera de página -----------------------------------------------------------------
 .o_control_panel {
-    background: var(--pg-bg);
-    border-bottom: 2px solid var(--pg-divider);
+    background: var(--pg-lienzo);
+    border-bottom: 0;
+    padding-top: 24px;
+    padding-left: 36px;
+    padding-right: 36px;
 }
-.o_breadcrumb .active { @include pg-heading; }
-
-// Botones: etiqueta a la izquierda, acento solo en la acción principal.
-.btn { border-radius: 0; font-weight: 800; }
-.btn-primary {
-    background: var(--pg-accent);
-    border-color: var(--pg-accent);
-    &:hover { background: var(--pg-accent-600); border-color: var(--pg-accent-600); }
-    &:active { background: var(--pg-accent-700); border-color: var(--pg-accent-700); }
-}
-.btn-secondary {
-    background: transparent;
-    border: 1px solid var(--pg-divider);
-    color: var(--pg-text);
-}
-:focus-visible {
-    outline: 2px solid var(--pg-accent) !important;
-    outline-offset: 2px;
-    box-shadow: none !important;
+.o_breadcrumb {
+    .breadcrumb-item, .breadcrumb-item a { color: var(--pg-piedra); font-size: 14px; }
+    .active, .o_last_breadcrumb_item { @include pg-heading; font-size: 28px; color: var(--pg-tinta); }
 }
 
-// Listas
+// --- Botones, campos y etiquetas (components.scss trae los botones) -----------------------
+.o_input, .form-control, .form-select { border-radius: var(--pg-r-control); }
+.o_searchview { border: 1px solid var(--pg-linea); border-radius: var(--pg-r-control); background: var(--pg-white); }
+// Selector de vista (tablero, lista…): como los chips de la maqueta, activo en Tinta.
+.o_cp_switch_buttons .o_switch_view {
+    border: 0;
+    background: var(--pg-arena);
+    color: var(--pg-tinta);
+    &.active { background: var(--pg-tinta); color: var(--pg-lienzo); }
+}
+.badge { border-radius: var(--pg-r-pill); font-weight: 700; }
+// Etiquetas de estado (widget badge con decoraciones) con los tonos de la maqueta.
+.o_field_badge .badge, .o_field_widget .badge {
+    &.text-bg-success { background: var(--pg-ok-bg) !important; color: var(--pg-ok) !important; }
+    &.text-bg-warning, &.text-bg-info { background: var(--pg-pay-bg) !important; color: var(--pg-pay) !important; }
+    &.text-bg-danger { background: var(--pg-need-bg) !important; color: var(--pg-need) !important; }
+}
+
+// --- Listas -------------------------------------------------------------------------------
 .o_list_renderer .o_list_table {
+    --table-bg: transparent;
     thead th {
-        @include pg-kicker;
-        color: var(--pg-neutral-700);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--pg-piedra);
         background: transparent;
-        border-bottom: 2px solid var(--pg-divider);
+        border-bottom: 1px solid var(--pg-linea);
     }
-    tbody td { border-bottom: 1px solid var(--pg-divider); }
+    tbody td { border-bottom: 1px solid var(--pg-linea); }
+    tbody tr.o_data_row:hover > td { background: var(--pg-papel); }
+    tfoot { background: transparent; }
 }
+.o_list_view .o_list_renderer { padding: 0 24px; }
 
-// Kanban: columnas separadas por reglas, tarjetas planas.
+// --- Tablero (kanban) ---------------------------------------------------------------------
 .o_kanban_renderer {
-    .o_kanban_group { border-right: 1px solid var(--pg-divider); background: transparent; }
-    .o_kanban_header {
-        border-bottom: 2px solid var(--pg-divider);
-        .o_column_title { @include pg-kicker; font-weight: 800; }
+    // Columnas agrupadas: Papel con radio 16, título 14/800 y contador en Piedra.
+    &.o_kanban_grouped {
+        gap: 12px;
+        padding: 20px 36px 32px;
+        .o_kanban_group {
+            background: var(--pg-papel) !important;
+            border: 0;
+            border-radius: var(--pg-r-card);
+            padding: 14px;
+        }
+        .o_kanban_header .o_column_title { font-size: 14px; font-weight: 800; color: var(--pg-tinta); }
+        .o_kanban_header .o_kanban_counter, .o_column_progress { color: var(--pg-piedra); }
     }
-    .o_kanban_record { background: var(--pg-surface); border: 0; border-radius: 0; box-shadow: none; }
+    // Tarjetas: Lienzo, radio 12, sin borde ni sombra.
+    .o_kanban_record {
+        background: var(--pg-lienzo);
+        border: 0 !important;
+        border-radius: var(--pg-r-control);
+        box-shadow: none;
+        &:hover, &:focus-within { box-shadow: none; outline: 1px solid var(--pg-linea); }
+    }
+    &:not(.o_kanban_grouped) .o_kanban_record { background: var(--pg-papel); border-radius: var(--pg-r-row); }
+}
+// Tarjeta de pedido (pegote_art, tablero por etapa).
+.o_pegote_order_kanban .o_kanban_record {
+    padding: 12px;
+    gap: 4px;
+    .pg-kanban-meta { font-size: 12px; color: var(--pg-piedra); }
+    .pg-kanban-title { font-size: 14px; font-weight: 700; }
+    .pg-kanban-details { font-size: 13px; color: var(--pg-piedra); }
 }
 
-// Formularios
+// --- Formularios ----------------------------------------------------------------------------
 .o_form_view {
-    .o_form_sheet_bg { background: var(--pg-bg); }
-    .o_form_sheet { background: var(--pg-bg); border: 0; box-shadow: none; }
-    // Barra de etapas: Odoo 19 la pinta con variables --o-statusbar-* (statusbar_field.scss).
-    .o_field_statusbar > .o_statusbar_status {
-        --o-statusbar-radius: 0;
-        --o-statusbar-background-active: var(--pg-accent);
-        --o-statusbar-border-active: var(--pg-accent);
-        > .o_arrow_button.o_arrow_button_current,
-        > .o_arrow_button.o_arrow_button_current:disabled { color: var(--pg-bg); font-weight: 800; }
+    .o_form_sheet_bg { background: var(--pg-lienzo); }
+    .o_form_sheet { background: transparent; border: 0; box-shadow: none; }
+    .oe_title h1 { @include pg-heading; font-size: 32px; }
+    .o_horizontal_separator, .o_form_label.o_form_label_separator, .o_group .o_horizontal_separator {
+        @include pg-heading;
+        font-size: 17px;
+        color: var(--pg-tinta);
+        text-transform: none !important;
+        border-bottom: 1px solid var(--pg-linea);
     }
-    .oe_title h1 { @include pg-heading; }
-    .o_horizontal_separator {
-        @include pg-kicker;
-        color: var(--pg-accent-700);
-        border-bottom: 2px solid var(--pg-divider);
+    .o_form_label { color: var(--pg-piedra); font-weight: 600; }
+    .o_form_label sup, .o_field_widget sup { color: var(--pg-piedra) !important; }
+    .o_notebook {
+        --Notebook__link-border-color--active: transparent;
+        --Notebook__link-border-top-color--active: transparent;
+        --Notebook__link-border-color--hover: transparent;
+    }
+    .o_notebook .nav-tabs {
+        border-bottom: 1px solid var(--pg-linea);
+        .nav-link { border: 0; color: var(--pg-piedra); font-weight: 600; }
+        .nav-link.active { color: var(--pg-tinta); font-weight: 800; background: transparent; box-shadow: inset 0 -2px 0 var(--pg-tinta); }
     }
 }
-.o_input, .form-control, .form-select { border-radius: 0; }
-.badge { border-radius: 0; }
-.o-mail-Chatter { border-left: 2px solid var(--pg-divider); }
+
+// Barra de etapas como pasos de la maqueta: barra de 6px (hechas y actual en Tinta,
+// pendientes en Línea) con el texto debajo. Se conservan los botones de Odoo y sus clics.
+// Odoo los pinta en orden inverso (flex row-reverse): las etapas hechas van detrás
+// de la actual en el DOM.
+.o_form_view .o_field_statusbar > .o_statusbar_status {
+    gap: 6px;
+    > .o_arrow_button, > .dropdown > .o_arrow_button {
+        clip-path: none;
+        margin: 0;
+        min-width: 96px;
+        padding: 14px 4px 4px 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        color: var(--pg-piedra);
+        font-size: 13px;
+        font-weight: 600;
+        text-align: left;
+        &::before {
+            clip-path: none;
+            inset: 0 0 auto 0;
+            height: 6px;
+            border-radius: 6px;
+            background-color: var(--pg-linea);
+        }
+        &:hover:not(:disabled) { background: transparent; color: var(--pg-tinta); &::before { background-color: var(--pg-ghost-border); } }
+    }
+    > .o_arrow_button.o_arrow_button_current, > .o_arrow_button.o_arrow_button_current:disabled {
+        background: transparent;
+        color: var(--pg-tinta);
+        font-weight: 800;
+        &::before { background-color: var(--pg-tinta); }
+    }
+    > .o_arrow_button.o_arrow_button_current ~ .o_arrow_button::before { background-color: var(--pg-tinta); }
+}
+
+// Monigotes del pedido (pegote_art): tarjetas Papel con filas etiqueta / valor.
+.pg-monigote-card {
+    background: var(--pg-papel) !important;
+    border-radius: var(--pg-r-row) !important;
+    padding: 16px;
+    .pg-monigote-photos {
+        width: 96px;
+        aspect-ratio: 3 / 4;
+        flex: none;
+        display: grid;
+        place-items: center;
+        border-radius: var(--pg-r-control);
+        background: var(--pg-arena);
+        @include pg-meta;
+    }
+    .pg-monigote-name { font-weight: 800; margin-bottom: 8px; display: block; }
+    .pg-monigote-details {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 13px;
+        > div { display: grid; grid-template-columns: 90px 1fr; gap: 8px; }
+    }
+    .pg-monigote-label { color: var(--pg-piedra); }
+}
+
+// --- Conversación (chatter) ---------------------------------------------------------------
+.o-mail-Form-chatter, .o-mail-ChatterContainer { border-left: 1px solid var(--pg-linea); }
+.o-mail-Message-bubble { border-radius: 16px 16px 16px 4px; }
+.o_avatar, .o-mail-Message-avatar { border-radius: 50%; }

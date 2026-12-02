@@ -15,16 +15,17 @@
         </xpath>
     </template>
 
-    <!-- Layout externo propio para presupuesto, factura y ficha (maqueta "Pegote Cliente" 1f).
+    <!-- Layout externo propio para presupuesto, factura y ficha (maqueta «Pegote Sistema Taller»
+         3b · Factura PDF): sello + «pegote», datos de la empresa en Piedra y pie de 1px.
          Misma estructura que web.external_layout_standard: dirección del cliente
          (web.address_layout), título del documento y numeración de páginas. -->
     <template id="external_layout_pegote">
         <div t-attf-class="header o_pegote_layout o_company_#{company.id}_layout">
             <div class="row pg-head">
                 <div class="col-6">
-                    <span class="pg-mark">p</span><span class="pg-brand">pegote</span>
+                    <img class="pg-sello" t-att-src="image_data_uri(company.logo) if company.logo else '/pegote_brand/static/img/logo.png'" alt=""/><span class="pg-brand">pegote</span>
                 </div>
-                <div class="col-6 text-end small" name="company_address">
+                <div class="col-6 text-end pg-company" name="company_address">
                     <span t-if="company.is_company_details_empty" t-field="company.partner_id"
                           t-options='{"widget": "contact", "fields": ["address", "name"], "no_marker": true}'/>
                     <span t-else="" t-field="company.company_details"/>

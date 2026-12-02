@@ -159,6 +159,9 @@ class TestOrderViews(TransactionCase):
         self.assertTrue({root.id, orders.id} <= agent_menus)
         self.assertNotIn(config.id, agent_menus)
         self.assertTrue({root.id, orders.id, config.id} <= admin_menus)
+        # Nombres de la barra lateral del sistema Taller (3c): «Pedidos» y «Catálogo».
+        self.assertEqual(orders.with_context(lang="es_ES").name, "Pedidos")
+        self.assertEqual(config.with_context(lang="es_ES").name, "Catálogo")
 
     def test_tematica_views_for_admin(self):
         views = (

@@ -44,7 +44,7 @@ class TestPortalPresentation(TransactionCase):
     def test_headline_with_week(self):
         order = self._confirmed(semana_id=self.week.id)
         headline = order._get_pegote_portal_headline()
-        self.assertEqual(headline["title"], "Tu Pegote está confirmado")
+        self.assertEqual(headline["title"], "Tu cuadro está confirmado")
         self.assertEqual(headline["text"], "Lo pintamos la semana del 14 al 20 de diciembre.")
         self.assertEqual(self._order(("quote",))._get_pegote_portal_headline()["title"], "Tu presupuesto está listo")
 
@@ -64,7 +64,14 @@ class TestPortalPresentation(TransactionCase):
         )
         self.assertEqual(order._get_pegote_piece_summary(), "Mediano (33×24 cm) · Playa P0.5 · 2 monigotes · con marco")
         self.assertEqual(order._get_pegote_monigote_names(), "Papá, Lucía")
-        self.assertEqual(order._get_pegote_portal_stage(), {"label": "Confirmado", "tone": "accent"})
+        self.assertEqual(order._get_pegote_portal_stage(), {"label": "Confirmado", "tone": "ok"})
+        self.assertEqual(
+            order._get_pegote_portal_card(),
+            {"title": "Playa P0.5 · Mediano con marco", "details": "33×24 cm · Papá y Lucía"},
+        )
+        pending = self._order(("quote", "pending_payment"), monigote_ids=[Command.create({"name": "Ana"})])
+        self.assertEqual(pending._get_pegote_portal_stage()["tone"], "pay")
+        self.assertEqual(pending._get_pegote_portal_card(), {"title": pending.name, "details": "Ana"})
         self.assertEqual(self._order()._get_pegote_piece_summary(), "")
         done = self._confirmed()
         for stage in ("production", "shipped", "done"):
@@ -79,6 +86,7 @@ class TestPortalPresentation(TransactionCase):
         ]
         summary = self.env["sale.order"]._get_pegote_portal_summary(current | quote)
         self.assertEqual(summary["current"], current)
+        self.assertEqual(summary["previous"], quote)
         self.assertEqual(summary["current_note"], "Confirmado · entrega semana 51")
         self.assertEqual(summary["delivery"], "14 – 20 dic")
         self.assertEqual(summary["pending_amount"], quote.amount_total)
@@ -135,24 +143,28 @@ class TestPortalPages(HttpCase):
         page = self.get_page("/my")
         self.assertIn('class="pg-portal-home"', page)
         self.assertIn("Hola, Lucía", page)
-        self.assertIn("Pedido en curso", page)
-        self.assertIn("Mediano (33×24 cm) · Playa P0.5 · 2 monigotes · con marco", page)
-        self.assertIn("Semana 51", page)
-        self.assertIn("Confirmado", page)
+        # Tarjeta del pedido en curso (3b · Mis pedidos): título, medidas, chip y pasos.
+        self.assertIn("pg-current-order", page)
+        self.assertIn("Playa P0.5 · Mediano con marco", page)
+        self.assertIn("33×24 cm · Papá y Lucía", page)
+        self.assertIn('class="pg-chip pg-chip-ok"', page)
+        self.assertIn("pg-stepper", page)
+        self.assertIn("del 14 al 20 de diciembre", page)
         self.assertNotIn(self.draft.name, page)  # los borradores no se enseñan al cliente
         self.assertIn('href="/my/security"', page)  # accesos de las tarjetas estándar, en «Tu cuenta»
 
     def test_orders_list(self):
         page = self.get_page("/my/orders")
         self.assertIn("Mis pedidos", page)
-        self.assertIn('class="table pg-table pg-order-table"', page)
-        self.assertIn("2 monigotes", page)
+        self.assertIn('class="pg-order-rows"', page)
+        self.assertIn("Playa P0.5 · Mediano con marco", page)
 
     def test_order_page(self):
         page = self.get_page(self.order.get_portal_url())
-        self.assertIn("Tu Pegote está confirmado", page)
+        self.assertIn("Tu cuadro está confirmado", page)
+        self.assertIn("33×24 cm · Papá y Lucía", page)
         self.assertIn("Lo pintamos la semana del 14 al 20 de diciembre.", page)
         self.assertIn('class="pg-step pg-step-current"', page)
-        self.assertIn("Tu cuadro", page)
-        self.assertIn("Papá, Lucía", page)
+        self.assertIn('aria-current="step"', page)
+        self.assertIn("Escríbenos por Instagram", page)
         self.assertNotIn("Pedido de venta -", page)

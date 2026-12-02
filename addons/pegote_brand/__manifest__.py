@@ -1,7 +1,7 @@
 {
     "name": "Pegote Brand",
     "summary": "Marca blanca de Pegote Art: portal, correos, PDF y backend",
-    "version": "19.0.1.4.0",
+    "version": "19.0.1.5.0",
     "category": "Hidden",
     "author": "UAIOS",
     "license": "OEEL-1",
@@ -35,7 +35,10 @@
         ],
         "web.assets_backend": [
             "pegote_brand/static/src/scss/tokens.scss",
+            "pegote_brand/static/src/scss/components.scss",
             "pegote_brand/static/src/scss/backend.scss",
+            "pegote_brand/static/src/webclient/sidebar/sidebar.js",
+            "pegote_brand/static/src/webclient/sidebar/sidebar.xml",
             "pegote_brand/static/src/js/brand.js",
             "pegote_brand/static/src/js/error_dialogs.js",
             "pegote_brand/static/src/js/title_service.js",
@@ -45,6 +48,7 @@
         ],
         "web.assets_frontend": [
             "pegote_brand/static/src/scss/tokens.scss",
+            "pegote_brand/static/src/scss/components.scss",
             "pegote_brand/static/src/scss/frontend.scss",
             "pegote_brand/static/src/js/brand.js",
             "pegote_brand/static/src/js/error_dialogs.js",
