@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Actividades de seguimiento de un pedido (P1.6). Editables desde Ajustes: noupdate. -->
+    <record id="mail_activity_type_ask_photos" model="mail.activity.type">
+        <field name="name">Pedir fotos o detalles</field>
+        <field name="summary">Pedir al cliente las fotos o detalles que faltan</field>
+        <field name="icon">fa-camera</field>
+        <field name="res_model">sale.order</field>
+        <field name="delay_count" eval="1"/>
+        <field name="sequence" eval="40"/>
+    </record>
+
+    <record id="mail_activity_type_quote_followup" model="mail.activity.type">
+        <field name="name">Seguimiento del presupuesto</field>
+        <field name="summary">Preguntar al cliente qué le parece el presupuesto</field>
+        <field name="icon">fa-comments</field>
+        <field name="res_model">sale.order</field>
+        <field name="delay_count" eval="2"/>
+        <field name="sequence" eval="41"/>
+    </record>
+
+    <record id="mail_activity_type_payment_reminder" model="mail.activity.type">
+        <field name="name">Recordar el pago</field>
+        <field name="summary">Recordar al cliente que falta el pago para reservar su semana</field>
+        <field name="icon">fa-credit-card</field>
+        <field name="res_model">sale.order</field>
+        <field name="delay_count" eval="1"/>
+        <field name="sequence" eval="42"/>
+    </record>
+</odoo>

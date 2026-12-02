@@ -1,3 +1,5 @@
+from markupsafe import Markup
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools.misc import format_date
@@ -98,6 +100,13 @@ ORDER_CHANNELS = [
 
 class SaleOrder(models.Model):
     _inherit = "sale.order"
+
+    # Identificador único del encargo (P1.6): la referencia de la secuencia estándar
+    # (S00001…) no se puede repetir en la misma empresa.
+    _pegote_name_company_uniq = models.Constraint(
+        "UNIQUE(company_id, name)",
+        "Ya existe un pedido con esa referencia.",
+    )
 
     pegote_size = fields.Selection(PEGOTE_SIZES, string="Tamaño", tracking=True)
     tematica_id = fields.Many2one(
@@ -353,6 +362,21 @@ class SaleOrder(models.Model):
         result = super().action_draft()
         cancelled._sync_pegote_stage("inquiry")
         return result
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        # Los monigotes que llegan con el pedido son parte de su creación: no van al historial.
+        orders = super(SaleOrder, self.with_context(pegote_monigote_nolog=True)).create(vals_list)
+        return orders.with_env(self.env)
+
+    def _log_monigote_lines(self, lines_by_order, title):
+        """Nota en el historial de cada pedido: un título y una línea por monigote."""
+        for order in self:
+            lines = lines_by_order.get(order)
+            if not lines:
+                continue
+            items = Markup().join(Markup("<li>%s</li>") % line for line in lines)
+            order._message_log(body=Markup("<p>%s</p><ul>%s</ul>") % (title, items))
 
     def unlink(self):
         # Los monigotes se borran por cascada SQL, que no pasa por el ORM: sus fotos
