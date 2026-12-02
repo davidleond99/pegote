@@ -1,0 +1,45 @@
+// Sistema Modernist: tokens compartidos por backend, portal, correo y PDF.
+// Fuente de verdad: design/Rediseño proyecto completo (maquetas Backoffice y Cliente).
+// Archivo servida en local (OFL, static/fonts/OFL.txt): sin llamadas a Google Fonts.
+@font-face { font-family: "Archivo"; font-style: normal; font-weight: 400; font-display: swap;
+    src: url("/pegote_brand/static/fonts/archivo-latin-400-normal.woff2") format("woff2"),
+        url("/pegote_brand/static/fonts/archivo-latin-400-normal.woff") format("woff"); }
+@font-face { font-family: "Archivo"; font-style: normal; font-weight: 600; font-display: swap;
+    src: url("/pegote_brand/static/fonts/archivo-latin-600-normal.woff2") format("woff2"),
+        url("/pegote_brand/static/fonts/archivo-latin-600-normal.woff") format("woff"); }
+@font-face { font-family: "Archivo"; font-style: normal; font-weight: 800; font-display: swap;
+    src: url("/pegote_brand/static/fonts/archivo-latin-800-normal.woff2") format("woff2"),
+        url("/pegote_brand/static/fonts/archivo-latin-800-normal.woff") format("woff"); }
+
+:root {
+    --pg-bg: #f3f2f2;
+    --pg-surface: #eae9e9;
+    --pg-text: #201e1d;
+    --pg-accent: #ec3013;
+    --pg-divider: color-mix(in srgb, #201e1d 40%, transparent);
+    --pg-neutral-100: #f8f4f4;
+    --pg-neutral-200: #eae7e7;
+    --pg-neutral-300: #d7d3d3;
+    --pg-neutral-600: #7d7979;
+    --pg-neutral-700: #605d5d;
+    --pg-neutral-800: #444141;
+    --pg-accent-100: #fff2ef;
+    --pg-accent-300: #ffc4b8;
+    --pg-accent-600: #dd2b0f;
+    --pg-accent-700: #ae1800;
+    --pg-accent-800: #7c1405;
+    --pg-font: "Archivo", system-ui, sans-serif;
+    --pg-shadow-md: 0 3px 10px color-mix(in srgb, #2d2b2b 16%, transparent);
+}
+
+@mixin pg-kicker { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+@mixin pg-heading { font-family: var(--pg-font); font-weight: 800; letter-spacing: -.015em; line-height: 1.12; }
+
+// Marca "p": cuadrado granate con la inicial.
+.pg-mark {
+    display: inline-grid; place-items: center; width: 32px; height: 32px;
+    background: var(--pg-accent-800); color: var(--pg-bg);
+    font-family: var(--pg-font); font-weight: 800; font-size: 18px; line-height: 1;
+}
+.pg-wordmark { font-family: var(--pg-font); font-weight: 800; font-size: 18px; color: var(--pg-text); }
+.pg-kicker { @include pg-kicker; font-weight: 800; color: var(--pg-accent-700); }

@@ -1,0 +1,27 @@
+// PDF de presupuesto y factura (maqueta "Pegote Cliente" 1f). wkhtmltopdf no
+// entiende bien las variables CSS: se usan los valores de los tokens.
+// `div.` sube la especificidad sobre web.styles_company_report (.o_company_N_layout),
+// que pinta títulos y total con el color primario y la fuente de la empresa.
+div.o_pegote_layout {
+    font-family: "Archivo", Arial, sans-serif;
+    color: #201e1d;
+    font-size: 13px;
+    .pg-head { border-bottom: 2px solid #201e1d; padding-bottom: 16px; margin-bottom: 24px; }
+    .pg-mark {
+        display: inline-block; width: 44px; height: 44px; line-height: 44px; text-align: center;
+        background: #7c1405; color: #f3f2f2; font-weight: 800; font-size: 24px; vertical-align: middle;
+    }
+    .pg-brand { font-weight: 800; font-size: 26px; vertical-align: middle; margin-left: 8px; }
+    .pg-kicker { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #7c1405; font-weight: 800; }
+    h2 { font-weight: 800; font-size: 32px; color: #201e1d; }
+    table.table {
+        thead th {
+            font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+            border-top: 0; border-bottom: 2px solid #201e1d;
+        }
+        td { border-top: 0; border-bottom: 1px solid #9b9797; }
+    }
+    .o_total td { font-weight: 800; color: #201e1d; border-bottom: 2px solid #201e1d; }
+    .o_total strong { color: #201e1d; }
+    .pg-foot { border-top: 2px solid #9b9797; font-size: 11px; color: #605d5d; padding-top: 8px; }
+}

@@ -3,10 +3,13 @@
     <!-- Logo provisional (recortado de la tabla de precios). Sustituir por el original del cliente. -->
     <record id="base.main_company" model="res.company">
         <field name="logo" type="base64" file="pegote_brand/static/img/logo.png"/>
-        <field name="primary_color">#7C0B0C</field>
-        <field name="secondary_color">#2B2B2B</field>
-        <field name="email_primary_color">#7C0B0C</field>
-        <field name="email_secondary_color">#7C0B0C</field>
+        <!-- Rediseño Modernist (tokens.scss). En correos: primary = texto del botón,
+             secondary = fondo del botón. -->
+        <field name="primary_color">#ec3013</field>
+        <field name="secondary_color">#201e1d</field>
+        <field name="email_primary_color">#f3f2f2</field>
+        <field name="email_secondary_color">#ec3013</field>
+        <field name="external_report_layout_id" ref="pegote_brand.external_layout_pegote"/>
     </record>
 
     <!-- Autor de los mensajes automáticos ("OdooBot") visible en el portal y en correos. -->

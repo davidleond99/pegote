@@ -1,7 +1,44 @@
-// Color de marca de Pegote (granate) en lugar del morado de Odoo.
-// Se carga antes que las variables de web_enterprise: al ser todas `!default`,
+// Rediseño Modernist de Pegote (design/Rediseño proyecto completo).
+// Se carga antes que las variables de web_enterprise y web: al ser todas `!default`,
 // gana la primera definición. El portal hereda `$o-enterprise-color` como primario.
-$o-pegote-granate: #7C0B0C;
+// Mismos valores que los tokens `--pg-*` de tokens.scss.
+$o-pegote-accent: #ec3013;
+$o-pegote-text: #201e1d;
+$o-pegote-bg: #f3f2f2;
 
-$o-community-color: $o-pegote-granate !default;
-$o-enterprise-color: $o-pegote-granate !default;
+$o-community-color: $o-pegote-accent !default;
+$o-enterprise-color: $o-pegote-accent !default;
+$o-enterprise-action-color: $o-pegote-accent !default;
+$o-brand-odoo: $o-pegote-accent !default;
+$o-brand-primary: $o-pegote-accent !default;
+$o-action: $o-pegote-accent !default;
+$o-main-link-color: #ae1800 !default;
+
+$o-success: $o-pegote-text !default;
+$o-info: #605d5d !default;
+$o-warning: #ae1800 !default;
+$o-danger: #ae1800 !default;
+
+$o-gray-100: #f8f4f4 !default;
+$o-gray-200: #eae7e7 !default;
+$o-gray-300: #d7d3d3 !default;
+$o-gray-400: #bab6b6 !default;
+$o-gray-500: #9b9797 !default;
+$o-gray-600: #7d7979 !default;
+$o-gray-700: #605d5d !default;
+$o-gray-800: #444141 !default;
+$o-gray-900: $o-pegote-text !default;
+$o-main-text-color: $o-pegote-text !default;
+$o-view-background-color: $o-pegote-bg !default;
+
+$o-font-family-sans-serif: "Archivo", system-ui, sans-serif !default;
+
+// Esquinas rectas en todo
+$o-border-radius: 0 !default;
+$o-border-radius-sm: 0 !default;
+$o-border-radius-lg: 0 !default;
+
+// Barra superior del backend (web_enterprise/.../navbar.variables.scss): clara, como en la maqueta.
+$o-navbar-background: $o-pegote-bg !default;
+$o-navbar-entry-color: $o-pegote-text !default;
+$o-navbar-brand-color: $o-pegote-text !default;

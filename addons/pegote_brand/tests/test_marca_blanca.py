@@ -120,14 +120,27 @@ class TestMarcaBlanca(HttpCase, MockEmail):
         self.assertNoOdoo(page, "/web/login")
         self.assertIn("<title>Pegote Art</title>", page)
         self.assertIn("/pegote_brand/static/img/favicon.ico", page)
+        # Rediseño (maqueta 1a): cartel con la marca "p" y formulario.
+        self.assertIn('class="pg-login"', page)
+        self.assertIn('class="pg-mark"', page)
+        self.assertIn("Entra en tu cuenta", page)
 
     def test_reset_password_page(self):
-        self.assertNoOdoo(self.get_page("/web/reset_password"), "/web/reset_password")
+        page = self.get_page("/web/reset_password")
+        self.assertNoOdoo(page, "/web/reset_password")
+        self.assertIn("Recupera tu contraseña", page)
 
     def test_portal_pages(self):
         self.authenticate("cliente_pegote", "cliente_pegote", session_extra={"context": {"lang": "es_ES"}})
         for url in ("/my", "/my/home", "/my/quotes", "/my/invoices", "/my/account", "/my/security"):
-            self.assertNoOdoo(self.get_page(url), url)
+            page = self.get_page(url)
+            self.assertNoOdoo(page, url)
+            # Rediseño (maquetas 1b/1c): marca "p", accesos y pie de Pegote; menú de usuario intacto.
+            self.assertIn('class="pg-mark"', page, url)
+            self.assertIn('href="/my/orders"', page, url)
+            if "<footer" in page:  # /my/account no tiene pie
+                self.assertIn("Cuadros pintados a mano y personalizados", page, url)
+            self.assertIn("/web/session/logout", page, url)
 
     def test_quotation_portal_page(self):
         url = self.order.get_portal_url()
@@ -171,6 +184,7 @@ class TestMarcaBlanca(HttpCase, MockEmail):
         self.assertEqual(len(self._new_mails), 3)
         for subject, body in self._sent_bodies():
             self.assertNoOdoo(body, f"correo «{subject}»")
+            self.assertIn('id="pegote_mail_header"', body, f"marca «p» en el correo «{subject}»")
 
     def test_email_layouts_keep_unfollow_link(self):
         for xmlid in ("mail.mail_notification_layout", "mail.mail_notification_light"):
@@ -281,6 +295,17 @@ class TestMarcaBlanca(HttpCase, MockEmail):
         meta = getattr(reader, "metadata", None) or reader.getDocumentInfo() or {}
         visible_meta = {k: v for k, v in meta.items() if v and ODOO_RE.search(str(v))}
         self.assertFalse(visible_meta, f"metadatos del PDF {report_xmlid}: {visible_meta}")
+
+    def test_company_report_layout(self):
+        """Presupuesto y factura salen con el layout del rediseño (maqueta 1f)."""
+        company = self.env.ref("base.main_company")
+        self.assertEqual(company.external_report_layout_id, self.env.ref("pegote_brand.external_layout_pegote"))
+        self.assertEqual(company.email_secondary_color, "#ec3013", "fondo del botón de los correos")
+        self.assertEqual(company.email_primary_color, "#f3f2f2", "texto del botón de los correos")
+        html, _ = self.env["ir.actions.report"]._render_qweb_html("account.account_invoices", self.invoice.ids)
+        html = html.decode() if isinstance(html, bytes) else html
+        self.assertIn("o_pegote_layout", html)
+        self.assertIn('class="pg-mark"', html)
 
     def test_quotation_pdf(self):
         self._assert_report("sale.action_report_saleorder", self.order)

@@ -1,0 +1,86 @@
+// Backend (agentes y administración): maqueta "Pegote Backoffice".
+// Estructura plana, reglas de 2px entre secciones y 1px entre filas, sin esquinas.
+body.o_web_client {
+    font-family: var(--pg-font);
+    background: var(--pg-bg);
+    color: var(--pg-text);
+}
+
+.o_main_navbar {
+    border-bottom: 2px solid var(--pg-divider);
+    .o_menu_brand { font-weight: 800; }
+    .o_menu_sections .active,
+    .o_menu_sections .show > .dropdown-toggle {
+        background: var(--pg-accent);
+        color: var(--pg-bg);
+    }
+}
+
+.o_control_panel {
+    background: var(--pg-bg);
+    border-bottom: 2px solid var(--pg-divider);
+}
+.o_breadcrumb .active { @include pg-heading; }
+
+// Botones: etiqueta a la izquierda, acento solo en la acción principal.
+.btn { border-radius: 0; font-weight: 800; }
+.btn-primary {
+    background: var(--pg-accent);
+    border-color: var(--pg-accent);
+    &:hover { background: var(--pg-accent-600); border-color: var(--pg-accent-600); }
+    &:active { background: var(--pg-accent-700); border-color: var(--pg-accent-700); }
+}
+.btn-secondary {
+    background: transparent;
+    border: 1px solid var(--pg-divider);
+    color: var(--pg-text);
+}
+:focus-visible {
+    outline: 2px solid var(--pg-accent) !important;
+    outline-offset: 2px;
+    box-shadow: none !important;
+}
+
+// Listas
+.o_list_renderer .o_list_table {
+    thead th {
+        @include pg-kicker;
+        color: var(--pg-neutral-700);
+        background: transparent;
+        border-bottom: 2px solid var(--pg-divider);
+    }
+    tbody td { border-bottom: 1px solid var(--pg-divider); }
+}
+
+// Kanban: columnas separadas por reglas, tarjetas planas.
+.o_kanban_renderer {
+    .o_kanban_group { border-right: 1px solid var(--pg-divider); background: transparent; }
+    .o_kanban_header {
+        border-bottom: 2px solid var(--pg-divider);
+        .o_column_title { @include pg-kicker; font-weight: 800; }
+    }
+    .o_kanban_record { background: var(--pg-surface); border: 0; border-radius: 0; box-shadow: none; }
+}
+
+// Formularios
+.o_form_view {
+    .o_form_sheet_bg { background: var(--pg-bg); }
+    .o_form_sheet { background: var(--pg-bg); border: 0; box-shadow: none; }
+    // Barra de etapas: Odoo 19 la pinta con variables --o-statusbar-* (statusbar_field.scss).
+    .o_field_statusbar > .o_statusbar_status {
+        --o-statusbar-radius: 0;
+        --o-statusbar-background-active: var(--pg-accent);
+        --o-statusbar-border-active: var(--pg-accent);
+        > .o_arrow_button.o_arrow_button_current,
+        > .o_arrow_button.o_arrow_button_current:disabled { color: var(--pg-bg); font-weight: 800; }
+    }
+    .oe_title h1 { @include pg-heading; }
+    .o_horizontal_separator {
+        @include pg-kicker;
+        color: var(--pg-accent-700);
+        border-bottom: 2px solid var(--pg-divider);
+    }
+}
+.o_input, .form-control, .form-select { border-radius: 0; }
+.badge { border-radius: 0; }
+.o-mail-Chatter { border-left: 2px solid var(--pg-divider); }

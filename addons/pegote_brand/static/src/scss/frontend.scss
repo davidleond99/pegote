@@ -1,0 +1,109 @@
+// Portal (/my), página de pago y login: maqueta "Pegote Cliente" (1a–1d).
+body {
+    font-family: var(--pg-font);
+    background: var(--pg-bg);
+    color: var(--pg-text);
+}
+#wrapwrap {
+    h1, h2, h3, h4 { @include pg-heading; }
+    a:not(.btn):not(.nav-link):not(.dropdown-item) {
+        color: var(--pg-accent-700);
+        &:hover { color: var(--pg-accent); }
+    }
+}
+.btn, .form-control, .form-select, .card, .badge, .alert, .dropdown-menu, .modal-content, .list-group-item {
+    border-radius: 0 !important;
+}
+.btn { font-weight: 800; text-align: left; }
+.btn-primary {
+    background: var(--pg-accent);
+    border-color: var(--pg-accent);
+    &:hover { background: var(--pg-accent-600); border-color: var(--pg-accent-600); }
+    &:active { background: var(--pg-accent-700); border-color: var(--pg-accent-700); }
+}
+:focus-visible { outline: 2px solid var(--pg-accent); outline-offset: 2px; }
+
+// Cabecera y pie
+header .navbar {
+    background: var(--pg-bg) !important;
+    border-bottom: 2px solid var(--pg-divider);
+    box-shadow: none;
+    .nav-link { color: var(--pg-text); font-weight: 600; }
+}
+.o_footer {
+    background: var(--pg-bg) !important;
+    border-top: 2px solid var(--pg-divider);
+    .o_footer_copyright { font-size: 12px; color: var(--pg-neutral-700); }
+}
+
+// Portal
+.o_portal {
+    .o_portal_my_home h3, .o_portal_my_doc_table th { @include pg-kicker; color: var(--pg-neutral-700); }
+    .o_portal_docs .list-group-item {
+        border-left: 0;
+        border-right: 0;
+        border-bottom: 1px solid var(--pg-divider);
+        background: transparent;
+    }
+    table.table {
+        --bs-table-bg: transparent;
+        thead th { @include pg-kicker; border-bottom: 2px solid var(--pg-divider); }
+        td { border-bottom: 1px solid var(--pg-divider); }
+    }
+    .o_portal_sidebar .card, .card { background: var(--pg-surface); border: 0; }
+    // Tarjetas de inicio de /my: planas, sin radio, título en tinta y texto en gris.
+    .o_portal_index_card > a {
+        background: var(--pg-surface) !important;
+        border-radius: 0 !important;
+        border-left: 2px solid transparent;
+        color: var(--pg-text) !important;
+        span { font-weight: 800; }
+        .opacity-75 { color: var(--pg-neutral-700); opacity: 1 !important; }
+        &:hover { border-left-color: var(--pg-accent); }
+    }
+}
+.o_footer .js_language_selector .dropdown-toggle, .o_footer .o_language_selector a { color: var(--pg-neutral-700); }
+
+// Login: dos columnas, cartel granate a la izquierda.
+body.pg-login-body { background: var(--pg-bg); }
+.pg-login {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 100vh;
+    .pg-login-poster {
+        background: var(--pg-accent-800);
+        color: var(--pg-bg);
+        padding: 48px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        .pg-mark { background: var(--pg-bg); color: var(--pg-accent-800); }
+        .pg-wordmark { color: var(--pg-bg); font-size: 24px; }
+        .pg-login-claim {
+            font-size: 64px;
+            font-weight: 800;
+            line-height: .98;
+            letter-spacing: -.03em;
+            text-transform: uppercase;
+        }
+        .pg-login-lead { margin-top: 24px; max-width: 420px; }
+    }
+    .pg-login-form {
+        padding: 48px 96px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        .pg-login-title { margin: 8px 0 24px; font-size: 36px; }
+        .oe_login_form, .oe_signup_form, .oe_reset_password_form { max-width: 360px; }
+        .btn-primary { width: 100%; }
+    }
+    @media (max-width: 767.98px) {
+        grid-template-columns: 1fr;
+        .pg-login-poster {
+            min-height: 220px;
+            padding: 24px 20px;
+            .pg-login-claim { font-size: 36px; }
+        }
+        .pg-login-form { padding: 32px 20px; }
+    }
+}
