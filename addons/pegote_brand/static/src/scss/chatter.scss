@@ -1,0 +1,27 @@
+// Historial de mensajes del portal. Se pinta en una sombra (shadow DOM) con su propio
+// paquete de estilos (portal.assets_chatter_style), al que no llega frontend.scss.
+// Las variables --pg-* sí llegan: las propiedades personalizadas se heredan del documento.
+:host, .o-mail-Thread, .o-mail-Composer, .o-mail-Chatter {
+    font-family: var(--pg-font);
+    color: var(--pg-text);
+}
+.o-mail-Chatter, .o-mail-Chatter-top, .o-mail-Thread, .o-mail-Composer, .o-mail-Composer-coreMain {
+    background: transparent !important;
+}
+.o-mail-Composer-input, .o-mail-Composer-inputContainer, .o-mail-Message-bubble, .o-mail-Message-body {
+    border-radius: 0 !important;
+}
+.o-mail-Composer-inputContainer {
+    background: var(--pg-surface) !important;
+    border: 1px solid var(--pg-divider) !important;
+}
+.o-mail-Message-bubble { background: var(--pg-surface) !important; border: 0 !important; }
+.o_avatar, .o-mail-Message-avatar, .o-mail-Composer-avatar img, img.rounded { border-radius: 0 !important; }
+.btn { border-radius: 0; font-weight: 800; }
+.btn-primary {
+    background: var(--pg-accent);
+    border-color: var(--pg-accent);
+    &:hover { background: var(--pg-accent-600); border-color: var(--pg-accent-600); }
+    &:active { background: var(--pg-accent-700); border-color: var(--pg-accent-700); }
+}
+.o-pg-thread-empty { color: var(--pg-neutral-700); font-size: 14px; padding: 16px 0; }
