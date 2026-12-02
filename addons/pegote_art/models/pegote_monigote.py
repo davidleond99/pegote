@@ -1,4 +1,10 @@
+import textwrap
+from collections import defaultdict
+
 from odoo import api, fields, models
+
+# Campos del monigote cuyo cambio queda en el historial del pedido (P1.6).
+MONIGOTE_LOGGED_FIELDS = ("name", "hair_color", "hair_type", "clothing", "accessories", "notes")
 
 
 class PegoteMonigote(models.Model):
@@ -47,13 +53,69 @@ class PegoteMonigote(models.Model):
     def create(self, vals_list):
         monigotes = super().create(vals_list)
         monigotes._link_photos()
+        monigotes._log_on_orders(
+            {monigote: monigote.display_name for monigote in monigotes}, self.env._("Monigote añadido")
+        )
         return monigotes
 
     def write(self, vals):
+        before = self._snapshot_for_log(vals)
         result = super().write(vals)
         if "photo_ids" in vals:
             self._link_photos()
+        self._log_changes(before)
         return result
+
+    def unlink(self):
+        lines_by_order = defaultdict(list)
+        if self._log_enabled():
+            for monigote in self:
+                lines_by_order[monigote.order_id].append(monigote.display_name)
+        result = super().unlink()
+        orders = self.env["sale.order"].union(*lines_by_order).exists()
+        orders._log_monigote_lines({order: lines_by_order[order] for order in orders}, self.env._("Monigote quitado"))
+        return result
+
+    # --- Historial en el pedido (P1.6) -------------------------------------------------
+
+    def _log_enabled(self):
+        context = self.env.context
+        return not (
+            context.get("tracking_disable") or context.get("mail_notrack") or context.get("pegote_monigote_nolog")
+        )
+
+    def _log_on_orders(self, lines_by_monigote, title):
+        """Deja una nota por pedido con una línea por monigote."""
+        if not self._log_enabled():
+            return
+        lines_by_order = defaultdict(list)
+        for monigote, line in lines_by_monigote.items():
+            lines_by_order[monigote.order_id].append(line)
+        self.order_id._log_monigote_lines(lines_by_order, title)
+
+    def _snapshot_for_log(self, vals):
+        """Valores antes de escribir, solo de los campos que cambian y se registran."""
+        fnames = [fname for fname in (*MONIGOTE_LOGGED_FIELDS, "photo_ids") if fname in vals]
+        if not fnames or not self._log_enabled():
+            return {}
+        return {monigote: {fname: monigote._value_for_log(fname) for fname in fnames} for monigote in self}
+
+    def _log_changes(self, before):
+        lines = {}
+        for monigote, old_values in before.items():
+            changes = []
+            for fname, old in old_values.items():
+                new = monigote._value_for_log(fname)
+                if old != new:
+                    changes.append(f"{monigote._fields[fname]._description_string(self.env)}: {old} → {new}")
+            if changes:
+                lines[monigote] = f"{monigote.display_name} · {'; '.join(changes)}"
+        self._log_on_orders(lines, self.env._("Monigote modificado"))
+
+    def _value_for_log(self, fname):
+        if fname == "photo_ids":
+            return len(self.photo_ids)
+        return textwrap.shorten(self[fname] or "", width=60, placeholder="…") or "—"
 
     def _link_photos(self):
         """Ata las fotos al monigote: heredan sus permisos y se borran con él."""
