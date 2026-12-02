@@ -15,7 +15,7 @@ class TestPegoteOrder(TransactionCase):
         cls.agent = new_test_user(cls.env, login="pegote_agente_p11", groups="pegote_art.group_pegote_agent")
         cls.admin = new_test_user(cls.env, login="pegote_admin_p11", groups="pegote_art.group_pegote_admin")
         cls.customer = cls.env["res.partner"].create({"name": "Cliente P1.1"})
-        cls.tematica = cls.env["pegote.tematica"].create({"name": "Pádel"})
+        cls.tematica = cls.env["pegote.tematica"].create({"name": "Temática P1.1"})
         cls.semana = cls.env["pegote.semana"].create({"date_start": date(2027, 3, 15)})
 
     def _create_order(self, user=None, **values):
@@ -126,20 +126,20 @@ class TestPegoteOrder(TransactionCase):
 
     def test_tematica_unique(self):
         with self.assertRaises(IntegrityError), mute_logger("odoo.sql_db"):
-            self.env["pegote.tematica"].create({"name": "Pádel"})
+            self.env["pegote.tematica"].create({"name": "Temática P1.1"})
 
     # --- Permisos --------------------------------------------------------------------
 
     def test_agent_reads_but_does_not_manage_catalogs(self):
-        self.assertEqual(self.tematica.with_user(self.agent).name, "Pádel")
+        self.assertEqual(self.tematica.with_user(self.agent).name, "Temática P1.1")
         self.assertTrue(self.semana.with_user(self.agent).name)
         with self.assertRaises(AccessError):
-            self.env["pegote.tematica"].with_user(self.agent).create({"name": "Fútbol"})
+            self.env["pegote.tematica"].with_user(self.agent).create({"name": "Temática nueva P1.1"})
         with self.assertRaises(AccessError):
             self.env["pegote.semana"].with_user(self.agent).create({"date_start": date(2027, 3, 22)})
 
     def test_admin_manages_catalogs(self):
-        tematica = self.env["pegote.tematica"].with_user(self.admin).create({"name": "Fútbol"})
+        tematica = self.env["pegote.tematica"].with_user(self.admin).create({"name": "Temática nueva P1.1"})
         semana = self.env["pegote.semana"].with_user(self.admin).create({"date_start": date(2027, 3, 22)})
         tematica.unlink()
         semana.unlink()
