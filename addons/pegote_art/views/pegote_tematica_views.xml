@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pegote_tematica_list" model="ir.ui.view">
+        <field name="name">pegote.tematica.list</field>
+        <field name="model">pegote.tematica</field>
+        <field name="arch" type="xml">
+            <list string="Temáticas">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="kind"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_pegote_tematica_form" model="ir.ui.view">
+        <field name="name">pegote.tematica.form</field>
+        <field name="model">pegote.tematica</field>
+        <field name="arch" type="xml">
+            <form string="Temática">
+                <sheet>
+                    <widget name="web_ribbon" title="Archivada" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'image_128'}"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Fútbol, Pádel…"/></h1>
+                    </div>
+                    <group>
+                        <field name="kind"/>
+                        <field name="active" invisible="1"/>
+                    </group>
+                    <notebook>
+                        <page string="Elementos" name="elements">
+                            <field name="element_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="rule"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notas de estilo" name="style">
+                            <field name="description" placeholder="Composición, colores habituales, detalles…"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_pegote_tematica_search" model="ir.ui.view">
+        <field name="name">pegote.tematica.search</field>
+        <field name="model">pegote.tematica</field>
+        <field name="arch" type="xml">
+            <search string="Temáticas">
+                <field name="name"/>
+                <field name="element_ids" string="Elemento"/>
+                <filter string="Deportes" name="sport" domain="[('kind', '=', 'sport')]"/>
+                <filter string="Diseños" name="design" domain="[('kind', '=', 'design')]"/>
+                <separator/>
+                <filter string="Archivadas" name="inactive" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_pegote_tematica" model="ir.actions.act_window">
+        <field name="name">Temáticas</field>
+        <field name="res_model">pegote.tematica</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Añade la primera temática</p>
+            <p>Diseños ya hechos que sirven de referencia: con una temática del catálogo solo se personalizan los colores de fondo y los monigotes.</p>
+        </field>
+    </record>
+
+    <!-- Reglas generales del estilo Pegote: elementos sin temática, valen para todas. -->
+    <record id="view_pegote_tematica_elemento_list" model="ir.ui.view">
+        <field name="name">pegote.tematica.elemento.list</field>
+        <field name="model">pegote.tematica.elemento</field>
+        <field name="arch" type="xml">
+            <list string="Reglas generales" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="rule"/>
+                <field name="note"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_pegote_tematica_elemento_general" model="ir.actions.act_window">
+        <field name="name">Reglas generales</field>
+        <field name="res_model">pegote.tematica.elemento</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('tematica_id', '=', False)]</field>
+        <field name="context">{'default_tematica_id': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Añade una regla general</p>
+            <p>Lo que vale para todas las temáticas, por ejemplo: no se hacen fondos figurativos.</p>
+        </field>
+    </record>
+</odoo>
