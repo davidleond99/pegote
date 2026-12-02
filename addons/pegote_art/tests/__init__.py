@@ -1,1 +1,1 @@
-from . import test_sale_order, test_setup, test_smoke
+from . import test_monigote, test_sale_order, test_setup, test_smoke

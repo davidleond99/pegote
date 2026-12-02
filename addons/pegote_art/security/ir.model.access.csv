@@ -3,3 +3,5 @@ access_pegote_tematica_agent,pegote.tematica agente,model_pegote_tematica,group_
 access_pegote_tematica_admin,pegote.tematica administrador,model_pegote_tematica,group_pegote_admin,1,1,1,1
 access_pegote_semana_agent,pegote.semana agente,model_pegote_semana,group_pegote_agent,1,0,0,0
 access_pegote_semana_admin,pegote.semana administrador,model_pegote_semana,group_pegote_admin,1,1,1,1
+access_pegote_monigote_agent,pegote.monigote agente,model_pegote_monigote,group_pegote_agent,1,1,1,1
+access_pegote_monigote_admin,pegote.monigote administrador,model_pegote_monigote,group_pegote_admin,1,1,1,1

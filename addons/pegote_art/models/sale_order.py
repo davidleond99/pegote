@@ -1,4 +1,4 @@
-from odoo import fields, models
+from odoo import api, fields, models
 
 PEGOTE_SIZES = [
     ("small", "Pequeño (27×19 cm)"),
@@ -42,3 +42,21 @@ class SaleOrder(models.Model):
     pegote_channel = fields.Selection(
         ORDER_CHANNELS, string="Origen", required=True, default="manual", tracking=True, index=True
     )
+    monigote_ids = fields.One2many("pegote.monigote", "order_id", string="Monigotes", copy=True)
+    monigote_count = fields.Integer(string="Nº de monigotes", compute="_compute_monigote_count")
+
+    @api.depends("monigote_ids")
+    def _compute_monigote_count(self):
+        for order in self:
+            order.monigote_count = len(order.monigote_ids)
+
+    def unlink(self):
+        # Los monigotes se borran por cascada SQL, que no pasa por el ORM: sus fotos
+        # (adjuntos del monigote) se borran aquí, después de las comprobaciones estándar.
+        monigote_ids = self.monigote_ids.ids
+        result = super().unlink()
+        if monigote_ids:
+            self.env["ir.attachment"].sudo().search(
+                [("res_model", "=", "pegote.monigote"), ("res_id", "in", monigote_ids)]
+            ).unlink()
+        return result
