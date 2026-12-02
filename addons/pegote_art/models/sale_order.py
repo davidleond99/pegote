@@ -82,6 +82,7 @@ class SaleOrder(models.Model):
         copy=False,
         tracking=True,
         index=True,
+        group_expand="_group_expand_pegote_stage",
     )
     monigote_ids = fields.One2many("pegote.monigote", "order_id", string="Monigotes", copy=True)
     monigote_count = fields.Integer(string="Nº de monigotes", compute="_compute_monigote_count")
@@ -92,6 +93,11 @@ class SaleOrder(models.Model):
             order.monigote_count = len(order.monigote_ids)
 
     # --- Etapas ----------------------------------------------------------------------
+
+    @api.model
+    def _group_expand_pegote_stage(self, stages, domain):
+        """Columnas del tablero: todas las etapas del flujo; «Cancelado» solo si hay alguno."""
+        return [stage for stage, _label in PEGOTE_STAGES if stage != "cancelled" or stage in stages]
 
     def write(self, vals):
         stage = vals.get("pegote_stage")

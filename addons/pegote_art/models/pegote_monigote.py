@@ -37,7 +37,9 @@ class PegoteMonigote(models.Model):
     @api.depends("name", "order_id.monigote_ids")
     def _compute_display_name(self):
         for monigote in self:
-            position = (monigote.order_id.monigote_ids.ids.index(monigote.id) + 1) if monigote.id else 0
+            # En el formulario, un monigote nuevo aún puede no estar en la lista del pedido.
+            siblings = monigote.order_id.monigote_ids.ids
+            position = siblings.index(monigote.id) + 1 if monigote.id in siblings else 0
             label = self.env._("Monigote %(position)s", position=position) if position else self.env._("Monigote")
             monigote.display_name = f"{label} · {monigote.name}" if monigote.name else label
 

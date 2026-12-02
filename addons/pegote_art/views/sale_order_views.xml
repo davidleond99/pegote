@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Formulario estándar del pedido (también desde Ventas y los enlaces de los correos):
+         datos del encargo y ficha de monigotes. Maqueta: Backoffice → Pedido. -->
+    <record id="view_order_form_inherit_pegote" model="ir.ui.view">
+        <field name="name">sale.order.form.pegote</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <group name="sale_header" position="after">
+                <group name="pegote_order" string="Encargo">
+                    <group name="pegote_piece">
+                        <field name="pegote_size"/>
+                        <field name="tematica_id" options="{'no_create': True}"/>
+                        <field name="pegote_frame"/>
+                    </group>
+                    <group name="pegote_tracking">
+                        <field name="semana_id" options="{'no_create': True}"/>
+                        <field name="pegote_channel"/>
+                        <field name="conversation_phase"/>
+                    </group>
+                </group>
+            </group>
+            <page name="order_lines" position="before">
+                <page string="Monigotes" name="pegote_monigotes">
+                    <field name="monigote_ids"
+                        mode="kanban"
+                        nolabel="1"
+                        readonly="pegote_stage in ('done', 'cancelled')">
+                        <kanban>
+                            <field name="sequence"/>
+                            <field name="photo_count"/>
+                            <templates>
+                                <t t-name="card" class="flex-row">
+                                    <aside class="o_pegote_monigote_photos">
+                                        <div class="d-flex align-items-center justify-content-center border text-center small text-muted p-1"
+                                            style="width: 96px; height: 120px;">
+                                            <t t-if="record.photo_count.raw_value == 1">1 foto</t>
+                                            <t t-elif="record.photo_count.raw_value">
+                                                <t t-out="record.photo_count.raw_value"/> fotos
+                                            </t>
+                                            <t t-else="">Sin fotos</t>
+                                        </div>
+                                    </aside>
+                                    <main class="ms-3">
+                                        <field name="display_name" class="fw-bolder fs-5 mb-1"/>
+                                        <div class="o_pegote_monigote_details small">
+                                            <div t-if="record.hair_color.raw_value or record.hair_type.raw_value">
+                                                <span class="text-muted me-2">Pelo</span>
+                                                <field name="hair_color"/>
+                                                <t t-if="record.hair_color.raw_value and record.hair_type.raw_value">, </t>
+                                                <field name="hair_type"/>
+                                            </div>
+                                            <div t-if="record.clothing.raw_value"><span class="text-muted me-2">Ropa</span><field name="clothing"/></div>
+                                            <div t-if="record.accessories.raw_value"><span class="text-muted me-2">Accesorios</span><field name="accessories"/></div>
+                                            <div t-if="record.notes.raw_value"><span class="text-muted me-2">Notas</span><field name="notes"/></div>
+                                        </div>
+                                    </main>
+                                </t>
+                            </templates>
+                        </kanban>
+                        <form string="Monigote">
+                            <sheet>
+                                <group>
+                                    <group>
+                                        <field name="name" placeholder="Papá, Lucía…"/>
+                                        <field name="hair_color" placeholder="Castaño, rubio, canoso…"/>
+                                        <field name="hair_type" placeholder="Liso, rizado, corto, recogido…"/>
+                                    </group>
+                                    <group>
+                                        <field name="clothing" placeholder="Camiseta del equipo, vestido rojo…"/>
+                                        <field name="accessories" placeholder="Gafas, gorra, balón…"/>
+                                    </group>
+                                </group>
+                                <group>
+                                    <field name="notes" placeholder="Barba, pecas, postura, mascota…"/>
+                                    <field name="photo_ids" widget="many2many_binary"/>
+                                </group>
+                            </sheet>
+                        </form>
+                    </field>
+                </page>
+            </page>
+        </field>
+    </record>
+
+    <!-- Formulario de la app Pegote: la barra de etapas del encargo sustituye a la de
+         estados de venta (el estado sigue sincronizado, ver sale_order.py). -->
+    <record id="view_order_form_pegote" model="ir.ui.view">
+        <field name="name">sale.order.form.pegote.app</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="mode">primary</field>
+        <field name="priority" eval="100"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/field[@name='state']" position="replace">
+                <field name="state" invisible="1"/>
+                <field name="pegote_stage"
+                    widget="statusbar"
+                    options="{'clickable': '1'}"
+                    statusbar_visible="inquiry,quote,pending_payment,confirmed,production,shipped,done"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Tablero por etapa. Maqueta: Backoffice → Pedidos (Tablero). -->
+    <record id="view_order_kanban_pegote" model="ir.ui.view">
+        <field name="name">sale.order.kanban.pegote</field>
+        <field name="model">sale.order</field>
+        <field name="priority" eval="100"/>
+        <field name="arch" type="xml">
+            <kanban default_group_by="pegote_stage" quick_create="false" sample="1" class="o_pegote_order_kanban">
+                <field name="currency_id"/>
+                <field name="pegote_frame"/>
+                <progressbar field="activity_state"
+                    colors='{"planned": "success", "today": "warning", "overdue": "danger"}'/>
+                <templates>
+                    <t t-name="card">
+                        <div class="pg-kicker d-flex flex-wrap gap-1">
+                            <field name="name"/>
+                            <t t-if="record.semana_id.raw_value">·</t>
+                            <field name="semana_id" options="{'no_open': True}"/>
+                        </div>
+                        <field name="partner_id" class="fw-bolder fs-5"/>
+                        <div class="small d-flex flex-wrap gap-1">
+                            <field name="pegote_size"/>
+                            <t t-if="record.pegote_size.raw_value and record.tematica_id.raw_value">·</t>
+                            <field name="tematica_id"/>
+                            <t t-if="record.monigote_count.raw_value">
+                                <t t-if="record.pegote_size.raw_value or record.tematica_id.raw_value">·</t>
+                                <field name="monigote_count"/>
+                                <t t-if="record.monigote_count.raw_value == 1">monigote</t>
+                                <t t-else="">monigotes</t>
+                            </t>
+                        </div>
+                        <footer class="align-items-end">
+                            <span class="small text-muted" invisible="not pegote_frame">Con marco</span>
+                            <span class="small text-muted" invisible="pegote_frame">Sin marco</span>
+                            <field name="activity_ids" widget="kanban_activity"/>
+                            <field name="amount_total" widget="monetary" class="fw-bolder ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Lista. Maqueta: Backoffice → Pedidos (Lista). -->
+    <record id="view_order_list_pegote" model="ir.ui.view">
+        <field name="name">sale.order.list.pegote</field>
+        <field name="model">sale.order</field>
+        <field name="priority" eval="100"/>
+        <field name="arch" type="xml">
+            <list string="Pedidos" sample="1" decoration-muted="pegote_stage == 'cancelled'">
+                <field name="currency_id" column_invisible="True"/>
+                <field name="name" string="Pedido" decoration-bf="1"/>
+                <field name="partner_id"/>
+                <field name="pegote_size"/>
+                <field name="tematica_id"/>
+                <field name="monigote_count" string="Monigotes"/>
+                <field name="pegote_frame" string="Marco"/>
+                <field name="semana_id"/>
+                <field name="pegote_channel" optional="hide"/>
+                <field name="activity_ids" widget="list_activity" optional="show"/>
+                <field name="pegote_stage"
+                    widget="badge"
+                    decoration-info="pegote_stage in ('inquiry', 'quote')"
+                    decoration-warning="pegote_stage == 'pending_payment'"
+                    decoration-success="pegote_stage in ('confirmed', 'production', 'shipped')"/>
+                <field name="amount_total" string="Importe" widget="monetary" sum="Total"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Búsqueda y filtros: pedido, cliente o temática; etapas agrupadas por momento del encargo. -->
+    <record id="view_order_search_pegote" model="ir.ui.view">
+        <field name="name">sale.order.search.pegote</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="mode">primary</field>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="tematica_id"/>
+                <field name="semana_id"/>
+            </field>
+            <filter name="my_sale_orders_filter" position="after">
+                <separator/>
+                <filter string="En curso" name="pegote_open"
+                    domain="[('pegote_stage', 'not in', ('done', 'cancelled'))]"/>
+                <separator/>
+                <filter string="Por confirmar" name="pegote_pre_confirm"
+                    domain="[('pegote_stage', 'in', ('inquiry', 'quote', 'pending_payment'))]"/>
+                <filter string="Pendientes de pago" name="pegote_pending_payment"
+                    domain="[('pegote_stage', '=', 'pending_payment')]"/>
+                <filter string="En el taller" name="pegote_workshop"
+                    domain="[('pegote_stage', 'in', ('confirmed', 'production'))]"/>
+                <filter string="Enviados o cerrados" name="pegote_finished"
+                    domain="[('pegote_stage', 'in', ('shipped', 'done'))]"/>
+                <filter string="Cancelados" name="pegote_cancelled"
+                    domain="[('pegote_stage', '=', 'cancelled')]"/>
+                <separator/>
+                <filter string="Instagram" name="pegote_channel_instagram"
+                    domain="[('pegote_channel', '=', 'instagram')]"/>
+                <filter string="Manual" name="pegote_channel_manual"
+                    domain="[('pegote_channel', '=', 'manual')]"/>
+                <separator/>
+                <filter string="Con marco" name="pegote_with_frame" domain="[('pegote_frame', '=', True)]"/>
+                <filter string="Sin semana" name="pegote_without_week" domain="[('semana_id', '=', False)]"/>
+            </filter>
+            <filter name="salesperson" position="before">
+                <filter name="group_pegote_stage" string="Etapa" context="{'group_by': 'pegote_stage'}"/>
+                <filter name="group_semana" string="Semana de entrega" context="{'group_by': 'semana_id'}"/>
+                <filter name="group_tematica" string="Temática" context="{'group_by': 'tematica_id'}"/>
+                <filter name="group_pegote_size" string="Tamaño" context="{'group_by': 'pegote_size'}"/>
+                <filter name="group_pegote_channel" string="Origen" context="{'group_by': 'pegote_channel'}"/>
+            </filter>
+        </field>
+    </record>
+
+    <record id="action_pegote_orders" model="ir.actions.act_window">
+        <field name="name">Pedidos</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">kanban,list,form,activity</field>
+        <field name="search_view_id" ref="view_order_search_pegote"/>
+        <field name="path">pedidos</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Todavía no hay pedidos</p>
+            <p>Cada encargo empieza como consulta y avanza por sus etapas hasta el envío.</p>
+        </field>
+    </record>
+
+    <record id="action_pegote_orders_view_kanban" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="view_order_kanban_pegote"/>
+        <field name="act_window_id" ref="action_pegote_orders"/>
+    </record>
+
+    <record id="action_pegote_orders_view_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_order_list_pegote"/>
+        <field name="act_window_id" ref="action_pegote_orders"/>
+    </record>
+
+    <record id="action_pegote_orders_view_form" model="ir.actions.act_window.view">
+        <field name="sequence" eval="3"/>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_order_form_pegote"/>
+        <field name="act_window_id" ref="action_pegote_orders"/>
+    </record>
+</odoo>
