@@ -1,1 +1,5 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_pegote_tematica_agent,pegote.tematica agente,model_pegote_tematica,group_pegote_agent,1,0,0,0
+access_pegote_tematica_admin,pegote.tematica administrador,model_pegote_tematica,group_pegote_admin,1,1,1,1
+access_pegote_semana_agent,pegote.semana agente,model_pegote_semana,group_pegote_agent,1,0,0,0
+access_pegote_semana_admin,pegote.semana administrador,model_pegote_semana,group_pegote_admin,1,1,1,1
