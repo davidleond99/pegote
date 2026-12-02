@@ -21,7 +21,8 @@ lint() {
   done < <(git ls-files --cached --others --exclude-standard)
   local extra=()
   [ -n "${CI:-}" ] && extra+=(--show-diff-on-failure)  # en local el diff incluiría el trabajo sin añadir
-  pre-commit run ${extra[@]+"${extra[@]}"} --color=always --files "${files[@]}"
+  # `|| return` explícito: dentro de `lint && tests` bash ignora `set -e`.
+  pre-commit run ${extra[@]+"${extra[@]}"} --color=always --files "${files[@]}" || return 1
   echo "✅ pre-commit en verde"
 }
 
@@ -33,6 +34,6 @@ tests() {
 case "$MODE" in
   --lint) lint ;;
   --tests) tests ;;
-  all) lint && tests ;;
+  all) lint && tests || exit 1 ;;
   *) echo "Uso: $0 [--lint | --tests]" >&2; exit 2 ;;
 esac

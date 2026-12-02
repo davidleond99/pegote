@@ -4,7 +4,8 @@ from odoo.tests import HttpCase, new_test_user, tagged
 
 from .test_marca_blanca import odoo_mentions
 
-GRANATE_RGB = "rgb(124, 11, 12)"
+# Acento del rediseño Modernist (#ec3013) en el botón primario.
+ACCENT_RGB = "rgb(236, 48, 19)"
 
 # Comprobaciones en el navegador sobre el cliente web ya cargado.
 BACKEND_JS = """
@@ -27,13 +28,13 @@ btn.className = "btn btn-primary";
 document.body.appendChild(btn);
 const color = getComputedStyle(btn).backgroundColor;
 btn.remove();
-if (color !== "%(granate)s") problems.push(`color primario: ${color}`);
+if (color !== "%(accent)s") problems.push(`color primario: ${color}`);
 if (problems.length) {
     console.error("Odoo visible en el backend: " + problems.join(" | "));
 } else {
     console.log("test successful");
 }
-""" % {"granate": GRANATE_RGB}
+""" % {"accent": ACCENT_RGB}
 
 # Portal (assets_frontend): aviso de sesión caducada y color primario.
 FRONTEND_JS = """
@@ -45,13 +46,13 @@ for (const text of [expired.title, expired.message]) {
 }
 const btn = document.querySelector(".btn-primary");
 const color = btn && getComputedStyle(btn).backgroundColor;
-if (color !== "%(granate)s") problems.push(`color primario: ${color}`);
+if (color !== "%(accent)s") problems.push(`color primario: ${color}`);
 if (problems.length) {
     console.error("Odoo visible en el portal: " + problems.join(" | "));
 } else {
     console.log("test successful");
 }
-""" % {"granate": GRANATE_RGB}
+""" % {"accent": ACCENT_RGB}
 
 
 @tagged("post_install", "-at_install", "pegote", "marca_blanca")
@@ -81,14 +82,14 @@ class TestMarcaBlancaInterna(HttpCase):
         self.assertIn("<title>Pegote Art</title>", page)
         self.assertIn("/pegote_brand/static/img/favicon.ico", page)
         self.assertIn("/pegote_brand/static/img/icon-ios.png", page)
-        self.assertIn('content="#7C0B0C"', page)
+        self.assertIn('content="#f3f2f2"', page)
         self.assertNotIn("odoo-icon", page)
         self.assertNotIn("#714B67", page)
 
     def test_webmanifest(self):
         manifest = self.url_open("/web/manifest.webmanifest").json()
         self.assertEqual(manifest["name"], "Pegote Art")
-        self.assertEqual(manifest["theme_color"], "#7C0B0C")
+        self.assertEqual(manifest["theme_color"], "#f3f2f2")
         self.assertTrue(manifest["icons"])
         for icon in manifest["icons"]:
             self.assertTrue(icon["src"].startswith("/pegote_brand/static/img/"), icon)

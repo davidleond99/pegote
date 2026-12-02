@@ -1,9 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Pie de correos: se quita "Powered by Odoo" y se conserva el enlace de baja. -->
+    <!-- Correos (maqueta "Pegote Cliente" 1e): marca "p" en la cabecera, Archivo y pie de
+         Pegote. Se quita "Powered by Odoo" y se conserva el enlace de baja. -->
     <template id="mail_notification_layout" inherit_id="mail.mail_notification_layout">
+        <xpath expr="//body" position="attributes">
+            <attribute name="style">font-family:Archivo,Arial,sans-serif; color:#201e1d;</attribute>
+        </xpath>
+        <xpath expr="//body/div[1]" position="before">
+            <div id="pegote_mail_header" style="max-width:900px;padding:0 0 16px 0;margin-bottom:16px;border-bottom:2px solid #8f8c8b;">
+                <span style="display:inline-block;width:32px;height:32px;line-height:32px;text-align:center;background:#7c1405;color:#f3f2f2;font-weight:800;font-size:18px;font-family:Archivo,Arial,sans-serif">p</span>
+                <span style="font-weight:800;font-size:20px;vertical-align:middle;margin-left:8px;color:#201e1d;font-family:Archivo,Arial,sans-serif">pegote</span>
+            </div>
+        </xpath>
         <xpath expr="//div[@t-if='show_footer'][a[contains(@href, 'odoo.com')]]" position="before">
-            <div t-if="show_footer" id="pegote_mail_footer" style="color: #555555; font-size:11px;"/>
+            <div t-if="show_footer" id="pegote_mail_footer" style="color:#605d5d; font-size:11px;">Pegote Art · Cuadros pintados a mano y personalizados · Instagram @pegote.art<br/></div>
         </xpath>
         <xpath expr="//div[@id='pegote_mail_footer']" position="inside">
             <xpath expr="//span[@id='mail_unfollow']" position="move"/>
@@ -12,8 +22,20 @@
     </template>
 
     <template id="mail_notification_light" inherit_id="mail.mail_notification_light">
+        <xpath expr="//td[@t-if='company and not company.uses_default_logo']" position="replace">
+            <td valign="middle" align="right" id="pegote_mail_header">
+                <span style="display:inline-block;width:32px;height:32px;line-height:32px;text-align:center;background:#7c1405;color:#f3f2f2;font-weight:800;font-size:18px;font-family:Archivo,Arial,sans-serif">p</span>
+                <span style="font-weight:800;font-size:20px;vertical-align:middle;margin-left:8px;color:#201e1d;font-family:Archivo,Arial,sans-serif">pegote</span>
+            </td>
+        </xpath>
+        <xpath expr="(//table)[1]" position="attributes">
+            <attribute name="style">padding-top:16px; background-color:#d7d3d3; font-family:Archivo,Arial,sans-serif; color:#201e1d; width:100%; border-collapse:separate;</attribute>
+        </xpath>
+        <xpath expr="(//table)[2]" position="attributes">
+            <attribute name="style">padding:24px; background-color:#f3f2f2; color:#201e1d; border-collapse:separate;</attribute>
+        </xpath>
         <xpath expr="//tr[td/a[contains(@href, 'odoo.com')]]" position="before">
-            <tr><td align="center" id="pegote_mail_footer" style="min-width: 590px;"/></tr>
+            <tr><td align="center" id="pegote_mail_footer" style="min-width:590px; font-size:11px; color:#605d5d;">Pegote Art · Cuadros pintados a mano y personalizados · Instagram @pegote.art<br/></td></tr>
         </xpath>
         <xpath expr="//td[@id='pegote_mail_footer']" position="inside">
             <xpath expr="//span[@id='mail_unfollow']" position="move"/>

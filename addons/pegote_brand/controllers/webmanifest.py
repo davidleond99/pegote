@@ -1,6 +1,7 @@
 from odoo.addons.web.controllers.webmanifest import WebManifest
 
-BRAND_COLOR = "#7C0B0C"
+# Fondo del rediseño Modernist (tokens.scss: --pg-bg), igual que la barra del backend.
+BRAND_COLOR = "#f3f2f2"
 ICON_SIZES = ("192x192", "512x512")
 
 

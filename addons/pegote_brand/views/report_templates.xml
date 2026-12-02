@@ -14,4 +14,50 @@
             <attribute name="src">/pegote_brand/static/img/logo.png</attribute>
         </xpath>
     </template>
+
+    <!-- Layout externo propio para presupuesto, factura y ficha (maqueta "Pegote Cliente" 1f).
+         Misma estructura que web.external_layout_standard: dirección del cliente
+         (web.address_layout), título del documento y numeración de páginas. -->
+    <template id="external_layout_pegote">
+        <div t-attf-class="header o_pegote_layout o_company_#{company.id}_layout">
+            <div class="row pg-head">
+                <div class="col-6">
+                    <span class="pg-mark">p</span><span class="pg-brand">pegote</span>
+                </div>
+                <div class="col-6 text-end small" name="company_address">
+                    <span t-if="company.is_company_details_empty" t-field="company.partner_id"
+                          t-options='{"widget": "contact", "fields": ["address", "name"], "no_marker": true}'/>
+                    <span t-else="" t-field="company.company_details"/>
+                    <div t-if="forced_vat or company.vat">
+                        <t t-out="company.country_id.vat_label or 'CIF'"/>: <span t-out="forced_vat or company.vat"/>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div t-attf-class="article o_pegote_layout o_report_layout_standard o_table_standard o_company_#{company.id}_layout"
+             t-att-data-oe-model="o and o._name"
+             t-att-data-oe-id="o and o.id"
+             t-att-data-oe-lang="o and o.env.context.get('lang')">
+            <t t-call="web.address_layout"/>
+            <h2 t-out="layout_document_title"/>
+            <t t-out="0"/>
+        </div>
+        <div t-attf-class="footer o_pegote_layout o_company_#{company.id}_layout">
+            <div class="pg-foot d-flex">
+                <div class="flex-grow-1 me-2">
+                    <div t-if="company.report_footer" t-field="company.report_footer"/>
+                    <div>Cada pieza es única. Ligeras variaciones propias de un trabajo hecho a mano.</div>
+                </div>
+                <div t-if="report_type == 'pdf'" class="text-end text-nowrap">
+                    Página <span class="page"/> / <span class="topage"/>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <record id="report_layout_pegote" model="report.layout">
+        <field name="name">Pegote</field>
+        <field name="sequence" eval="1"/>
+        <field name="view_id" ref="external_layout_pegote"/>
+    </record>
 </odoo>
