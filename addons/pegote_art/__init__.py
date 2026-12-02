@@ -1,4 +1,4 @@
-from . import models
+from . import controllers, models
 
 # Plan contable por defecto: PGC PYMEs 2008 (IVA). Pendiente de confirmar con el
 # cliente si tributa en Canarias (IGIC), en cuyo caso sería un plan canario.

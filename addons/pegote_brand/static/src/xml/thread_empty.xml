@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Historial vacío en el portal: sin emoji y en español (la traducción de mail no llega al
+         historial del portal, que se pinta aparte). -->
+    <t t-inherit="mail.Thread" t-inherit-mode="extension">
+        <xpath expr="//t[@name='empty-message']/div" position="replace">
+            <div t-else="" class="o-pg-thread-empty d-flex flex-column align-items-start">
+                <span>Todavía no hay mensajes.</span>
+                <span>Escríbenos aquí si quieres comentar o cambiar algo del pedido.</span>
+            </div>
+        </xpath>
+    </t>
+</templates>

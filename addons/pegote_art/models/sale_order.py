@@ -1,5 +1,6 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools.misc import format_date
 
 PEGOTE_SIZES = [
     ("small", "Pequeño (27×19 cm)"),
@@ -51,6 +52,39 @@ PEGOTE_PRE_CONFIRM_STAGES = {"inquiry", "quote", "pending_payment"}
 # Etapas en las que el encargo ya ha salido del taller: no se cancela.
 PEGOTE_NON_CANCELLABLE_STAGES = {"shipped", "done"}
 
+# Portal del cliente (maquetas 1b y 1c): cómo se le llama a cada etapa y qué se le dice.
+# La etapa la calcula el pedido; aquí solo se traduce a lenguaje de cliente.
+PEGOTE_PORTAL_STAGE_LABELS = {
+    "inquiry": "Consulta",
+    "quote": "Presupuesto",
+    "pending_payment": "Pendiente de pago",
+    "confirmed": "Confirmado",
+    "production": "En el taller",
+    "shipped": "Enviado",
+    "done": "Entregado",
+    "cancelled": "Cancelado",
+}
+# Etapas en las que el encargo está «vivo» para el cliente (se resaltan con el acento).
+PEGOTE_PORTAL_ACTIVE_STAGES = {"pending_payment", "confirmed", "production", "shipped"}
+PEGOTE_PORTAL_HEADLINES = {
+    "inquiry": "Estamos preparando tu presupuesto",
+    "quote": "Tu presupuesto está listo",
+    "pending_payment": "Falta el pago para reservar tu semana",
+    "confirmed": "Tu Pegote está confirmado",
+    "production": "Estamos pintando tu Pegote",
+    "shipped": "Tu Pegote va de camino",
+    "done": "Tu Pegote ya está en casa",
+    "cancelled": "Este pedido está cancelado",
+}
+# Pasos que ve el cliente en su pedido: (etapa a partir de la que se cumple, texto).
+PEGOTE_PORTAL_STEPS = [
+    ("confirmed", "Pago recibido"),
+    ("confirmed", "Confirmado"),
+    ("production", "En el taller"),
+    ("shipped", "Enviado"),
+]
+PEGOTE_STAGE_ORDER = [stage for stage, _label in PEGOTE_STAGES if stage != "cancelled"]
+
 ORDER_CHANNELS = [
     ("manual", "Manual"),
     ("instagram", "Instagram"),
@@ -91,6 +125,135 @@ class SaleOrder(models.Model):
     def _compute_monigote_count(self):
         for order in self:
             order.monigote_count = len(order.monigote_ids)
+
+    # --- Portal del cliente ------------------------------------------------------------
+
+    def _get_pegote_portal_stage(self):
+        """Etapa tal como la ve el cliente: texto y tono de la etiqueta (acento o neutro)."""
+        self.ensure_one()
+        return {
+            "label": self.env._(PEGOTE_PORTAL_STAGE_LABELS[self.pegote_stage]),
+            "tone": "accent" if self.pegote_stage in PEGOTE_PORTAL_ACTIVE_STAGES else "neutral",
+        }
+
+    def _get_pegote_portal_headline(self):
+        """Frase de cabecera del pedido en el portal (maqueta 1c) y su explicación."""
+        self.ensure_one()
+        title = self.env._(PEGOTE_PORTAL_HEADLINES[self.pegote_stage])
+        week = self._get_pegote_week_range()
+        text = ""
+        if self.pegote_stage in ("confirmed", "production") and week:
+            text = self.env._("Lo pintamos la semana %(week)s.", week=week)
+        elif self.pegote_stage == "pending_payment" and week:
+            text = self.env._("En cuanto se reciba el pago, lo pintamos la semana %(week)s.", week=week)
+        elif self.pegote_stage == "shipped":
+            text = self.env._("Te avisaremos por Instagram con el seguimiento del envío.")
+        elif self.pegote_stage == "cancelled":
+            text = self.env._("Escríbenos si quieres retomarlo.")
+        return {"title": title, "text": text}
+
+    def _get_pegote_portal_steps(self):
+        """Pasos del encargo para el cliente, cada uno hecho, actual o pendiente."""
+        self.ensure_one()
+        if self.pegote_stage == "cancelled":
+            return []
+        reached = PEGOTE_STAGE_ORDER.index(self.pegote_stage)
+        done_all = self.pegote_stage == "done"
+        thresholds = [PEGOTE_STAGE_ORDER.index(stage) for stage, _label in PEGOTE_PORTAL_STEPS]
+        steps = []
+        for position, (_stage, label) in enumerate(PEGOTE_PORTAL_STEPS):
+            next_reached = position + 1 < len(thresholds) and reached >= thresholds[position + 1]
+            if reached < thresholds[position]:
+                state = "todo"
+            elif next_reached or done_all:
+                state = "done"
+            else:
+                state = "current"  # último paso alcanzado
+            steps.append({"label": self.env._(label), "state": state})
+        return steps
+
+    def _get_pegote_piece_summary(self):
+        """Resumen del cuadro en una línea: «Mediano (33×24 cm) · Fútbol · 2 monigotes · con marco»."""
+        self.ensure_one()
+        parts = []
+        if self.pegote_size:
+            parts.append(dict(self._fields["pegote_size"]._description_selection(self.env))[self.pegote_size])
+        if self.tematica_id:
+            parts.append(self.tematica_id.name)
+        if self.monigote_count:
+            parts.append(
+                self.env._("1 monigote")
+                if self.monigote_count == 1
+                else self.env._("%(count)s monigotes", count=self.monigote_count)
+            )
+        if self.pegote_size or self.tematica_id or self.monigote_count:
+            parts.append(self.env._("con marco") if self.pegote_frame else self.env._("sin marco"))
+        return " · ".join(parts)
+
+    def _get_pegote_monigote_names(self):
+        """Monigotes por su nombre, como los llama el cliente: «Papá, Lucía»."""
+        self.ensure_one()
+        return ", ".join(monigote.name or monigote.display_name for monigote in self.monigote_ids)
+
+    def _get_pegote_week_range(self, short=False):
+        """Semana de entrega en palabras: «del 14 al 20 de diciembre» o, corta, «14 – 20 dic»."""
+        self.ensure_one()
+        week = self.semana_id
+        if not week:
+            return ""
+        start, end = week.date_start, week.date_end
+        if short:
+            first = format_date(self.env, start, date_format="d" if start.month == end.month else "d MMM")
+            return f"{first} – {format_date(self.env, end, date_format='d MMM')}"
+        if start.month == end.month:
+            return self.env._(
+                "del %(start)s al %(end)s",
+                start=start.day,
+                end=format_date(self.env, end, date_format="d 'de' MMMM"),
+            )
+        return self.env._(
+            "del %(start)s al %(end)s",
+            start=format_date(self.env, start, date_format="d 'de' MMMM"),
+            end=format_date(self.env, end, date_format="d 'de' MMMM"),
+        )
+
+    def _get_pegote_week_number(self):
+        """«Semana 51» (número ISO), como en la maqueta."""
+        self.ensure_one()
+        if not self.semana_id:
+            return ""
+        return self.env._("Semana %(number)s", number=self.semana_id.date_start.isocalendar()[1])
+
+    @api.model
+    def _get_pegote_portal_summary(self, orders):
+        """Franja de resumen del inicio del portal (maqueta 1b): pedido en curso, entrega y pago."""
+        open_orders = orders.filtered(lambda order: order.pegote_stage not in ("done", "cancelled"))
+        # El pedido en curso es el más avanzado de los abiertos; a igualdad, el más reciente.
+        current = open_orders.sorted(
+            lambda order: (PEGOTE_STAGE_ORDER.index(order.pegote_stage), order.date_order), reverse=True
+        )[:1]
+        unpaid = orders.filtered(lambda order: order.pegote_stage in ("quote", "pending_payment"))
+        currency = orders[:1].currency_id or self.env.company.currency_id
+        summary = {
+            "current": current,
+            "current_note": "",
+            "delivery": "",
+            "delivery_note": "",
+            "pending_amount": sum(unpaid.mapped("amount_total")),
+            "pending_note": (
+                self.env._("Todo al día") if not unpaid else self.env._("%(count)s por pagar", count=len(unpaid))
+            ),
+            "currency": currency,
+        }
+        if current:
+            stage = current._get_pegote_portal_stage()["label"]
+            week = current._get_pegote_week_number()
+            summary["current_note"] = (
+                self.env._("%(stage)s · entrega %(week)s", stage=stage, week=week.lower()) if week else stage
+            )
+            summary["delivery"] = current._get_pegote_week_range(short=True)
+            summary["delivery_note"] = self.env._("Te avisaremos por Instagram") if summary["delivery"] else ""
+        return summary
 
     # --- Etapas ----------------------------------------------------------------------
 

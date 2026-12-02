@@ -3,6 +3,7 @@
 Cada pantalla, correo o PDF nuevo para el cliente se añade aquí (regla permanente 1).
 """
 
+import base64
 import io
 import re
 
@@ -132,7 +133,8 @@ class TestMarcaBlanca(HttpCase, MockEmail):
 
     def test_portal_pages(self):
         self.authenticate("cliente_pegote", "cliente_pegote", session_extra={"context": {"lang": "es_ES"}})
-        for url in ("/my", "/my/home", "/my/quotes", "/my/invoices", "/my/account", "/my/security"):
+        urls = ("/my", "/my/home", "/my/orders", "/my/quotes", "/my/invoices", "/my/account", "/my/security")
+        for url in (*urls, "/my/addresses", "/my/address"):
             page = self.get_page(url)
             self.assertNoOdoo(page, url)
             # Rediseño (maquetas 1b/1c): marca "p", accesos y pie de Pegote; menú de usuario intacto.
@@ -147,6 +149,25 @@ class TestMarcaBlanca(HttpCase, MockEmail):
         page = self.get_page(url)
         self.assertNoOdoo(page, url)
         self.assertNotIn("portal_connect_software", page)
+        # Rediseño del portal: migas con el vocabulario de Pegote y nada del de ventas.
+        self.assertNotIn("Pedido de venta", page)
+        self.assertNotIn("Sales Order", page)
+
+    def test_portal_redesign_pieces(self):
+        """Piezas genéricas del rediseño del portal (las de negocio se prueban en pegote_art)."""
+        self.authenticate("cliente_pegote", "cliente_pegote", session_extra={"context": {"lang": "es_ES"}})
+        self.assertIn('<h1 class="pg-page-title w-100">', self.get_page("/my/invoices"))
+        self.assertIn("Mis datos", self.get_page("/my/account"))
+        addresses = self.get_page("/my/addresses")
+        self.assertIn("Direcciones", addresses)
+        self.assertIn("pg-tag pg-tag-neutral", addresses)
+        self.assertNotIn("text-bg-info", addresses)
+
+    def test_neutral_avatar(self):
+        """Avatar por defecto con inicial en gris neutro, sin el color aleatorio de Odoo."""
+        svg = base64.b64decode(self.customer._avatar_generate_svg()).decode()
+        self.assertIn('fill="#d7d3d3"', svg)
+        self.assertNotIn("hsl(", svg)
 
     def test_invoice_portal_page(self):
         url = self.invoice.get_portal_url()

@@ -1,7 +1,7 @@
 {
     "name": "Pegote Brand",
     "summary": "Marca blanca de Pegote Art: portal, correos, PDF y backend",
-    "version": "19.0.1.3.0",
+    "version": "19.0.1.4.0",
     "category": "Hidden",
     "author": "UAIOS",
     "license": "OEEL-1",
@@ -50,6 +50,14 @@
             "pegote_brand/static/src/js/error_dialogs.js",
             "pegote_brand/static/src/js/public_error_notifications.js",
             "pegote_brand/static/src/xml/error_dialogs.xml",
+        ],
+        # Historial de mensajes del portal (shadow DOM): estilos y textos propios.
+        "portal.assets_chatter_style": [
+            "pegote_brand/static/src/scss/tokens.scss",
+            "pegote_brand/static/src/scss/chatter.scss",
+        ],
+        "portal.assets_chatter": [
+            "pegote_brand/static/src/xml/thread_empty.xml",
         ],
         "web.report_assets_common": [
             "pegote_brand/static/src/scss/tokens.scss",

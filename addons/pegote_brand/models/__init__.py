@@ -1,1 +1,1 @@
-from . import mail_template
+from . import avatar_mixin, mail_template
