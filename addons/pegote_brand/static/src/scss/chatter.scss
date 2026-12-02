@@ -1,27 +1,34 @@
 // Historial de mensajes del portal. Se pinta en una sombra (shadow DOM) con su propio
-// paquete de estilos (portal.assets_chatter_style), al que no llega frontend.scss.
-// Las variables --pg-* sí llegan: las propiedades personalizadas se heredan del documento.
+// paquete de estilos (portal.assets_chatter_style), al que no llegan frontend.scss ni
+// components.scss. Las variables --pg-* sí llegan: las propiedades personalizadas se
+// heredan del documento.
 :host, .o-mail-Thread, .o-mail-Composer, .o-mail-Chatter {
     font-family: var(--pg-font);
-    color: var(--pg-text);
+    color: var(--pg-tinta);
 }
 .o-mail-Chatter, .o-mail-Chatter-top, .o-mail-Thread, .o-mail-Composer, .o-mail-Composer-coreMain {
     background: transparent !important;
 }
-.o-mail-Composer-input, .o-mail-Composer-inputContainer, .o-mail-Message-bubble, .o-mail-Message-body {
-    border-radius: 0 !important;
-}
 .o-mail-Composer-inputContainer {
-    background: var(--pg-surface) !important;
-    border: 1px solid var(--pg-divider) !important;
+    background: var(--pg-lienzo) !important;
+    border: 1px solid var(--pg-linea) !important;
+    border-radius: var(--pg-r-control) !important;
 }
-.o-mail-Message-bubble { background: var(--pg-surface) !important; border: 0 !important; }
-.o_avatar, .o-mail-Message-avatar, .o-mail-Composer-avatar img, img.rounded { border-radius: 0 !important; }
-.btn { border-radius: 0; font-weight: 800; }
+// Burbujas como en la maqueta (3c · Conversaciones): Lienzo sobre Papel, esquina de origen.
+.o-mail-Message-bubble {
+    background: var(--pg-lienzo) !important;
+    border: 0 !important;
+    border-radius: 16px 16px 16px 4px !important;
+}
+.o-mail-Message-avatar, .o-mail-Composer-avatar img, .o_avatar { border-radius: 50% !important; }
+.btn { border-radius: var(--pg-r-control); font-weight: 700; }
 .btn-primary {
-    background: var(--pg-accent);
-    border-color: var(--pg-accent);
-    &:hover { background: var(--pg-accent-600); border-color: var(--pg-accent-600); }
-    &:active { background: var(--pg-accent-700); border-color: var(--pg-accent-700); }
+    --btn-bg: var(--pg-vino);
+    --btn-border-color: var(--pg-vino);
+    --btn-color: var(--pg-white);
+    --btn-hover-bg: var(--pg-lacre);
+    --btn-hover-border-color: var(--pg-lacre);
+    --btn-active-bg: var(--pg-lacre);
+    --btn-active-border-color: var(--pg-lacre);
 }
-.o-pg-thread-empty { color: var(--pg-neutral-700); font-size: 14px; padding: 16px 0; }
+.o-pg-thread-empty { color: var(--pg-piedra); font-size: 14px; padding: 16px 0; }

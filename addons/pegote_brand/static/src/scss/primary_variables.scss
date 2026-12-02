@@ -1,44 +1,48 @@
-// Rediseño Modernist de Pegote (design/Rediseño proyecto completo).
+// Sistema Taller de Pegote (design/Rediseño proyecto completo, sección 3a).
 // Se carga antes que las variables de web_enterprise y web: al ser todas `!default`,
 // gana la primera definición. El portal hereda `$o-enterprise-color` como primario.
 // Mismos valores que los tokens `--pg-*` de tokens.scss.
-$o-pegote-accent: #ec3013;
-$o-pegote-text: #201e1d;
-$o-pegote-bg: #f3f2f2;
+$o-pegote-vino: #a3161f;
+$o-pegote-tinta: #2b2622;
+$o-pegote-papel: #f5efe6;
+$o-pegote-lienzo: #fbf8f3;
 
-$o-community-color: $o-pegote-accent !default;
-$o-enterprise-color: $o-pegote-accent !default;
-$o-enterprise-action-color: $o-pegote-accent !default;
-$o-brand-odoo: $o-pegote-accent !default;
-$o-brand-primary: $o-pegote-accent !default;
-$o-action: $o-pegote-accent !default;
-$o-main-link-color: #ae1800 !default;
+$o-community-color: $o-pegote-vino !default;
+$o-enterprise-color: $o-pegote-vino !default;
+$o-enterprise-action-color: $o-pegote-vino !default;
+$o-brand-odoo: $o-pegote-vino !default;
+$o-brand-primary: $o-pegote-vino !default;
+$o-action: $o-pegote-vino !default;
+$o-main-link-color: $o-pegote-tinta !default;
 
-$o-success: $o-pegote-text !default;
-$o-info: #605d5d !default;
-$o-warning: #ae1800 !default;
-$o-danger: #ae1800 !default;
+// Estados
+$o-success: #3f5a3a !default;
+$o-info: #7a6f66 !default;
+$o-warning: #7a5410 !default;
+$o-danger: #a3240f !default;
 
-$o-gray-100: #f8f4f4 !default;
-$o-gray-200: #eae7e7 !default;
-$o-gray-300: #d7d3d3 !default;
-$o-gray-400: #bab6b6 !default;
-$o-gray-500: #9b9797 !default;
-$o-gray-600: #7d7979 !default;
-$o-gray-700: #605d5d !default;
-$o-gray-800: #444141 !default;
-$o-gray-900: $o-pegote-text !default;
-$o-main-text-color: $o-pegote-text !default;
-$o-view-background-color: $o-pegote-bg !default;
+// Rampa de grises: de Lienzo a Tinta.
+$o-gray-100: $o-pegote-lienzo !default;
+$o-gray-200: $o-pegote-papel !default;
+$o-gray-300: #ebe2d6 !default;
+$o-gray-400: #e3d9cc !default;
+$o-gray-500: #c9b9a4 !default;
+$o-gray-600: #a49a90 !default;
+$o-gray-700: #7a6f66 !default;
+$o-gray-800: #5d544c !default;
+$o-gray-900: $o-pegote-tinta !default;
+$o-main-text-color: $o-pegote-tinta !default;
+$o-webclient-background-color: $o-pegote-papel !default;
+$o-view-background-color: $o-pegote-lienzo !default;
 
-$o-font-family-sans-serif: "Archivo", system-ui, sans-serif !default;
+$o-font-family-sans-serif: "Nunito", system-ui, sans-serif !default;
 
-// Esquinas rectas en todo
-$o-border-radius: 0 !default;
-$o-border-radius-sm: 0 !default;
-$o-border-radius-lg: 0 !default;
+// Esquinas suaves: 12 controles, 8 pequeños, 16 tarjetas.
+$o-border-radius: 12px !default;
+$o-border-radius-sm: 8px !default;
+$o-border-radius-lg: 16px !default;
 
-// Barra superior del backend (web_enterprise/.../navbar.variables.scss): clara, como en la maqueta.
-$o-navbar-background: $o-pegote-bg !default;
-$o-navbar-entry-color: $o-pegote-text !default;
-$o-navbar-brand-color: $o-pegote-text !default;
+// Barra superior del backend (web_enterprise/.../navbar.variables.scss): Papel, como la barra lateral.
+$o-navbar-background: $o-pegote-papel !default;
+$o-navbar-entry-color: $o-pegote-tinta !default;
+$o-navbar-brand-color: $o-pegote-tinta !default;

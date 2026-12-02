@@ -1,0 +1,158 @@
+# Pegote — sistema de diseño «Taller»
+
+Guía para todo lo que tenga interfaz en Pegote: backoffice (vistas y componentes OWL),
+portal, login, página de pago, correos, PDF y textos de cara al cliente.
+
+- **Referencia visual:** `Pegote Sistema Taller.dc.html` (3a marca y paleta · 3b cliente · 3c backoffice).
+- **Tokens:** `static/src/scss/tokens.scss`. **Componentes:** `static/src/scss/components.scss`.
+- **Nunca un color, radio o fuente sueltos** en SCSS o vistas: siempre el token (`var(--pg-…)`)
+  o la clase `.pg-*`. Excepción: correo y PDF, donde no hay variables CSS y se escriben los
+  valores de los tokens (con un comentario que lo diga).
+
+## Marca
+
+- **Logo:** el sello de pintura roja (`static/img/logo.png`), siempre circular, en su foto
+  original: nunca recoloreado ni redibujado. Junto a él, «pegote» en minúscula, Nunito 800.
+- **Lema:** «tu hobby, en lienzo.»
+- **Voz:** tuteo, frases cortas y cercanas, como en Instagram. Nada de jerga técnica de cara
+  al cliente.
+
+| Contexto | Sello | «pegote» | Clase |
+|---|---|---|---|
+| Login | 52 px | 20 px | `.pg-brand.pg-brand-lg` |
+| Portal y barra lateral | 36 px | 18 px | `.pg-brand` |
+| Móvil | 34 px | 17 px | `.pg-brand.pg-brand-sm` |
+| Correo | 40 px | 19 px | valores en línea |
+| PDF | 56 px | 26 px | `report.scss` |
+
+## Paleta
+
+Base de papel y tinta. El Vino del sello se reserva para **una sola acción principal por
+pantalla**. El color lo ponen las fotos de los cuadros.
+
+| Token | Hex | Uso |
+|---|---|---|
+| `--pg-papel` | `#f5efe6` | fondo general |
+| `--pg-lienzo` | `#fbf8f3` | superficies, tarjetas, campos del portal |
+| `--pg-arena` | `#ebe2d6` | rellenos, avatares, chips sin seleccionar |
+| `--pg-linea` | `#e3d9cc` | bordes y separadores de 1 px |
+| `--pg-piedra` | `#7a6f66` | texto secundario, etiquetas |
+| `--pg-tinta` | `#2b2622` | texto, botón secundario, chip seleccionado |
+| `--pg-vino` | `#a3161f` | acción principal |
+| `--pg-lacre` | `#7c0f16` | hover y pulsado del principal |
+| `--pg-muted` | `#5d544c` | párrafo atenuado, navegación inactiva |
+| `--pg-ghost-border` | `#d9cdbd` | borde del botón con borde |
+| `--pg-reserved` | `#c9b9a4` | reservado sin pagar (barras de capacidad) |
+| `--pg-white` | `#fff` | texto sobre Vino, campos del backoffice |
+
+**Estados** (fondo / texto): ok `--pg-ok-bg`/`--pg-ok` (confirmado, libre) · pago
+`--pg-pay-bg`/`--pg-pay` (esperando pago, avisos) · te necesita `--pg-need-bg`/`--pg-need`
+(requiere a una persona, completa, errores) · neutro Arena / Tinta.
+
+## Tipografía
+
+Nunito servida en local (`static/fonts`, OFL). Pesos: **400** texto · **600** etiquetas ·
+**700** botones · **800** títulos. Sin mayúsculas sostenidas.
+
+| Uso | Tamaño | Clase |
+|---|---|---|
+| Lema / titular de login | 44 / 800 / -0.02em | `.pg-display` |
+| Título de página | 32 / 800 / -0.01em | `.pg-title` |
+| Título de sección | 24 / 800 | `.pg-h3` |
+| Subtítulo | 17 / 800 | `.pg-h4` |
+| Texto | 15 / 1.5 | `.pg-text` |
+| Nota, meta | 13 / Piedra | `.pg-meta` |
+| Antetítulo («Hola, Lucía») | 15 / Piedra | `.pg-eyebrow` |
+
+Mixins SCSS: `pg-heading` (títulos) y `pg-meta` (notas).
+
+## Forma y espacio
+
+- Radios: **12** botones, campos y fotos · **14** filas y tarjetas interiores · **16**
+  tarjetas · **20** paneles · **10** navegación · **999** chips (`--pg-r-*`).
+- Espaciado en múltiplos de 4: 4 · 8 · 12 · 16 · 24 · 32 · 48.
+- Bordes de 1 px en Línea; nunca líneas gruesas.
+- **Sin sombras** dentro de la interfaz: la profundidad es Papel sobre Lienzo (o al revés).
+
+## Imagen
+
+Solo fotos reales de los cuadros, a color, en vertical **3:4** y con radio 12
+(`.pg-photo`). Acompañan al contenido; nunca llevan texto encima.
+
+## Componentes (`components.scss`)
+
+| Clase | Qué es |
+|---|---|
+| `.btn.btn-primary` | Acción principal Vino (una por pantalla) |
+| `.btn.pg-btn-dark` | Secundario Tinta («Ver pedido», «Enviar») |
+| `.btn.pg-btn-ghost` / `.btn-secondary` | Con borde (en Odoo `btn-secondary` es el neutro) |
+| `.btn.pg-btn-text` | Botón de texto en Piedra |
+| `.pg-btn-lg` | Botón grande del portal (13 × 22) |
+| `.pg-chip.pg-chip-ok/-pay/-need/-neutral` | Etiqueta de estado (`.pg-chip-sm` para 12 px) |
+| `.pg-toggle` (+ `.active`) | Chip seleccionable: filtros, pestañas, opciones |
+| `.pg-card` · `.pg-panel` · `.pg-box` | Tarjeta Lienzo r16 · panel r20 · caja Papel r14 |
+| `.pg-row` (+ `.pg-row-main/-title/-meta/-action`) | Fila de lista Papel r14 |
+| `.pg-avatar` | Inicial en círculo Arena |
+| `.pg-photo` (`.pg-photo-empty`) | Foto 3:4 del cuadro |
+| `.pg-stepper` > `.pg-step.pg-step-done/-current/-todo` | Pasos en barras de 6 px |
+| `.pg-kpi` (+ `-label/-value/-note`) | Cifra destacada |
+| `.pg-lines` (+ `.pg-lines-total`) | Desglose de importes |
+| `.pg-bubble` (`.pg-bubble-out`) | Burbuja de conversación |
+| `.pg-notice` | Aviso ocre (reserva, pago pendiente) |
+
+Ejemplos (QWeb y OWL usan las mismas clases):
+
+```xml
+<span class="pg-chip pg-chip-pay">Esperando pago</span>
+
+<ol class="pg-stepper">
+    <li class="pg-step pg-step-done">Pagado</li>
+    <li class="pg-step pg-step-current" aria-current="step">Confirmado</li>
+    <li class="pg-step pg-step-todo">En el taller</li>
+</ol>
+
+<a class="pg-row" href="/my/orders/1">
+    <span class="pg-avatar">A</span>
+    <span class="pg-row-main">
+        <span class="pg-row-title">Ana Beltrán</span>
+        <span class="pg-row-meta">No ha podido pagar · hace 1 h</span>
+    </span>
+    <span class="pg-row-action">Abrir</span>
+</a>
+```
+
+## Backoffice
+
+- Barra lateral propia (`static/src/webclient/sidebar`): sello + «pegote», menús de la app
+  actual (los de Odoo, con sus permisos), «Aplicaciones» si hay más de una y el usuario con su
+  rol al pie. Los roles los registra cada módulo en `pegote_brand.sidebar_roles`.
+- El contenido va en un panel Lienzo r16; la barra superior de Odoo se queda con el systray.
+- Las pantallas nuevas (Inicio, Conversaciones, Semanas, Presupuesto, Asistente) se construyen
+  con los componentes de arriba siguiendo su pantalla de la sección 3c.
+- Si la maqueta choca con una función de Odoo, se conserva la función y se adapta con CSS
+  (ejemplo: la barra de etapas sigue siendo la de Odoo, pintada como pasos).
+
+## Correo y PDF
+
+- **Correo:** fondo Papel, cuerpo Lienzo r20, sello 40 px, botón Vino r12, pie «pegote · tu
+  hobby, en lienzo.» / «Escríbenos en Instagram: @pegote.art». Estilos en línea con los
+  valores de los tokens; Nunito con Arial de respaldo.
+- **PDF:** `external_layout_pegote` + `report.scss`: sello 56 px, datos de empresa en Piedra,
+  tablas con filas de 1 px en Línea, caja de cliente y total en Papel.
+
+## Mapa maqueta → código
+
+| Maqueta | Ficheros |
+|---|---|
+| 3a Marca | `tokens.scss`, `primary_variables.scss`, `components.scss` |
+| 3b Login | `views/web_templates.xml` (`login_layout`), `frontend.scss` |
+| 3b Mis pedidos y Pedido | `pegote_art/views/portal_templates.xml`, `frontend.scss` |
+| 3b Correo | `views/mail_templates.xml` |
+| 3b Factura PDF | `views/report_templates.xml`, `report.scss` |
+| 3c Backoffice | `static/src/webclient/sidebar/*`, `backend.scss`, `pegote_art/views/*.xml` |
+
+## Pendiente
+
+- Fotos originales de los cuadros en alta resolución (las temáticas aún no tienen foto).
+- Logo del sello en vectorial o en mayor resolución (ahora 320 × 320).
+- Página de pago (3b · Pago) en P2.2.

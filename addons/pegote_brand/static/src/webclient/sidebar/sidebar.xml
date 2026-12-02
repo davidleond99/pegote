@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Barra lateral del backoffice (maqueta «Pegote Sistema Taller», 3c). -->
+    <t t-name="pegote_brand.Sidebar">
+        <aside class="pg-sidebar d-none d-lg-flex" aria-label="Navegación">
+            <a class="pg-brand pg-sidebar-brand" href="/odoo" t-on-click="onBrandClick">
+                <img class="pg-sello" src="/pegote_brand/static/img/logo.png" alt=""/>
+                <span class="pg-wordmark">pegote</span>
+            </a>
+            <nav class="pg-sidebar-nav">
+                <t t-if="currentApp">
+                    <t t-foreach="sections" t-as="section" t-key="section.id">
+                        <a t-if="section.actionID" class="pg-nav-item" t-att-class="{ 'active': isActive(section) }"
+                           t-att-href="href(section)"
+                           t-att-aria-current="isActive(section) ? 'page' : false"
+                           t-att-data-menu-xmlid="section.xmlid"
+                           t-on-click="(ev) => this.onMenuClick(section, ev)">
+                            <span t-esc="section.name"/>
+                        </a>
+                        <div t-if="section.childrenTree.length" class="pg-nav-group">
+                            <span t-if="!section.actionID" class="pg-nav-group-title" t-esc="section.name"/>
+                            <t t-foreach="section.childrenTree" t-as="item" t-key="item.id">
+                                <a t-if="item.actionID" class="pg-nav-item pg-nav-subitem" t-att-class="{ 'active': isActive(item) }"
+                                   t-att-href="href(item)"
+                                   t-att-aria-current="isActive(item) ? 'page' : false"
+                                   t-att-data-menu-xmlid="item.xmlid"
+                                   t-on-click="(ev) => this.onMenuClick(item, ev)">
+                                    <span t-esc="item.name"/>
+                                </a>
+                            </t>
+                        </div>
+                    </t>
+                </t>
+                <t t-else="">
+                    <t t-foreach="apps" t-as="app" t-key="app.id">
+                        <a t-att-href="href(app)" class="pg-nav-item" t-att-data-menu-xmlid="app.xmlid"
+                           t-on-click="(ev) => this.onMenuClick(app, ev)">
+                            <span t-esc="app.name"/>
+                        </a>
+                    </t>
+                </t>
+                <a t-if="showAppsEntry and currentApp" class="pg-nav-item pg-nav-apps" href="/odoo"
+                   t-on-click="onAppsClick">
+                    <span>Aplicaciones</span>
+                </a>
+            </nav>
+            <div class="pg-sidebar-user">
+                <span class="pg-sidebar-user-name" t-esc="userName"/>
+                <span t-if="state.role" class="pg-meta" t-esc="state.role"/>
+            </div>
+        </aside>
+    </t>
+</templates>

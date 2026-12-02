@@ -1,7 +1,7 @@
 from odoo.addons.web.controllers.webmanifest import WebManifest
 
-# Fondo del rediseño Modernist (tokens.scss: --pg-bg), igual que la barra del backend.
-BRAND_COLOR = "#f3f2f2"
+# Papel del sistema Taller (tokens.scss: --pg-papel), igual que la barra del backend.
+BRAND_COLOR = "#f5efe6"
 ICON_SIZES = ("192x192", "512x512")
 
 

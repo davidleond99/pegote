@@ -6,7 +6,7 @@
         groups="group_pegote_agent"
         sequence="5">
         <menuitem id="menu_pegote_orders" name="Pedidos" action="action_pegote_orders" sequence="10"/>
-        <menuitem id="menu_pegote_config" name="Configuración" groups="group_pegote_admin" sequence="90">
+        <menuitem id="menu_pegote_config" name="Catálogo" groups="group_pegote_admin" sequence="90">
             <menuitem id="menu_pegote_tematica" name="Temáticas" action="action_pegote_tematica" sequence="10"/>
             <menuitem id="menu_pegote_tematica_elemento_general"
                 name="Reglas generales"

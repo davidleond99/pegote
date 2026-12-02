@@ -16,29 +16,36 @@
         <xpath expr="//h1/following-sibling::p[2]" position="replace"/>
     </template>
 
-    <!-- Cabecera y pie de portal, pago y páginas públicas (maquetas "Pegote Cliente" 1b/1c).
+    <!-- Cabecera y pie de portal, pago y páginas públicas (maqueta «Pegote Sistema Taller» 3b).
          Se conserva la cabecera de Odoo (menú de usuario, cerrar sesión) y solo se cambia
-         el logo por la marca "p" y se añaden los accesos de la maqueta. -->
+         el logo por el sello + «pegote» y se añaden los accesos de la maqueta. -->
     <template id="frontend_layout" inherit_id="portal.frontend_layout">
         <xpath expr="//header//a[hasclass('navbar-brand')]" position="replace">
-            <a href="/my" class="navbar-brand pg-brand d-flex align-items-center gap-2 me-auto">
-                <span class="pg-mark">p</span>
+            <a href="/my" class="navbar-brand pg-brand">
+                <img class="pg-sello" src="/pegote_brand/static/img/logo.png" alt=""/>
                 <span class="pg-wordmark">pegote</span>
             </a>
         </xpath>
         <xpath expr="//header//ul[@id='top_menu']/t[1]" position="before">
             <t t-if="request and not request.env.user._is_public()">
-                <li class="nav-item d-none d-md-block"><a href="/my/orders" class="nav-link">Mis pedidos</a></li>
-                <li class="nav-item d-none d-md-block"><a href="/my/invoices" class="nav-link">Facturas</a></li>
-                <li class="nav-item d-none d-md-block"><a href="/my/account" class="nav-link">Mis datos</a></li>
+                <t t-set="pg_path" t-value="request.httprequest.path"/>
+                <li class="nav-item d-none d-md-block">
+                    <a href="/my/orders" t-attf-class="nav-link #{'active' if pg_path in ('/my', '/my/home') or pg_path.startswith(('/my/orders', '/my/quotes')) else ''}">Mis pedidos</a>
+                </li>
+                <li class="nav-item d-none d-md-block">
+                    <a href="/my/invoices" t-attf-class="nav-link #{'active' if pg_path.startswith('/my/invoices') else ''}">Facturas</a>
+                </li>
+                <li class="nav-item d-none d-md-block">
+                    <a href="/my/account" t-attf-class="nav-link #{'active' if pg_path.startswith(('/my/account', '/my/address')) else ''}">Mis datos</a>
+                </li>
             </t>
         </xpath>
         <xpath expr="//footer//span[hasclass('o_footer_copyright_name')]" position="replace">
-            <span class="o_footer_copyright_name pg-footer">Pegote Art · Cuadros pintados a mano y personalizados · @pegote.art</span>
+            <span class="o_footer_copyright_name pg-footer">pegote · tu hobby, en lienzo. · Cuadros pintados a mano y personalizados · @pegote.art</span>
         </xpath>
     </template>
 
-    <!-- Título de página en las listas del portal (la maqueta 1b pone el título bajo la miga). -->
+    <!-- Título de página en las listas del portal (3b: el título va bajo la miga). -->
     <template id="portal_searchbar" inherit_id="portal.portal_searchbar">
         <xpath expr="//t[@t-if='breadcrumbs_searchbar']" position="inside">
             <h1 t-if="title" class="pg-page-title w-100" t-out="title"/>
@@ -49,7 +56,7 @@
     <template id="portal_my_details" inherit_id="portal.portal_my_details">
         <xpath expr="//div[hasclass('o_customer_address_fill')]" position="before">
             <header class="pg-page-head">
-                <h1>Mis datos</h1>
+                <h1 class="pg-title">Mis datos</h1>
                 <p class="pg-lead">Los usamos para la factura y el envío de tu Pegote.</p>
             </header>
         </xpath>
@@ -58,15 +65,15 @@
     <template id="my_addresses" inherit_id="portal.my_addresses">
         <xpath expr="//section[hasclass('o_portal_addresses')]" position="before">
             <header class="pg-page-head">
-                <h1>Direcciones</h1>
+                <h1 class="pg-title">Direcciones</h1>
             </header>
         </xpath>
     </template>
 
-    <!-- Etiquetas de las tarjetas de dirección: neutras, sin el turquesa de Odoo. -->
+    <!-- Etiquetas de las tarjetas de dirección: chip neutro, sin el turquesa de Odoo. -->
     <template id="address_card" inherit_id="portal.address_card">
         <xpath expr="//t[@t-set='badge_classes']" position="attributes">
-            <attribute name="t-value">'pg-tag pg-tag-neutral'</attribute>
+            <attribute name="t-value">'pg-chip pg-chip-neutral pg-chip-sm'</attribute>
         </xpath>
     </template>
 
