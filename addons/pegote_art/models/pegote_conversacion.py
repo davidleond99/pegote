@@ -1,0 +1,217 @@
+from odoo import Command, api, fields, models
+from odoo.exceptions import UserError, ValidationError
+from odoo.tools import format_datetime
+
+from ..services.engine import reply
+
+# Canal ficticio del simulador. Instagram (H4) se añade aquí y llama a la misma puerta.
+CONVERSATION_CHANNELS = [
+    ("simulator", "Simulador"),
+]
+
+MESSAGE_ROLES = [
+    ("customer", "Cliente"),
+    ("assistant", "Asistente"),
+]
+
+NEW_CONVERSATION_NAME = "Prueba nueva"
+
+
+class PegoteConversacion(models.Model):
+    """Conversación de prueba del asistente (P3.2).
+
+    Se escribe como el cliente y responde ``services.engine.reply``, la misma
+    función que usará Instagram. Los escenarios guardan las frases del cliente
+    y se vuelven a pasar por esa función.
+    """
+
+    _name = "pegote.conversacion"
+    _description = "Conversación del asistente"
+    _order = "write_date desc, id desc"
+
+    name = fields.Char(string="Nombre", required=True, default=NEW_CONVERSATION_NAME)
+    channel = fields.Selection(
+        CONVERSATION_CHANNELS,
+        string="Canal",
+        required=True,
+        default="simulator",
+        index=True,
+        help="El simulador es un canal ficticio. Instagram usará el mismo asistente.",
+    )
+    scenario_id = fields.Many2one("pegote.escenario", string="Escenario", ondelete="set null", index=True)
+    draft_body = fields.Char(string="Mensaje del cliente", copy=False)
+    message_ids = fields.One2many("pegote.mensaje", "conversation_id", string="Mensajes", copy=False)
+    message_count = fields.Integer(string="Nº de mensajes", compute="_compute_message_count")
+    scenario_ids = fields.Many2many("pegote.escenario", string="Escenarios", compute="_compute_scenario_ids")
+
+    @api.depends("message_ids")
+    def _compute_message_count(self):
+        for conversation in self:
+            conversation.message_count = len(conversation.message_ids)
+
+    def _compute_scenario_ids(self):
+        scenarios = self.env["pegote.escenario"].search([], limit=100)
+        for conversation in self:
+            conversation.scenario_ids = scenarios
+
+    def web_read(self, specification):
+        """Marca el escenario abierto en la primera lectura, sin esperar a un segundo cálculo.
+
+        El cliente arma el contexto del campo antes de conocer el registro, así que
+        ``is_loaded`` llegaría apagado. Aquí el id sale del propio registro.
+        """
+        scenario_spec = specification.get("scenario_ids")
+        if len(self) == 1 and scenario_spec and scenario_spec.get("fields"):
+            specification = {
+                **specification,
+                "scenario_ids": {
+                    **scenario_spec,
+                    "context": {
+                        **(scenario_spec.get("context") or {}),
+                        "pegote_scenario_id": self.scenario_id.id or False,
+                        "pegote_conversation_id": self.id,
+                    },
+                },
+            }
+        return super().web_read(specification)
+
+    def _action_open(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Asistente"),
+            "res_model": self._name,
+            "res_id": self.id,
+            "view_mode": "form",
+            "views": [(False, "form")],
+            "target": "current",
+        }
+
+    @api.model
+    def action_open_simulator(self):
+        """Abre la prueba más reciente, o una nueva si todavía no hay ninguna."""
+        conversation = self.search([("message_ids", "!=", False)], limit=1)
+        if not conversation:
+            conversation = self.search([], limit=1)
+        if not conversation:
+            conversation = self.create({})
+        return conversation._action_open()
+
+    def action_new(self):
+        """Empieza una prueba vacía. Si la última no se usó, la reutiliza."""
+        reusable = self.search([("message_ids", "=", False), ("draft_body", "in", [False, ""])], limit=1)
+        conversation = reusable or self.create({})
+        if conversation.name != NEW_CONVERSATION_NAME or conversation.scenario_id:
+            conversation.write({"name": NEW_CONVERSATION_NAME, "scenario_id": False, "draft_body": False})
+        return conversation._action_open()
+
+    def action_open_list(self):
+        return self.env["ir.actions.act_window"]._for_xml_id("pegote_art.action_pegote_conversacion")
+
+    def action_open_scenarios(self):
+        return self.env["ir.actions.act_window"]._for_xml_id("pegote_art.action_pegote_escenario")
+
+    def action_send(self):
+        """Envía el borrador como cliente y guarda la respuesta del motor."""
+        self.ensure_one()
+        self.post_customer_text(self.draft_body)
+        self.draft_body = False
+
+    def post_customer_text(self, text):
+        """Puerta única: guarda lo que escribe el cliente y responde el motor.
+
+        El simulador la usa hoy. Instagram (H4) tiene que usar esta misma, no otra.
+        """
+        self.ensure_one()
+        body = (text or "").strip()
+        if not body:
+            raise UserError(self.env._("Escribe el mensaje del cliente antes de enviarlo."))
+        self.env["pegote.mensaje"].create(
+            {
+                "conversation_id": self.id,
+                "role": "customer",
+                "body": body,
+                "user_id": self.env.user.id,
+            }
+        )
+        answer = (reply(self) or "").strip()
+        if answer:
+            self.env["pegote.mensaje"].create({"conversation_id": self.id, "role": "assistant", "body": answer})
+        return self.message_ids
+
+    def action_open_save_scenario(self):
+        self.ensure_one()
+        if not self.message_ids.filtered(lambda message: message.role == "customer"):
+            raise UserError(self.env._("Escribe al menos un mensaje del cliente antes de guardar el escenario."))
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Guardar escenario"),
+            "res_model": "pegote.escenario.save",
+            "view_mode": "form",
+            "target": "new",
+            "context": {
+                "default_conversation_id": self.id,
+                "default_name": self._suggested_scenario_name(),
+            },
+        }
+
+    def save_as_scenario(self, name):
+        """Guarda las frases del cliente, en orden. La respuesta no se guarda: la vuelve a dar el motor."""
+        self.ensure_one()
+        title = (name or "").strip()
+        if not title:
+            raise UserError(self.env._("Ponle un nombre al escenario."))
+        lines = self.message_ids.filtered(lambda message: message.role == "customer")
+        if not lines:
+            raise UserError(self.env._("Escribe al menos un mensaje del cliente antes de guardar el escenario."))
+        last = self.env["pegote.escenario"].search([], order="sequence desc, id desc", limit=1)
+        return self.env["pegote.escenario"].create(
+            {
+                "name": title,
+                "sequence": (last.sequence or 0) + 10,
+                "line_ids": [
+                    Command.create({"sequence": index * 10, "body": line.body})
+                    for index, line in enumerate(lines, start=1)
+                ],
+            }
+        )
+
+    def _suggested_scenario_name(self):
+        line = self.message_ids.filtered(lambda message: message.role == "customer")[:1]
+        text = (line.body or self.name or "Escenario").strip()
+        if len(text) <= 40:
+            return text
+        return f"{text[:39]}…"
+
+
+class PegoteMensaje(models.Model):
+    """Un turno de la conversación: lo escribe el cliente o el asistente."""
+
+    _name = "pegote.mensaje"
+    _description = "Mensaje de la conversación"
+    _order = "id"
+
+    conversation_id = fields.Many2one("pegote.conversacion", required=True, ondelete="cascade", index=True)
+    role = fields.Selection(MESSAGE_ROLES, string="Quién", required=True)
+    body = fields.Text(string="Mensaje", required=True)
+    user_id = fields.Many2one("res.users", string="Escrito por", index=True)
+    meta = fields.Char(compute="_compute_meta")
+
+    @api.constrains("body")
+    def _check_body(self):
+        for message in self:
+            # False lo rechaza la columna. Aquí solo el texto que es espacios.
+            if message.body and not message.body.strip():
+                raise ValidationError(self.env._("El mensaje no puede estar vacío."))
+
+    @api.depends("role", "create_date")
+    def _compute_meta(self):
+        now = fields.Datetime.now()
+        for message in self:
+            who = "Cliente" if message.role == "customer" else "Asistente"
+            created = message.create_date
+            if not created or (now - created).total_seconds() < 3600:
+                when = "ahora"
+            else:
+                when = format_datetime(self.env, created, dt_format="short")
+            message.meta = f"{who} · {when}"

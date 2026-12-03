@@ -1,7 +1,8 @@
 """Batería de reglas del modelo (P1.7): campos obligatorios, etapas y permisos por rol.
 
 Cada bloque fija un contrato en una tabla (qué es obligatorio, qué transiciones existen,
-qué puede hacer cada rol en cada modelo) y lo comprueba entero. Un cambio de modelo,
+qué puede hacer cada rol en cada modelo) y lo comprueba entero. Un modelo nuevo
+entra en estas tablas. Un cambio de modelo,
 de seguridad o de flujo que rompa el contrato tiene que tocar también estas tablas.
 """
 
@@ -51,6 +52,15 @@ REQUIRED_FIELDS = {
     "pegote.tematica.elemento": {"name": True, "rule": True, "tematica_id": False, "note": False},
     "pegote.semana": {"date_start": True, "capacity": False, "blocked": False},
     "pegote.espera": {"semana_id": True, "order_id": True, "state": True, "note": False},
+    "pegote.conversacion": {
+        "name": True,
+        "channel": True,
+        "scenario_id": False,
+        "draft_body": False,
+    },
+    "pegote.mensaje": {"conversation_id": True, "role": True, "body": True, "user_id": False},
+    "pegote.escenario": {"name": True, "sequence": False, "active": False},
+    "pegote.escenario.linea": {"escenario_id": True, "body": True, "sequence": False},
 }
 
 # Rol → operaciones permitidas por modelo: r(ead) w(rite) c(reate) u(nlink).
@@ -104,6 +114,38 @@ ACCESS_MATRIX = {
         "portal": "",
         "portal_other": "",
     },
+    "pegote.conversacion": {
+        "agent": "rwcu",
+        "admin": "rwcu",
+        "salesman": "",
+        "internal": "",
+        "portal": "",
+        "portal_other": "",
+    },
+    "pegote.mensaje": {
+        "agent": "rwcu",
+        "admin": "rwcu",
+        "salesman": "",
+        "internal": "",
+        "portal": "",
+        "portal_other": "",
+    },
+    "pegote.escenario": {
+        "agent": "rwcu",
+        "admin": "rwcu",
+        "salesman": "",
+        "internal": "",
+        "portal": "",
+        "portal_other": "",
+    },
+    "pegote.escenario.linea": {
+        "agent": "rwcu",
+        "admin": "rwcu",
+        "salesman": "",
+        "internal": "",
+        "portal": "",
+        "portal_other": "",
+    },
 }
 OPERATIONS = {"r": "read", "w": "write", "c": "create", "u": "unlink"}
 
@@ -136,6 +178,8 @@ class TestModelRules(TransactionCase):
             semana_id=cls.semana.id,
             monigote_ids=[Command.create({"name": "Lucía"})],
         )
+        conversation = cls.env["pegote.conversacion"].create({"name": "Prueba P1.7"})
+        scenario = cls.env["pegote.escenario"].create({"name": "Escenario P1.7"})
         cls.records = {
             "sale.order": cls.order,
             "pegote.monigote": cls.order.monigote_ids,
@@ -143,6 +187,14 @@ class TestModelRules(TransactionCase):
             "pegote.tematica.elemento": cls.tematica.element_ids,
             "pegote.semana": cls.semana,
             "pegote.espera": cls.env["pegote.espera"].create({"semana_id": cls.semana.id, "order_id": cls.order.id}),
+            "pegote.conversacion": conversation,
+            "pegote.mensaje": cls.env["pegote.mensaje"].create(
+                {"conversation_id": conversation.id, "role": "customer", "body": "Hola"}
+            ),
+            "pegote.escenario": scenario,
+            "pegote.escenario.linea": cls.env["pegote.escenario.linea"].create(
+                {"escenario_id": scenario.id, "body": "Hola"}
+            ),
         }
 
     @classmethod
@@ -171,12 +223,18 @@ class TestModelRules(TransactionCase):
             week = self.env["pegote.semana"].search([("date_start", "=", date(2027, 5, 17))])
             week = week or self.env["pegote.semana"].create({"date_start": date(2027, 5, 17)})
             return {"semana_id": week.id, "order_id": self.order.id}
+        if model == "pegote.mensaje":
+            return {"conversation_id": self.records["pegote.conversacion"].id, "role": "customer", "body": "Hola"}
+        if model == "pegote.escenario.linea":
+            return {"escenario_id": self.records["pegote.escenario"].id, "body": "Hola"}
         return {
             "sale.order": {"partner_id": self.customer.id},
             "pegote.monigote": {"order_id": self.order.id},
             "pegote.tematica": {"name": "Golf P1.7"},
             "pegote.tematica.elemento": {"name": "Hoyo"},
             "pegote.semana": {"date_start": date(2027, 5, 10)},
+            "pegote.conversacion": {"name": "Otra prueba P1.7"},
+            "pegote.escenario": {"name": "Otro escenario P1.7"},
         }[model]
 
     def test_minimal_values_are_enough(self):

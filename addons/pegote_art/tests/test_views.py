@@ -164,15 +164,17 @@ class TestOrderViews(TransactionCase):
         root = self.env.ref("pegote_art.menu_pegote_root")
         orders = self.env.ref("pegote_art.menu_pegote_orders")
         config = self.env.ref("pegote_art.menu_pegote_config")
+        simulator = self.env.ref("pegote_art.menu_pegote_simulator")
         Menu = self.env["ir.ui.menu"]
         agent_menus = Menu.with_user(self.agent)._visible_menu_ids()
         admin_menus = Menu.with_user(self.admin)._visible_menu_ids()
-        self.assertTrue({root.id, orders.id} <= agent_menus)
+        self.assertTrue({root.id, orders.id, simulator.id} <= agent_menus)
         self.assertNotIn(config.id, agent_menus)
-        self.assertTrue({root.id, orders.id, config.id} <= admin_menus)
-        # Nombres de la barra lateral del sistema Taller (3c): «Pedidos» y «Catálogo».
+        self.assertTrue({root.id, orders.id, config.id, simulator.id} <= admin_menus)
+        # Nombres de la barra lateral del sistema Taller (3c): «Pedidos», «Catálogo» y «Asistente».
         self.assertEqual(orders.with_context(lang="es_ES").name, "Pedidos")
         self.assertEqual(config.with_context(lang="es_ES").name, "Catálogo")
+        self.assertEqual(simulator.with_context(lang="es_ES").name, "Asistente")
 
     def test_tematica_views_for_admin(self):
         views = (

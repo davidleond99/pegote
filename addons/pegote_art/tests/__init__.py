@@ -13,6 +13,7 @@ from . import (
     test_production_sheet,
     test_sale_order,
     test_setup,
+    test_simulator,
     test_smoke,
     test_tematica,
     test_views,

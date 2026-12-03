@@ -126,7 +126,8 @@ Solo fotos reales de los cuadros, a color, en vertical **3:4** y con radio 12
 | `.pg-stepper` > `.pg-step.pg-step-done/-current/-todo` | Pasos en barras de 6 px |
 | `.pg-kpi` (+ `-label/-value/-note`) | Cifra destacada |
 | `.pg-lines` (+ `.pg-lines-total`) | Desglose de importes |
-| `.pg-bubble` (`.pg-bubble-out`) | Burbuja de conversación |
+| `.pg-bubble` (`.pg-bubble-out`) | Burbuja de conversación. Va dentro de `.pg-bubble-row` (`.is-assistant` a la derecha) con `.pg-bubble-meta` debajo. Entre burbujas, ≥ 8 px |
+| `.pg-sim` (`.pg-sim-head`, `.pg-sim-composer`) | Panel «Pruébalo» del simulador: título, chips y compositor en fila |
 | `.pg-notice` | Aviso ocre (reserva, pago pendiente) |
 
 Ejemplos (QWeb y OWL usan las mismas clases):
@@ -185,6 +186,7 @@ Ejemplos (QWeb y OWL usan las mismas clases):
 | 3c Backoffice | `static/src/webclient/sidebar/*`, `backend.scss`, `pegote_art/views/*.xml` |
 | 3c Semanas | `pegote_art/views/pegote_semana_views.xml`: lista «S52 · 21 – 27 dic» + «5 de 6» + chip; ficha con `.pg-kpi` (Confirmados · Sin pagar · Libres), capacidad y «Bloquear semana». La lista y el detalle van en pantallas separadas (vistas de Odoo), no lado a lado |
 | 3c Catálogo (precios) | `pegote_art/views/product_views.xml` (Catálogo → Precios) y `pegote_art/wizards/` (Catálogo → Taller) |
+| 3c Asistente, panel «Pruébalo» | `pegote_art/views/pegote_conversacion_views.xml`, `static/src/scss/simulator.scss`. Activo, escalado, tono y firma de la maqueta quedan para P3.4 y P3.9 |
 
 ## Pendiente
 

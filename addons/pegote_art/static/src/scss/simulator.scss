@@ -1,0 +1,53 @@
+// Simulador (P3.2). Las burbujas y el panel son .pg-*; aquí solo se adapta el kanban de Odoo.
+
+.o_form_view.o_pegote_simulator {
+    .o_pegote_sim_thread,
+    .o_pegote_sim_scenarios {
+        .o_kanban_record {
+            width: auto;
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            border-radius: 0;
+            &:hover, &:focus-within { outline: 0; }
+        }
+    }
+
+    .o_pegote_sim_thread .o_kanban_renderer {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        --Kanban-gap: 12px;
+        padding: 16px;
+        background: var(--pg-lienzo);
+        border-radius: var(--pg-r-control);
+        .o_kanban_record { width: 100%; }
+    }
+
+    .o_pegote_sim_scenarios .o_kanban_renderer {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        --Kanban-gap: 8px;
+        padding: 0;
+        background: transparent;
+    }
+
+    .o_pegote_scenario.is-loaded .pg-toggle,
+    .o_pegote_scenario.is-loaded .pg-toggle:hover {
+        background: var(--pg-tinta);
+        color: var(--pg-lienzo);
+        font-weight: 700;
+    }
+
+    .pg-sim-head .o_pegote_sim_scenarios { flex: 1; min-width: 0; }
+
+    .o_pegote_sim_thread .o_kanban_renderer { min-height: 0; }
+
+    .pg-sim .pg-sim-composer .o_field_widget .o_input {
+        padding: 14px 16px;
+    }
+}
