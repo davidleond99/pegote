@@ -1,6 +1,7 @@
 from . import (
     test_backoffice,
     test_capacity,
+    test_files,
     test_invoice,
     test_model_rules,
     test_monigote,
