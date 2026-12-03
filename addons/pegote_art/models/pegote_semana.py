@@ -39,5 +39,6 @@ class PegoteSemana(models.Model):
     @api.constrains("date_start")
     def _check_date_start_monday(self):
         for week in self:
-            if week.date_start.weekday() != 0:
+            # Sin fecha lo para la restricción de obligatorio, no esta.
+            if week.date_start and week.date_start.weekday() != 0:
                 raise ValidationError(self.env._("La semana tiene que empezar en lunes."))
