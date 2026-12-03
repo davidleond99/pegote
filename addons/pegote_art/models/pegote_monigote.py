@@ -8,6 +8,9 @@ from odoo import api, fields, models
 # Caracteres que rompen un nombre de fichero al descargar el expediente.
 _UNSAFE_FILENAME = re.compile(r'[\\/:*?"<>|\x00-\x1f]+')
 
+# Primer byte del base64: png, jpg y gif. wkhtmltopdf imprime esos; el resto se cita por nombre.
+_PRINTABLE_PHOTO_MAGIC = frozenset({b"i", b"/", b"R"})
+
 # Campos del monigote cuyo cambio queda en el historial del pedido (P1.6).
 MONIGOTE_LOGGED_FIELDS = ("name", "hair_color", "hair_type", "clothing", "accessories", "notes")
 
@@ -173,6 +176,18 @@ class PegoteMonigote(models.Model):
             f"{order_ref} · {label} · {index}{self._photo_extension(photo)}"
             for index, photo in enumerate(self.photo_ids.sorted("id"), start=1)
         ]
+
+    def _production_sheet_photos(self):
+        """Fotos que entran en la ficha de producción y las que solo se citan por su nombre."""
+        self.ensure_one()
+        photos = self.photo_ids.sorted("id")
+        printable = photos.filtered(lambda photo: bool(photo.datas) and photo.datas[:1] in _PRINTABLE_PHOTO_MAGIC)
+        return {"printable": printable, "other": photos - printable}
+
+    def _production_sheet_hair(self):
+        """«Castaño, corto»: color y tipo en una sola línea, para la ficha."""
+        self.ensure_one()
+        return ", ".join(part for part in (self.hair_color, self.hair_type) if part)
 
     def _photo_extension(self, photo):
         name = photo.name or ""

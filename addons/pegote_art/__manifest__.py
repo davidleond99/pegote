@@ -1,7 +1,7 @@
 {
     "name": "Pegote Art",
     "summary": "Pedidos, monigotes, cotizador, capacidad y asistente de Pegote Art",
-    "version": "19.0.1.12.0",
+    "version": "19.0.1.13.0",
     "category": "Sales",
     "author": "UAIOS",
     "license": "OEEL-1",
@@ -20,6 +20,7 @@
         "data/product_data.xml",
         "data/ir_cron_data.xml",
         "views/sale_order_views.xml",
+        "report/production_sheet_templates.xml",
         "views/pegote_tematica_views.xml",
         "views/pegote_semana_views.xml",
         "views/product_views.xml",

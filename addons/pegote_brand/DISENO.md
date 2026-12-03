@@ -168,6 +168,8 @@ Ejemplos (QWeb y OWL usan las mismas clases):
   valores de los tokens; Nunito con Arial de respaldo.
 - **PDF:** `external_layout_pegote` + `report.scss`: sello 56 px, datos de empresa en Piedra,
   tablas con filas de 1 px en Línea, caja de cliente y total en Papel.
+- **Ficha de producción** (no está en la maqueta; mismo PDF): resumen del encargo en cajas
+  Papel y una tarjeta por monigote (radio 16, borde Línea). Clases `.pg-prod-*` en `report.scss`.
 
 ## Mapa maqueta → código
 
@@ -179,6 +181,7 @@ Ejemplos (QWeb y OWL usan las mismas clases):
 | 3b Mis pedidos y Pedido | `pegote_art/views/portal_templates.xml`, `frontend.scss` |
 | 3b Correo | `views/mail_templates.xml` |
 | 3b Factura PDF | `views/report_templates.xml`, `report.scss` |
+| Ficha de producción (no está en la maqueta) | `pegote_art/report/production_sheet_templates.xml`, `report.scss` (`.pg-prod-*`) |
 | 3c Backoffice | `static/src/webclient/sidebar/*`, `backend.scss`, `pegote_art/views/*.xml` |
 | 3c Semanas | `pegote_art/views/pegote_semana_views.xml`: lista «S52 · 21 – 27 dic» + «5 de 6» + chip; ficha con `.pg-kpi` (Confirmados · Sin pagar · Libres), capacidad y «Bloquear semana». La lista y el detalle van en pantallas separadas (vistas de Odoo), no lado a lado |
 | 3c Catálogo (precios) | `pegote_art/views/product_views.xml` (Catálogo → Precios) y `pegote_art/wizards/` (Catálogo → Taller) |

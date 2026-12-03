@@ -8,6 +8,7 @@ from . import (
     test_order_stage,
     test_portal,
     test_pricing,
+    test_production_sheet,
     test_sale_order,
     test_setup,
     test_smoke,
