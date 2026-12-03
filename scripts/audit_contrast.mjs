@@ -127,11 +127,11 @@ async function check(page, name, prepare) {
     }
 }
 
-async function session(browser, path, user) {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "es-ES" });
+async function session(browser, path, user, colorScheme = "light") {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "es-ES", colorScheme });
     const page = await context.newPage();
     if (user) {
-        await page.goto(`${BASE}${path}?db=pegote_dev`);
+        await page.goto(`${BASE}${path}`);
         await page.fill("input[name=login]", user);
         await page.fill("input[name=password]", user);
         await page.click("button[type=submit]");
@@ -218,9 +218,21 @@ for (const [name, path] of [
 ]) {
     await check(admin, name, go(path));
 }
-// Cuadrícula de apps (solo el usuario técnico tiene más de una app).
-await check(admin, "admin-apps", async (page) => {
-    await go("/odoo/pedidos")(page);
+// Cuadrícula de apps: solo el usuario técnico en modo desarrollador tiene más de una app.
+await check(admin, "admin-apps-debug", async (page) => {
+    await go("/odoo/pedidos?debug=1")(page);
+    await page.click(".pg-nav-apps");
+    await page.waitForSelector(".o_home_menu", { timeout: 10000 });
+});
+
+// Navegador en modo oscuro: Pegote se ve siempre en claro (pegote_brand/models/ir_http.py).
+const darkAnon = await session(browser, null, null, "dark");
+await check(darkAnon, "oscuro-login-equipo", go("/equipo"));
+const darkGestor = await session(browser, "/equipo", "gestor", "dark");
+await check(darkGestor, "oscuro-gestor-entrada");
+const darkAdmin = await session(browser, "/equipo", "admin", "dark");
+await check(darkAdmin, "oscuro-admin-apps-debug", async (page) => {
+    await go("/odoo/pedidos?debug=1")(page);
     await page.click(".pg-nav-apps");
     await page.waitForSelector(".o_home_menu", { timeout: 10000 });
 });

@@ -19,15 +19,26 @@ class TestBackoffice(HttpCase):
         menus = self.env["ir.ui.menu"].with_user(user).load_web_menus(False)
         return {menus[menu_id]["name"] for menu_id in menus["root"]["children"]}
 
-    def test_team_only_sees_pegote(self):
+    def test_everyone_only_sees_pegote(self):
         pegote = self.env.ref("pegote_art.menu_pegote_root").name
-        self.assertEqual(self._apps(self.agent), {pegote})
-        self.assertEqual(self._apps(self.admin), {pegote})
+        for user in (self.agent, self.admin, self.technical):
+            self.assertEqual(self._apps(user), {pegote}, user.login)
 
-    def test_technical_user_keeps_odoo_apps(self):
-        apps = self._apps(self.technical)
-        self.assertIn(self.env.ref("account.menu_finance").name, apps)
-        self.assertIn(self.env.ref("base.menu_administration").name, apps)
+    # La visibilidad la decide _visible_menu_ids con el modo desarrollador de la sesión
+    # (request.session.debug), por eso se llama directamente con debug=True.
+    def _visible_roots(self, user, debug):
+        visible = self.env["ir.ui.menu"].with_user(user)._visible_menu_ids(debug=debug)
+        return {xmlid for xmlid in self.technical_roots if self.env.ref(xmlid).id in visible}
+
+    technical_roots = ("account.menu_finance", "base.menu_administration", "base.menu_management")
+
+    def test_team_never_sees_odoo_apps(self):
+        for user in (self.agent, self.admin):
+            self.assertFalse(self._visible_roots(user, debug=True), user.login)
+
+    def test_technical_user_gets_odoo_apps_only_in_debug(self):
+        self.assertFalse(self._visible_roots(self.technical, debug=False))
+        self.assertEqual(self._visible_roots(self.technical, debug=True), set(self.technical_roots))
 
     def _home_action_id(self, user):
         self.authenticate(user.login, user.login)
