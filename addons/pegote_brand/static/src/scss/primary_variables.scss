@@ -53,6 +53,10 @@ $o-main-color-muted: $o-gray-700 !default;
 $o-webclient-background-color: $o-pegote-papel !default;
 $o-view-background-color: $o-pegote-lienzo !default;
 
+// Campos con foco (buscador, form-control, selects): borde Tinta, nunca vino.
+// Odoo lo deriva del primario en bootstrap_overridden.scss.
+$input-focus-border-color: $o-pegote-tinta !default;
+
 $o-font-family-sans-serif: "Nunito", system-ui, sans-serif !default;
 
 // Esquinas suaves: 12 controles, 8 pequeños, 16 tarjetas.

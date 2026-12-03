@@ -94,6 +94,30 @@ body.o_home_menu_background { background: var(--pg-papel) !important; }
 
 // --- Botones, campos y etiquetas (components.scss trae los botones) -----------------------
 .o_input, .form-control, .form-select { border-radius: var(--pg-r-control); }
+// Campos de las fichas (maqueta 3c): caja blanca, borde 1px Línea, radio 12 y aire
+// interior, siempre visible. Odoo Enterprise los pinta subrayados, sin relleno lateral
+// (texto pegado al borde) y en vino al enfocar o si son obligatorios. Al escribir, el
+// borde pasa a Tinta: nunca vino. Las listas editables dentro de la ficha no cambian.
+.o_form_view .o_field_widget .o_input:not(.o_input .o_input, .o_list_renderer *, .oe_title *) {
+    padding: 6px 12px;
+    border: 1px solid var(--pg-linea);
+    border-radius: var(--pg-r-control);
+    background-color: var(--pg-white);
+    &:hover { border-color: var(--pg-ghost-border); }
+    &:focus, &:focus-within { border-color: var(--pg-tinta); outline: 0; box-shadow: none; }
+}
+.o_form_view .o_field_widget select.o_input:not(.o_list_renderer *) {
+    padding-right: 32px;
+    background-position: right 12px center;
+}
+.o_form_view .o_field_invalid .o_input:not(.o_input .o_input, .o_list_renderer *) { border-color: var(--pg-need); }
+// Relaciones (many2one): la flecha «Enlace interno» va dentro de la caja, a la derecha,
+// para que todas las cajas de una columna midan lo mismo.
+.o_form_view .o_inner_group .o_field_many2one_selection {
+    position: relative;
+    .o_input { padding-right: 32px !important; }
+    .o_external_button { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); }
+}
 .o_searchview { border: 1px solid var(--pg-linea); border-radius: var(--pg-r-control); background: var(--pg-white); }
 // Selector de vista (tablero, lista…): como los chips de la maqueta, activo en Tinta.
 .o_cp_switch_buttons .o_switch_view {
@@ -140,7 +164,12 @@ body.o_home_menu_background { background: var(--pg-papel) !important; }
         }
         .o_kanban_header .o_column_title { font-size: 14px; font-weight: 800; color: var(--pg-tinta); }
         .o_kanban_header .o_kanban_counter, .o_column_progress { color: var(--pg-piedra); }
+        // Odoo separa las tarjetas solo con su borde de 1px (margen -1px). Sin borde
+        // quedarían pegadas: 8px entre tarjetas de la misma columna.
+        .o_kanban_record { margin: 0 0 8px; &:first-of-type { margin-top: 0; } }
     }
+    // Sin agrupar (y tableros dentro de fichas, como los monigotes): mismo hueco de 8px.
+    &.o_kanban_ungrouped { --Kanban-gap: 8px; .o_kanban_record { margin: 0; } }
     // Tarjetas: Lienzo, radio 12, sin borde ni sombra.
     .o_kanban_record {
         background: var(--pg-lienzo);
@@ -251,4 +280,35 @@ body.o_home_menu_background { background: var(--pg-papel) !important; }
 // --- Conversación (chatter) ---------------------------------------------------------------
 .o-mail-Form-chatter, .o-mail-ChatterContainer { border-left: 1px solid var(--pg-linea); }
 .o-mail-Message-bubble { border-radius: 16px 16px 16px 4px; }
+// Compositor (chatter, ventanas de chat): caja blanca con borde Línea y Enviar en Tinta,
+// como «Escribe a Ana…» de la maqueta (3c · Conversaciones). Odoo, al enfocar, pinta a la
+// vez el borde del contenedor, el contorno del campo y el botón en vino: aquí solo el
+// borde pasa a Tinta. El vino queda para «Enviar mensaje», la acción principal.
+.o-mail-Composer-inputContainer {
+    --border-color: var(--pg-linea);
+    border-radius: var(--pg-r-control) !important;
+    &, .o-mail-Composer-bg { background-color: var(--pg-white); }
+    &:has(textarea:focus), &:has(.o-mail-Composer-html:focus) { --border-color: var(--pg-tinta); }
+    .o-mail-Composer-input, .o-mail-Composer-html {
+        border-radius: var(--pg-r-control);
+        &:focus, &:focus-visible { outline: 0; box-shadow: none; }
+    }
+}
+.o-mail-Composer-send.btn-primary {
+    --btn-bg: var(--pg-tinta);
+    --btn-border-color: var(--pg-tinta);
+    --btn-color: var(--pg-lienzo);
+    --btn-hover-bg: var(--pg-muted);
+    --btn-hover-border-color: var(--pg-muted);
+    --btn-hover-color: var(--pg-lienzo);
+    --btn-active-bg: var(--pg-muted);
+    --btn-active-border-color: var(--pg-muted);
+    --btn-active-color: var(--pg-lienzo);
+    --btn-disabled-bg: var(--pg-tinta);
+    --btn-disabled-border-color: var(--pg-tinta);
+}
+.o-mail-Composer-actions button {
+    &.o-mail-Composer-send.btn-link:not(:disabled) { background-color: var(--pg-tinta); }
+    &.o-sendMessageActive { background-color: var(--pg-arena); outline-color: var(--pg-tinta); }
+}
 .o_avatar, .o-mail-Message-avatar { border-radius: 50%; }

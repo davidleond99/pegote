@@ -82,6 +82,27 @@ Mixins SCSS: `pg-heading` (títulos) y `pg-meta` (notas).
 - Bordes de 1 px en Línea; nunca líneas gruesas.
 - **Sin sombras** dentro de la interfaz: la profundidad es Papel sobre Lienzo (o al revés).
 
+### Huecos, campos y foco (reglas que Odoo rompe si no se cuidan)
+
+- **Elementos repetidos siempre separados** (tarjetas de tablero, filas, burbujas): mínimo
+  **8 px**. Odoo separa muchas piezas solo con su borde de 1 px (margen −1 px); si se quita el
+  borde hay que poner el hueco. Tablero: `.o_kanban_record` lleva `margin-bottom: 8px` en
+  columnas y `--Kanban-gap: 8px` sin agrupar (`backend.scss`).
+- **Campos con caja y aire interior**: borde 1 px Línea, radio 12, fondo blanco en el
+  backoffice (Lienzo en el portal) y relleno de al menos **6 × 12 px** (14 × 16 en el portal).
+  Nunca texto pegado al borde ni el subrayado de Odoo con radio. Las fichas lo tienen en
+  `backend.scss` (`.o_form_view .o_field_widget .o_input`); un campo nuevo fuera de una ficha
+  usa `.form-control`.
+- **Foco sin vino**: al escribir, solo el borde del campo pasa a **Tinta**. Nada de
+  `outline`, halo (`box-shadow`) ni borde vino en campos, buscador o compositor de mensajes:
+  Odoo pinta varios a la vez y se solapan. El vino de foco queda para botones y enlaces
+  (`:focus-visible`, teclado). Variable global: `$input-focus-border-color` (Tinta) en
+  `primary_variables.scss`.
+- **Un solo vino por pantalla** también en componentes de Odoo: el botón «Enviar» del
+  compositor va en Tinta, porque la acción principal es «Enviar mensaje».
+- Al heredar un componente de Odoo, revisa en `vendor/odoo` sus estados `:hover`, `:focus`,
+  `:focus-within` y `:has(:focus)`: suelen usar `$o-action`/`$primary` (vino).
+
 ## Imagen
 
 Solo fotos reales de los cuadros, a color, en vertical **3:4** y con radio 12
