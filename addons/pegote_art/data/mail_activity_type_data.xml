@@ -55,4 +55,14 @@
         <field name="delay_count" eval="0"/>
         <field name="sequence" eval="45"/>
     </record>
+
+    <!-- Pago sin datos para facturar (P2.5): se factura cuando una persona los completa. -->
+    <record id="mail_activity_type_invoice_data" model="mail.activity.type">
+        <field name="name">Completar datos para facturar</field>
+        <field name="summary">Pedir al cliente su DNI y dirección y crear la factura</field>
+        <field name="icon">fa-id-card-o</field>
+        <field name="res_model">sale.order</field>
+        <field name="delay_count" eval="1"/>
+        <field name="sequence" eval="46"/>
+    </record>
 </odoo>

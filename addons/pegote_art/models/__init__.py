@@ -1,6 +1,7 @@
 from . import (
     ir_http,
     ir_ui_menu,
+    payment_transaction,
     pegote_espera,
     pegote_monigote,
     pegote_semana,

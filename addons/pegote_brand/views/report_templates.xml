@@ -8,6 +8,47 @@
         <xpath expr="(//img[@id='qrcode_odoo_logo'])[2]" position="attributes">
             <attribute name="src">/pegote_brand/static/img/logo.png</attribute>
         </xpath>
+
+        <!-- Caja del cliente (maqueta 3b · Factura PDF): nombre, dirección, DNI y teléfono.
+             El DNI sin el prefijo de país ni la etiqueta genérica de IVA del país. -->
+        <xpath expr="//div[@id='partner_vat_address_not_same_as_shipping']" position="replace">
+            <t t-call="pegote_brand.report_invoice_partner_ids"/>
+        </xpath>
+        <xpath expr="//div[@id='partner_vat_address_same_as_shipping']" position="replace">
+            <t t-call="pegote_brand.report_invoice_partner_ids"/>
+        </xpath>
+        <xpath expr="//div[@id='partner_vat_no_shipping']" position="replace">
+            <t t-call="pegote_brand.report_invoice_partner_ids"/>
+        </xpath>
+
+        <!-- Fecha y pedido, como en la maqueta: sin vencimiento (se paga con tarjeta al encargar)
+             ni la referencia cuando repite el pedido. -->
+        <xpath expr="//div[@name='due_date']" position="attributes">
+            <attribute name="t-if">o.invoice_date_due and o.move_type == 'out_invoice' and o.state == 'posted' and o.invoice_date_due != o.invoice_date</attribute>
+        </xpath>
+        <xpath expr="//div[@name='origin']/strong" position="replace">
+            <strong>Pedido</strong>
+        </xpath>
+        <xpath expr="//div[@name='reference']" position="attributes">
+            <attribute name="t-if">o.ref and o.ref != o.invoice_origin</attribute>
+        </xpath>
+
+        <!-- Columna «Impuestos» solo si las líneas llevan IVA distintos: con uno solo (21 %) ya
+             sale en los totales, como en la maqueta. -->
+        <xpath expr="//t[@t-set='display_taxes']" position="after">
+            <t t-set="display_taxes" t-value="len(set(tuple(line.tax_ids.ids) for line in o.invoice_line_ids if line.display_type == 'product')) &gt; 1"/>
+        </xpath>
+
+        <!-- La comunicación de pago (transferencia) solo tiene sentido si queda algo por pagar. -->
+        <xpath expr="//p[@name='payment_communication']/.." position="attributes">
+            <attribute name="t-if">o.move_type in ('out_invoice', 'in_refund') and o.payment_reference and o.payment_state not in ('paid', 'in_payment')</attribute>
+        </xpath>
+    </template>
+
+    <template id="report_invoice_partner_ids">
+        <t t-set="pegote_tax_id" t-value="o.partner_id._get_pegote_tax_id()"/>
+        <div t-if="pegote_tax_id[1]" class="pg-tax-id"><t t-out="pegote_tax_id[0]"/> <t t-out="pegote_tax_id[1]"/></div>
+        <div t-if="o.partner_id.phone" class="pg-phone" t-out="o.partner_id.phone"/>
     </template>
     <template id="report_invoice_qr_code_preview" inherit_id="account.report_invoice_qr_code_preview">
         <xpath expr="//img[@id='qrcode_odoo_logo']" position="attributes">

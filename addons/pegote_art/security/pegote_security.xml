@@ -6,7 +6,8 @@
         <field name="category_id" ref="base.module_category_sales"/>
     </record>
 
-    <!-- Atiende conversaciones y pedidos; ve todos los pedidos y emite facturas. -->
+    <!-- Atiende conversaciones y pedidos; ve todos los pedidos, da de alta y completa los
+         datos de los clientes (DNI y dirección para la factura) y emite facturas. -->
     <record id="group_pegote_agent" model="res.groups">
         <field name="name">Agente</field>
         <field name="sequence" eval="10"/>
@@ -14,6 +15,7 @@
         <field name="implied_ids" eval="[
             (4, ref('sales_team.group_sale_salesman_all_leads')),
             (4, ref('account.group_account_invoice')),
+            (4, ref('base.group_partner_manager')),
         ]"/>
     </record>
 

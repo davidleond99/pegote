@@ -25,9 +25,35 @@ def _load_chart_template(env):
     _setup_pegote_prices(env)
 
 
+SITE_LANG = "es_ES"
+
+
+def _set_spanish_only(env):
+    """El sitio es solo en español (P2.5): única lengua activa.
+
+    Con el inglés archivado Odoo no puede elegirlo por el navegador (login, portal, correos)
+    ni por el contexto de quien crea el contacto (MCP, cron, Instagram): cae siempre en el
+    español, y los selectores de idioma desaparecen. Odoo no deja archivar una lengua que
+    use algún usuario o contacto (también los técnicos: __system__, OdooBot, público), así
+    que antes se pasan todos al español.
+    """
+    env["res.lang"]._activate_and_install_lang(SITE_LANG)
+    env["ir.default"].set("res.partner", "lang", SITE_LANG)
+    others = env["res.lang"].with_context(active_test=False).search([("code", "!=", SITE_LANG), ("active", "=", True)])
+    if not others:
+        return
+    env["res.users"].with_context(active_test=False).search([("lang", "in", others.mapped("code"))]).write(
+        {"lang": SITE_LANG}
+    )
+    env["res.partner"].with_context(active_test=False).search([("lang", "in", others.mapped("code"))]).write(
+        {"lang": SITE_LANG}
+    )
+    others.write({"active": False})
+
+
 def post_init_hook(env):
     """Idioma español, zona horaria y plan contable español."""
-    env["res.lang"]._activate_and_install_lang("es_ES")
+    _set_spanish_only(env)
     env.ref("base.main_company").partner_id.write({"lang": "es_ES", "tz": "Europe/Madrid"})
     env.ref("base.user_admin").write({"lang": "es_ES", "tz": "Europe/Madrid"})
 
