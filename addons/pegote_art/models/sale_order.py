@@ -381,6 +381,8 @@ class SaleOrder(models.Model):
             (self - was_custom)._pegote_notify_manual_quote()
         if QUOTE_FIELDS.intersection(vals) and not self.env.context.get("pegote_quote_sync"):
             self._pegote_update_quote_lines()
+        if "name" in vals:
+            self.monigote_ids._name_photos()
         return result
 
     def _check_pegote_stage_transition(self, new_stage):

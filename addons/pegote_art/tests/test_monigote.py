@@ -29,9 +29,9 @@ class TestMonigote(TransactionCase):
         model = self.env["sale.order"].with_user(user) if user else self.env["sale.order"]
         return model.create({"partner_id": self.customer.id, **values})
 
-    def _photo(self, user=None, name="foto.png"):
+    def _photo(self, user=None, name="foto.png", mimetype="image/png"):
         model = self.env["ir.attachment"].with_user(user) if user else self.env["ir.attachment"]
-        return model.create({"name": name, "datas": PNG, "mimetype": "image/png"})
+        return model.create({"name": name, "datas": PNG, "mimetype": mimetype})
 
     def _attachments_of(self, monigotes):
         return (
@@ -95,11 +95,73 @@ class TestMonigote(TransactionCase):
         self.assertEqual(monigote.photo_count, 2)
         self.assertEqual(set(photos.mapped("res_model")), {"pegote.monigote"})
         self.assertEqual(set(photos.mapped("res_id")), {monigote.id})
+        self.assertEqual(
+            photos.sorted("id").mapped("name"),
+            [
+                f"{order.name} · Monigote 1 · Papá · 1.png",
+                f"{order.name} · Monigote 1 · Papá · 2.png",
+            ],
+        )
+        self.assertEqual(monigote.photo_names, "\n".join(photos.sorted("id").mapped("name")))
 
     def test_photos_on_create(self):
         photo = self._photo()
         order = self._order(monigote_ids=[Command.create({"photo_ids": [Command.link(photo.id)]})])
         self.assertEqual(photo.res_id, order.monigote_ids.id)
+        self.assertEqual(photo.name, f"{order.name} · Monigote 1 · 1.png")
+
+    def test_photos_grouped_by_monigote_and_named_with_order(self):
+        order = self._order(
+            monigote_ids=[
+                Command.create(
+                    {
+                        "name": "Papá/hijo",
+                        "photo_ids": [
+                            Command.link(self._photo(name="pelo.png").id),
+                            Command.link(self._photo(name="ropa.JPEG", mimetype="image/jpeg").id),
+                        ],
+                    }
+                ),
+                Command.create({"name": "Lucía", "photo_ids": [Command.link(self._photo(name="cara.png").id)]}),
+            ]
+        )
+        papa, lucia = order.monigote_ids
+        self.assertEqual(
+            papa.photo_ids.sorted("id").mapped("name"),
+            [
+                f"{order.name} · Monigote 1 · Papá hijo · 1.png",
+                f"{order.name} · Monigote 1 · Papá hijo · 2.jpeg",
+            ],
+        )
+        self.assertEqual(lucia.photo_ids.name, f"{order.name} · Monigote 2 · Lucía · 1.png")
+        self.assertNotIn("Papá", lucia.photo_names)
+
+    def test_renaming_monigote_or_order_renames_photos(self):
+        order = self._order(
+            monigote_ids=[Command.create({"name": "Papá", "photo_ids": [Command.link(self._photo().id)]})]
+        )
+        monigote = order.monigote_ids
+        monigote.write({"name": "Abuelo"})
+        self.assertEqual(monigote.photo_ids.name, f"{order.name} · Monigote 1 · Abuelo · 1.png")
+        order.write({"name": f"{order.name}-taller"})
+        self.assertEqual(monigote.photo_ids.name, f"{order.name} · Monigote 1 · Abuelo · 1.png")
+
+    def test_removing_a_monigote_renumbers_the_expediente(self):
+        order = self._order(
+            monigote_ids=[
+                Command.create({"name": "Papá", "photo_ids": [Command.link(self._photo().id)]}),
+                Command.create({"name": "Lucía", "photo_ids": [Command.link(self._photo().id)]}),
+            ]
+        )
+        papa, lucia = order.monigote_ids
+        papa.unlink()
+        self.assertEqual(lucia.photo_ids.name, f"{order.name} · Monigote 1 · Lucía · 1.png")
+
+    def test_photo_without_extension_uses_mimetype(self):
+        photo = self._photo(name="referencia", mimetype="image/jpeg")
+        order = self._order(monigote_ids=[Command.create({"photo_ids": [Command.link(photo.id)]})])
+        self.assertTrue(photo.name.endswith(".jpg") or photo.name.endswith(".jpeg"), photo.name)
+        self.assertTrue(photo.name.startswith(f"{order.name} · Monigote 1 · 1"))
 
     def test_copy_order_copies_monigotes_without_photos(self):
         order = self._order(
@@ -163,7 +225,10 @@ class TestMonigote(TransactionCase):
         Monigote = self.env["pegote.monigote"].with_user(self.agent)
         monigote = Monigote.create({"order_id": order.id, "name": "Papá"})
         monigote.write({"hair_color": "Moreno", "photo_ids": [Command.link(self._photo(self.agent).id)]})
-        self.assertEqual(monigote.photo_ids.with_user(self.agent).name, "foto.png")
+        self.assertEqual(
+            monigote.photo_ids.with_user(self.agent).name,
+            f"{order.name} · Monigote 1 · Papá · 1.png",
+        )
         monigote.unlink()
 
     def test_salesman_without_pegote_role_has_no_access(self):
