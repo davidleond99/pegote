@@ -39,6 +39,10 @@ class PegoteConversacion(models.Model):
         help="El simulador es un canal ficticio. Instagram usará el mismo asistente.",
     )
     scenario_id = fields.Many2one("pegote.escenario", string="Escenario", ondelete="set null", index=True)
+    partner_id = fields.Many2one("res.partner", string="Cliente", ondelete="set null", index=True)
+    order_id = fields.Many2one("sale.order", string="Pedido", ondelete="set null", index=True, copy=False)
+    handed_off = fields.Boolean(string="Pasada a una persona", default=False, copy=False)
+    handoff_reason = fields.Text(string="Motivo del escalado", copy=False)
     draft_body = fields.Char(string="Mensaje del cliente", copy=False)
     message_ids = fields.One2many("pegote.mensaje", "conversation_id", string="Mensajes", copy=False)
     message_count = fields.Integer(string="Nº de mensajes", compute="_compute_message_count")

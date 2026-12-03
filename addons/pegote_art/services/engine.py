@@ -1,12 +1,12 @@
 """Única redacción del asistente (P3.2).
 
 El simulador y, más adelante, Instagram llaman a ``reply`` y a ninguna otra
-función para escribirle al cliente. El precio, la capacidad y el estado del
-pedido no salen de aquí: los calcula el código (P3.3 conecta las herramientas
-y el modelo de IA). Hasta entonces la respuesta no afirma cifras ni fechas.
+función para escribirle al cliente. El precio, la capacidad y el estado salen
+de ``services/tools.py`` (P3.3). Esta función sigue sin citarlos: quién llama
+a cada herramienta, y con qué palabras se lo dice al cliente, es el prompt (P3.4).
 """
 
-# Lo que diría el asistente hoy. P3.3 sustituye el cuerpo, no la firma.
+# Lo que diría el asistente mientras el modelo no llama a las herramientas.
 PENDING_REPLY = (
     "He leído tu mensaje. El precio y la semana te los confirmo en cuanto pueda "
     "decirte los de verdad, sin inventármelos."

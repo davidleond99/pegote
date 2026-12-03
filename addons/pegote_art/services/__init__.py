@@ -1,1 +1,1 @@
-"""Lógica de negocio pura de Pegote: precio, capacidad, fase de la conversación y la respuesta del asistente."""
+"""Lógica de negocio pura de Pegote: precio, capacidad, fase, herramientas y la respuesta del asistente."""

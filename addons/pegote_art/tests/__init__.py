@@ -16,5 +16,6 @@ from . import (
     test_simulator,
     test_smoke,
     test_tematica,
+    test_tools,
     test_views,
 )

@@ -701,6 +701,13 @@ class SaleOrder(models.Model):
                 continue
             order.activity_schedule(xmlid, user_id=order._pegote_responsible_user().id, note=note)
 
+    def pegote_hand_off(self, note):
+        """Avisa a una persona para que tome la conversación. No duplica el aviso."""
+        self._pegote_schedule_once(
+            "pegote_art.mail_activity_type_handoff",
+            note,
+        )
+
     def _pegote_notify_manual_quote(self):
         """Medida especial: presupuesto manual, lo prepara una persona (P1.10)."""
         self.filtered(lambda order: order.pegote_size == CUSTOM_SIZE)._pegote_schedule_once(
