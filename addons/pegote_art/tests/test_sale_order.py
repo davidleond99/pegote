@@ -49,7 +49,7 @@ class TestPegoteOrder(TransactionCase):
             tematica_id=self.tematica.id,
             pegote_frame=True,
             semana_id=self.semana.id,
-            conversation_phase="quote",
+            conversation_phase="availability",
             pegote_channel="instagram",
         )
         self.assertRecordValues(
@@ -60,7 +60,7 @@ class TestPegoteOrder(TransactionCase):
                     "tematica_id": self.tematica.id,
                     "pegote_frame": True,
                     "semana_id": self.semana.id,
-                    "conversation_phase": "quote",
+                    "conversation_phase": "availability",
                     "pegote_channel": "instagram",
                 }
             ],
@@ -93,10 +93,17 @@ class TestPegoteOrder(TransactionCase):
     def test_changes_are_tracked(self):
         order = self._create_order()
         self._flush_tracking()  # lo creado en la misma transacción no se sigue
-        order.write({"conversation_phase": "availability", "pegote_size": "large", "semana_id": self.semana.id})
+        order.write(
+            {
+                "conversation_phase": "availability",
+                "pegote_size": "large",
+                "tematica_id": self.tematica.id,
+                "semana_id": self.semana.id,
+            }
+        )
         self._flush_tracking()
         tracked = order.message_ids.tracking_value_ids.field_id.mapped("name")
-        for field in ("conversation_phase", "pegote_size", "semana_id"):
+        for field in ("conversation_phase", "pegote_size", "tematica_id", "semana_id"):
             self.assertIn(field, tracked)
 
     def test_linked_tematica_and_semana_cannot_be_deleted(self):

@@ -6,7 +6,7 @@ from odoo import Command, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools.misc import format_date
 
-from ..services import capacity, pricing
+from ..services import capacity, conversation, pricing
 
 PEGOTE_SIZES = [
     ("small", "Pequeño (27×19 cm)"),
@@ -17,15 +17,31 @@ PEGOTE_SIZES = [
 ]
 
 # Fases de la conversación con el cliente (embudo de venta, H3 y H5).
-# No confundir con las etapas del pedido (P1.4).
-CONVERSATION_PHASES = [
-    ("information", "Información"),
-    ("availability", "Disponibilidad"),
-    ("customization", "Personalización"),
-    ("quote", "Presupuesto"),
-    ("payment", "Pago"),
-    ("confirmation", "Confirmación"),
-]
+# No confundir con las etapas del pedido (P1.4). El orden y las transiciones
+# los decide services/conversation.py.
+_CONVERSATION_PHASE_LABELS = {
+    "information": "Información",
+    "availability": "Disponibilidad",
+    "customization": "Personalización",
+    "quote": "Presupuesto",
+    "payment": "Pago",
+    "confirmation": "Confirmación",
+}
+CONVERSATION_PHASES = [(phase, _CONVERSATION_PHASE_LABELS[phase]) for phase in conversation.PHASES]
+
+# Lo que falta para avanzar, en el orden en que se le dice al equipo.
+CONVERSATION_GAP_LABELS = {
+    "size": "el tamaño",
+    "theme": "una temática del catálogo (si es nueva, la revisa una persona)",
+    "week": "la semana de entrega",
+    "blocked": "una semana que no esté bloqueada",
+    "room": "un hueco libre en esa semana",
+    "monigotes": "la ficha de cada monigote",
+    "canvas_price": "el precio del lienzo a medida",
+    "frame_price": "el precio del marco a medida",
+    "price": "un precio calculado",
+    "confirmed": "el pedido confirmado",
+}
 
 # Etapas del pedido (P1.4): ciclo de vida del encargo, de la consulta al cierre.
 PEGOTE_STAGES = [
@@ -134,7 +150,14 @@ class SaleOrder(models.Model):
         "pegote.semana", string="Semana de entrega", ondelete="restrict", tracking=True, index="btree_not_null"
     )
     conversation_phase = fields.Selection(
-        CONVERSATION_PHASES, string="Fase de la conversación", required=True, default="information", tracking=True
+        CONVERSATION_PHASES,
+        string="Fase de la conversación",
+        required=True,
+        default="information",
+        copy=False,
+        tracking=True,
+        help="Recorrido con el cliente. Avanza un paso cada vez, cuando ya están los datos de esa fase. "
+        "Al confirmar el pedido, la conversación se queda en Confirmación.",
     )
     pegote_channel = fields.Selection(
         ORDER_CHANNELS, string="Origen", required=True, default="manual", tracking=True, index=True
@@ -354,6 +377,8 @@ class SaleOrder(models.Model):
         stage = vals.get("pegote_stage")
         sync = self.env.context.get("pegote_stage_sync")
         previous = {order: order.pegote_stage for order in self}
+        phase = vals.get("conversation_phase")
+        previous_phases = {order: order.conversation_phase for order in self} if phase else {}
         old_weeks = self.semana_id
         was_custom = self.filtered(lambda order: order.pegote_size == CUSTOM_SIZE)
         to_reserve = self.browse()
@@ -368,7 +393,14 @@ class SaleOrder(models.Model):
                 )
         if "semana_id" in vals and not sync:
             self._pegote_check_week_change(vals["semana_id"])
-        result = super().write(vals)
+        if phase:
+            # El mismo guardado puede traer el tamaño, la semana o la ficha: se comprueba
+            # con los datos ya escritos y, si no toca, se deshace solo ese guardado.
+            with self.env.cr.savepoint():
+                result = super().write(vals)
+                self._pegote_check_conversation_move(previous_phases)
+        else:
+            result = super().write(vals)
         if stage and not sync:
             to_reserve._pegote_set_reservation()
             self._apply_pegote_stage(stage, previous)
@@ -399,6 +431,46 @@ class SaleOrder(models.Model):
                     target=labels[new_stage],
                 )
             )
+
+    def _pegote_check_conversation_move(self, previous_phases):
+        """Bloquea un cambio de fase que se salta el recorrido o al que le faltan datos."""
+        labels = dict(self._fields["conversation_phase"]._description_selection(self.env))
+        for order in self:
+            current = previous_phases[order]
+            target = order.conversation_phase
+            if current == target:
+                continue
+            if not conversation.can_move(current, target):
+                if current == "confirmation":
+                    raise UserError(
+                        self.env._(
+                            "La conversación de %(order)s ya está confirmada y no vuelve atrás.",
+                            order=order.display_name,
+                        )
+                    )
+                following = conversation.next_phase(current)
+                raise UserError(
+                    self.env._(
+                        "La conversación de %(order)s no puede saltar de «%(current)s» a «%(target)s». "
+                        "El paso siguiente es «%(following)s».",
+                        order=order.display_name,
+                        current=labels[current],
+                        target=labels[target],
+                        following=labels[following],
+                    )
+                )
+            if conversation.phase_index(target) < conversation.phase_index(current):
+                continue
+            missing = conversation.gaps(order, target)
+            if missing:
+                raise UserError(
+                    self.env._(
+                        "Para pasar la conversación de %(order)s a «%(target)s» falta: %(missing)s.",
+                        order=order.display_name,
+                        target=labels[target],
+                        missing=", ".join(self.env._(CONVERSATION_GAP_LABELS[code]) for code in missing),
+                    )
+                )
 
     def _apply_pegote_stage(self, stage, previous=None):
         """Lleva el estado estándar del pedido (y su reserva) al de la etapa elegida a mano."""
@@ -467,11 +539,14 @@ class SaleOrder(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         # Los monigotes que llegan con el pedido son parte de su creación: no van al historial.
-        orders = super(SaleOrder, self.with_context(pegote_monigote_nolog=True)).create(vals_list)
-        orders = orders.with_env(self.env)
-        orders.filtered("pegote_size")._pegote_update_quote_lines()
-        orders._pegote_notify_manual_quote()
-        return orders
+        # Si la fase del alta no toca, el savepoint deshace el pedido entero.
+        with self.env.cr.savepoint():
+            orders = super(SaleOrder, self.with_context(pegote_monigote_nolog=True)).create(vals_list)
+            orders = orders.with_env(self.env)
+            orders.filtered("pegote_size")._pegote_update_quote_lines()
+            orders._pegote_notify_manual_quote()
+            orders._pegote_check_conversation_move(dict.fromkeys(orders, "information"))
+            return orders
 
     # --- Cotizador (P1.9–P1.11) ----------------------------------------------------------
 
