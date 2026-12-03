@@ -6,12 +6,15 @@
         groups="group_pegote_agent"
         sequence="5">
         <menuitem id="menu_pegote_orders" name="Pedidos" action="action_pegote_orders" sequence="10"/>
+        <menuitem id="menu_pegote_semana" name="Semanas" action="action_pegote_semana" sequence="20"/>
         <menuitem id="menu_pegote_config" name="Catálogo" groups="group_pegote_admin" sequence="90">
+            <menuitem id="menu_pegote_prices" name="Precios" action="action_pegote_prices" sequence="5"/>
             <menuitem id="menu_pegote_tematica" name="Temáticas" action="action_pegote_tematica" sequence="10"/>
             <menuitem id="menu_pegote_tematica_elemento_general"
                 name="Reglas generales"
                 action="action_pegote_tematica_elemento_general"
                 sequence="20"/>
+            <menuitem id="menu_pegote_taller" name="Taller" action="action_pegote_taller_settings" sequence="30"/>
         </menuitem>
     </menuitem>
 </odoo>

@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vista de carga (P1.17). Maqueta: «Pegote Sistema Taller» 3c · Semanas. -->
+    <record id="view_pegote_semana_list" model="ir.ui.view">
+        <field name="name">pegote.semana.list</field>
+        <field name="model">pegote.semana</field>
+        <field name="arch" type="xml">
+            <list string="Semanas" create="false" delete="false" class="o_pegote_semana_list"
+                decoration-muted="availability == 'blocked'">
+                <field name="short_name" string="Semana" decoration-bf="1"/>
+                <field name="load_label" string="Cuadros"/>
+                <field name="confirmed_count" optional="show"/>
+                <field name="reserved_count" optional="show"/>
+                <field name="free_count" optional="hide"/>
+                <field name="waiting_count" optional="show"/>
+                <field name="availability"
+                    widget="badge"
+                    decoration-success="availability == 'free'"
+                    decoration-warning="availability == 'full'"/>
+                <field name="blocked" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_pegote_semana_form" model="ir.ui.view">
+        <field name="name">pegote.semana.form</field>
+        <field name="model">pegote.semana</field>
+        <field name="arch" type="xml">
+            <form string="Semana" create="false" delete="false" class="o_pegote_semana_form">
+                <header>
+                    <button name="action_pegote_block" type="object" string="Bloquear semana"
+                        class="btn-secondary" invisible="blocked" groups="pegote_art.group_pegote_admin"/>
+                    <button name="action_pegote_unblock" type="object" string="Desbloquear semana"
+                        class="btn-secondary" invisible="not blocked" groups="pegote_art.group_pegote_admin"/>
+                    <field name="availability" widget="statusbar" statusbar_visible="free,full,blocked"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <span class="pg-eyebrow"><field name="name" readonly="1"/></span>
+                        <h1><field name="short_name"/></h1>
+                    </div>
+                    <div class="pg-semana-kpis d-flex flex-wrap gap-3 mb-4">
+                        <div class="pg-kpi pg-box">
+                            <span class="pg-kpi-label">Confirmados</span>
+                            <field name="confirmed_count" class="pg-kpi-value"/>
+                        </div>
+                        <div class="pg-kpi pg-box">
+                            <span class="pg-kpi-label">Sin pagar</span>
+                            <field name="reserved_count" class="pg-kpi-value"/>
+                        </div>
+                        <div class="pg-kpi pg-box">
+                            <span class="pg-kpi-label">Libres</span>
+                            <field name="free_count" class="pg-kpi-value"/>
+                        </div>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="capacity" readonly="not id"/>
+                            <field name="blocked" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="date_start" readonly="1"/>
+                            <field name="date_end"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Pedidos" name="orders">
+                            <field name="order_ids" readonly="1"
+                                domain="[('pegote_stage', '!=', 'cancelled')]">
+                                <list decoration-muted="pegote_stage == 'cancelled'">
+                                    <field name="name" string="Pedido"/>
+                                    <field name="partner_id"/>
+                                    <field name="pegote_reserved_until" optional="show"/>
+                                    <field name="pegote_week_conflict" optional="show"/>
+                                    <field name="pegote_stage"
+                                        widget="badge"
+                                        decoration-warning="pegote_stage == 'pending_payment'"
+                                        decoration-success="pegote_stage in ('confirmed', 'production', 'shipped')"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Lista de espera" name="waitlist">
+                            <field name="waitlist_ids">
+                                <list editable="bottom" decoration-muted="state == 'cancelled'">
+                                    <field name="order_id" options="{'no_create': True}"/>
+                                    <field name="partner_id"/>
+                                    <field name="create_date" string="Apuntado el"/>
+                                    <field name="notified_date"/>
+                                    <field name="note"/>
+                                    <field name="state"
+                                        widget="badge"
+                                        decoration-success="state == 'notified'"/>
+                                    <button name="action_pegote_cancel" type="object" string="Retirar"
+                                        icon="fa-times" invisible="state != 'waiting'"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_pegote_semana_search" model="ir.ui.view">
+        <field name="name">pegote.semana.search</field>
+        <field name="model">pegote.semana</field>
+        <field name="arch" type="xml">
+            <search string="Semanas">
+                <field name="name"/>
+                <filter string="Próximas" name="upcoming"
+                    domain="[('date_end', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="Pasadas" name="past"
+                    domain="[('date_end', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter string="Bloqueadas" name="blocked" domain="[('blocked', '=', True)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_pegote_semana" model="ir.actions.act_window">
+        <field name="name">Semanas</field>
+        <field name="res_model">pegote.semana</field>
+        <field name="view_mode">list,form</field>
+        <field name="path">semanas</field>
+        <field name="context">{'search_default_upcoming': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Todavía no hay semanas</p>
+            <p>Las semanas de los próximos seis meses se crean solas cada día.</p>
+        </field>
+    </record>
+</odoo>

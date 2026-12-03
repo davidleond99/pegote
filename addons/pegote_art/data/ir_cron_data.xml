@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Libera las reservas de semana que han caducado sin pago (P1.14). -->
+    <record id="ir_cron_release_reservations" model="ir.cron">
+        <field name="name">Pegote: liberar reservas caducadas</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_pegote_release_reservations()</field>
+        <field name="interval_number" eval="15"/>
+        <field name="interval_type">minutes</field>
+        <field name="user_id" ref="base.user_root"/>
+    </record>
+
+    <!-- Mantiene creadas las semanas de los próximos seis meses (P1.13). -->
+    <record id="ir_cron_ensure_weeks" model="ir.cron">
+        <field name="name">Pegote: crear semanas</field>
+        <field name="model_id" ref="model_pegote_semana"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_pegote_ensure_weeks()</field>
+        <field name="interval_number" eval="1"/>
+        <field name="interval_type">days</field>
+        <field name="user_id" ref="base.user_root"/>
+    </record>
+</odoo>

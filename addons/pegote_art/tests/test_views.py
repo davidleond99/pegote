@@ -80,7 +80,7 @@ class TestOrderViews(TransactionCase):
         inquiry = Order.create({"partner_id": self.customer.id})
         workshop = Order.create({"partner_id": self.customer.id})
         workshop.write({"pegote_stage": "quote"})
-        workshop.write({"pegote_stage": "pending_payment"})
+        workshop.with_context(pegote_stage_sync=True).write({"pegote_stage": "pending_payment"})
         workshop.write({"pegote_stage": "confirmed"})
         cancelled = Order.create({"partner_id": self.customer.id})
         cancelled.write({"pegote_stage": "cancelled"})

@@ -159,6 +159,8 @@ Ejemplos (QWeb y OWL usan las mismas clases):
 | 3b Correo | `views/mail_templates.xml` |
 | 3b Factura PDF | `views/report_templates.xml`, `report.scss` |
 | 3c Backoffice | `static/src/webclient/sidebar/*`, `backend.scss`, `pegote_art/views/*.xml` |
+| 3c Semanas | `pegote_art/views/pegote_semana_views.xml`: lista «S52 · 21 – 27 dic» + «5 de 6» + chip; ficha con `.pg-kpi` (Confirmados · Sin pagar · Libres), capacidad y «Bloquear semana». La lista y el detalle van en pantallas separadas (vistas de Odoo), no lado a lado |
+| 3c Catálogo (precios) | `pegote_art/views/product_views.xml` (Catálogo → Precios) y `pegote_art/wizards/` (Catálogo → Taller) |
 
 ## Pendiente
 

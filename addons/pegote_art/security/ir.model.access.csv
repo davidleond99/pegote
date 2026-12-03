@@ -7,3 +7,6 @@ access_pegote_monigote_agent,pegote.monigote agente,model_pegote_monigote,group_
 access_pegote_monigote_admin,pegote.monigote administrador,model_pegote_monigote,group_pegote_admin,1,1,1,1
 access_pegote_tematica_elemento_agent,pegote.tematica.elemento agente,model_pegote_tematica_elemento,group_pegote_agent,1,0,0,0
 access_pegote_tematica_elemento_admin,pegote.tematica.elemento administrador,model_pegote_tematica_elemento,group_pegote_admin,1,1,1,1
+access_pegote_espera_agent,pegote.espera agente,model_pegote_espera,group_pegote_agent,1,1,1,1
+access_pegote_espera_admin,pegote.espera administrador,model_pegote_espera,group_pegote_admin,1,1,1,1
+access_pegote_taller_settings_admin,pegote.taller.settings administrador,model_pegote_taller_settings,group_pegote_admin,1,1,1,0

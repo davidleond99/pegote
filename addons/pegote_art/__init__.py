@@ -1,16 +1,28 @@
-from . import controllers, models
+from odoo import Command
+
+from . import controllers, models, wizards
 
 # Plan contable por defecto: PGC PYMEs 2008 (IVA). Pendiente de confirmar con el
 # cliente si tributa en Canarias (IGIC), en cuyo caso sería un plan canario.
 CHART_TEMPLATE = "es_pymes"
 
 
+def _setup_pegote_prices(env):
+    """Precios de Pegote con IVA incluido (como la tabla del cliente) y su IVA en los productos."""
+    company = env.ref("base.main_company")
+    if company.account_price_include != "tax_included" and not company.root_id._existing_accounting():
+        company.account_price_include = "tax_included"
+    if company.account_sale_tax_id:
+        products = env["product.template"].search([("pegote_kind", "!=", False), ("taxes_id", "=", False)])
+        products.write({"taxes_id": [Command.set(company.account_sale_tax_id.ids)]})
+
+
 def _load_chart_template(env):
     company = env.ref("base.main_company")
-    if company.chart_template == CHART_TEMPLATE or company.root_id._existing_accounting():
-        return
-    # Fija también país (España) y moneda (EUR) a partir del país fiscal.
-    env["account.chart.template"].try_loading(CHART_TEMPLATE, company)
+    if company.chart_template != CHART_TEMPLATE and not company.root_id._existing_accounting():
+        # Fija también país (España) y moneda (EUR) a partir del país fiscal.
+        env["account.chart.template"].try_loading(CHART_TEMPLATE, company)
+    _setup_pegote_prices(env)
 
 
 def post_init_hook(env):

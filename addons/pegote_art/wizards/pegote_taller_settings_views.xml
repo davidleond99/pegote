@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Catálogo → Taller: capacidad por defecto, reserva sin pagar y responsable de avisos. -->
+    <record id="view_pegote_taller_settings_form" model="ir.ui.view">
+        <field name="name">pegote.taller.settings.form</field>
+        <field name="model">pegote.taller.settings</field>
+        <field name="arch" type="xml">
+            <form string="Taller">
+                <group>
+                    <field name="pegote_week_capacity"/>
+                    <field name="pegote_reservation_hours"/>
+                    <field name="pegote_responsible_id" options="{'no_create': True}"/>
+                </group>
+                <p class="pg-meta">
+                    La capacidad se aplica a las semanas nuevas; cada semana se ajusta en Semanas.
+                </p>
+                <footer>
+                    <button name="action_save" type="object" string="Guardar" class="btn-primary"/>
+                    <button special="cancel" string="Cancelar" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_pegote_taller_settings" model="ir.actions.act_window">
+        <field name="name">Taller</field>
+        <field name="res_model">pegote.taller.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>
