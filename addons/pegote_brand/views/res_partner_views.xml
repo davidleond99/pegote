@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Ejemplo del sitio web del contacto sin la web de Odoo. -->
+    <record id="view_partner_form_pegote" model="ir.ui.view">
+        <field name="name">res.partner.form.pegote</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='website']" position="attributes">
+                <attribute name="placeholder">p. ej. https://www.instagram.com/pegote.art</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

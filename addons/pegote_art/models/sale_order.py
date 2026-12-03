@@ -542,6 +542,71 @@ class SaleOrder(models.Model):
         self._pegote_update_quote_lines()
         return True
 
+    # --- Factura (P2.5) -------------------------------------------------------------------
+
+    def _pegote_missing_invoice_data(self):
+        """Datos del cliente que faltan para facturar: nombre, dirección completa y DNI."""
+        self.ensure_one()
+        partner = self.partner_invoice_id
+        checks = [
+            (partner.name, self.env._("nombre")),
+            (partner.street, self.env._("dirección")),
+            (partner.zip, self.env._("código postal")),
+            (partner.city, self.env._("ciudad")),
+            (partner.country_id, self.env._("país")),
+            (partner.commercial_partner_id.vat, self.env._("DNI")),
+        ]
+        return [label for value, label in checks if not value]
+
+    def _pegote_check_invoice_data(self):
+        problems = [
+            self.env._(
+                "%(order)s (%(customer)s): falta %(missing)s",
+                order=order.name,
+                customer=order.partner_invoice_id.display_name,
+                missing=", ".join(missing),
+            )
+            for order in self
+            if (missing := order._pegote_missing_invoice_data())
+        ]
+        if problems:
+            raise UserError(
+                self.env._(
+                    "Completa los datos del cliente antes de facturar:\n%(problems)s", problems="\n".join(problems)
+                )
+            )
+
+    def _pegote_filter_invoiceable(self):
+        """Pedidos que se pueden facturar: con nombre, dirección y DNI del cliente.
+
+        Al facturar a mano, si falta algo se dice qué. En la factura automática al pagar
+        (contexto ``pegote_invoice_skip_incomplete``) un pago ya hecho nunca se rechaza por
+        esto: esos pedidos se quedan sin factura y una persona los completa.
+        """
+        if not self.env.context.get("pegote_invoice_skip_incomplete"):
+            self._pegote_check_invoice_data()
+            return self
+        incomplete = self.filtered(lambda order: order._pegote_missing_invoice_data())
+        incomplete._pegote_notify_missing_invoice_data()
+        return self - incomplete
+
+    def _create_invoices(self, grouped=False, final=False, date=None):
+        # La factura lleva nombre, dirección y DNI del cliente (docs/requisitos.md · Facturación).
+        orders = self._pegote_filter_invoiceable()
+        if not orders:
+            return self.env["account.move"]
+        return super(SaleOrder, orders)._create_invoices(grouped=grouped, final=final, date=date)
+
+    def _pegote_notify_missing_invoice_data(self):
+        for order in self:
+            order._pegote_schedule_once(
+                "pegote_art.mail_activity_type_invoice_data",
+                self.env._(
+                    "Pagado, pero falta %(missing)s del cliente para la factura. Complétalo y pulsa «Crear factura».",
+                    missing=", ".join(order._pegote_missing_invoice_data()),
+                ),
+            )
+
     # --- Avisos a una persona (P1.10, P1.15, P1.16) ---------------------------------------
 
     def _pegote_responsible_user(self):
