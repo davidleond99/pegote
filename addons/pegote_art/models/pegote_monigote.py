@@ -1,7 +1,12 @@
+import mimetypes
+import re
 import textwrap
 from collections import defaultdict
 
 from odoo import api, fields, models
+
+# Caracteres que rompen un nombre de fichero al descargar el expediente.
+_UNSAFE_FILENAME = re.compile(r'[\\/:*?"<>|\x00-\x1f]+')
 
 # Campos del monigote cuyo cambio queda en el historial del pedido (P1.6).
 MONIGOTE_LOGGED_FIELDS = ("name", "hair_color", "hair_type", "clothing", "accessories", "notes")
@@ -34,11 +39,17 @@ class PegoteMonigote(models.Model):
         copy=False,  # al duplicar un pedido no se comparten fotos entre monigotes
     )
     photo_count = fields.Integer(string="Nº de fotos", compute="_compute_photo_count")
+    photo_names = fields.Text(string="Nombres de las fotos", compute="_compute_photo_names")
 
     @api.depends("photo_ids")
     def _compute_photo_count(self):
         for monigote in self:
             monigote.photo_count = len(monigote.photo_ids)
+
+    @api.depends("photo_ids.name")
+    def _compute_photo_names(self):
+        for monigote in self:
+            monigote.photo_names = "\n".join(monigote.photo_ids.sorted("id").mapped("name"))
 
     @api.depends("name", "order_id.monigote_ids")
     def _compute_display_name(self):
@@ -53,6 +64,7 @@ class PegoteMonigote(models.Model):
     def create(self, vals_list):
         monigotes = super().create(vals_list)
         monigotes._link_photos()
+        monigotes.order_id.monigote_ids._name_photos()
         monigotes._log_on_orders(
             {monigote: monigote.display_name for monigote in monigotes}, self.env._("Monigote añadido")
         )
@@ -62,20 +74,26 @@ class PegoteMonigote(models.Model):
         return monigotes
 
     def write(self, vals):
+        orders = self.order_id
         before = self._snapshot_for_log(vals)
         result = super().write(vals)
         if "photo_ids" in vals:
             self._link_photos()
+        if {"photo_ids", "name", "sequence", "order_id"} & vals.keys():
+            # El nombre lleva el puesto del monigote: un cambio reordena a los demás del pedido.
+            (orders | self.order_id).monigote_ids._name_photos()
         self._log_changes(before)
         return result
 
     def unlink(self):
+        orders = self.order_id
         lines_by_order = defaultdict(list)
         if self._log_enabled():
             for monigote in self:
                 lines_by_order[monigote.order_id].append(monigote.display_name)
         result = super().unlink()
-        orders = self.env["sale.order"].union(*lines_by_order).exists()
+        orders.exists().monigote_ids._name_photos()
+        orders = orders.exists()
         orders._log_monigote_lines({order: lines_by_order[order] for order in orders}, self.env._("Monigote quitado"))
         return result
 
@@ -130,3 +148,41 @@ class PegoteMonigote(models.Model):
             )
             if unlinked:
                 unlinked.sudo().write({"res_model": monigote._name, "res_id": monigote.id})
+
+    # --- Expediente (P2.7) -------------------------------------------------------------
+
+    def _name_photos(self):
+        """Nombre de cada foto: ID del pedido, monigote y posición, para agruparlas al descargar."""
+        for monigote in self:
+            names = monigote._photo_filenames()
+            photos = monigote.photo_ids.sorted("id")
+            if len(names) != len(photos):
+                continue
+            for photo, name in zip(photos, names, strict=True):
+                if photo.name != name:
+                    photo.sudo().write({"name": name})
+
+    def _photo_filenames(self):
+        """Nombres que debe llevar el expediente. Vacío si el pedido aún no tiene ID."""
+        self.ensure_one()
+        order_ref = _filename_part(self.order_id.name)
+        if not order_ref or order_ref == self.env._("New"):
+            return []
+        label = _filename_part(self.display_name)
+        return [
+            f"{order_ref} · {label} · {index}{self._photo_extension(photo)}"
+            for index, photo in enumerate(self.photo_ids.sorted("id"), start=1)
+        ]
+
+    def _photo_extension(self, photo):
+        name = photo.name or ""
+        if "." in name:
+            ext = name.rsplit(".", 1)[1].lower()
+            if ext.isalnum() and 1 <= len(ext) <= 8:
+                return f".{ext}"
+        guessed = mimetypes.guess_extension(photo.mimetype or "") or ""
+        return ".jpg" if guessed == ".jpe" else guessed
+
+
+def _filename_part(value):
+    return re.sub(r" +", " ", _UNSAFE_FILENAME.sub(" ", value or "")).strip()

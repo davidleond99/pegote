@@ -275,6 +275,7 @@ body.o_home_menu_background { background: var(--pg-papel) !important; }
         > div { display: grid; grid-template-columns: 90px 1fr; gap: 8px; }
     }
     .pg-monigote-label { color: var(--pg-piedra); }
+    .pg-monigote-photo-names { white-space: pre-line; word-break: break-word; }
 }
 
 // --- Conversación (chatter) ---------------------------------------------------------------

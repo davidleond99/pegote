@@ -55,6 +55,7 @@
                         <kanban>
                             <field name="sequence"/>
                             <field name="photo_count"/>
+                            <field name="photo_names"/>
                             <templates>
                                 <t t-name="card" class="flex-row pg-monigote-card">
                                     <aside class="o_pegote_monigote_photos pg-monigote-photos">
@@ -78,6 +79,13 @@
                                             <div t-if="record.clothing.raw_value"><span class="pg-monigote-label">Ropa</span><field name="clothing"/></div>
                                             <div t-if="record.accessories.raw_value"><span class="pg-monigote-label">Accesorios</span><field name="accessories"/></div>
                                             <div t-if="record.notes.raw_value"><span class="pg-monigote-label">Notas</span><field name="notes"/></div>
+                                            <div>
+                                                <span class="pg-monigote-label">Fotos</span>
+                                                <span t-if="record.photo_count.raw_value" class="pg-monigote-photo-names">
+                                                    <field name="photo_names"/>
+                                                </span>
+                                                <span t-else="">Sin fotos</span>
+                                            </div>
                                         </div>
                                     </main>
                                 </t>
