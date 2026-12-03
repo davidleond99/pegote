@@ -31,6 +31,17 @@ class TestOrderViews(TransactionCase):
 
     # --- Acción y vistas -------------------------------------------------------------
 
+    def test_sale_actions_only_use_defined_view_types(self):
+        """Un modo que ya no existe (el mapa, al quitar sale_enterprise) tumba la acción entera."""
+        defined = set(self.env["ir.ui.view"].get_view_info())
+        actions = self.env["ir.actions.act_window"].search([])
+        broken = {
+            action.id: sorted(set(action.view_mode.split(",")) - defined)
+            for action in actions
+            if set(action.view_mode.split(",")) - defined
+        }
+        self.assertFalse(broken)
+
     def test_action_opens_board_list_and_form(self):
         self.assertEqual(self.action.view_mode.split(",")[:3], ["kanban", "list", "form"])
         for user in (self.agent, self.admin):

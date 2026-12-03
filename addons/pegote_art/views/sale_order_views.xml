@@ -280,4 +280,13 @@
         <field name="view_id" ref="view_order_form_pegote"/>
         <field name="act_window_id" ref="action_pegote_orders"/>
     </record>
+
+    <!-- sale_enterprise (auto_install) añade «map». Al desinstalarlo el modo se queda
+         en la acción y el cliente revienta: no hay vista de mapa. Se vuelve al de sale. -->
+    <record id="sale.action_orders" model="ir.actions.act_window">
+        <field name="view_mode">list,kanban,form,calendar,pivot,graph,activity</field>
+    </record>
+    <record id="sale.action_quotations_with_onboarding" model="ir.actions.act_window">
+        <field name="view_mode">list,kanban,form,calendar,pivot,graph,activity</field>
+    </record>
 </odoo>
