@@ -17,9 +17,24 @@ $o-main-link-color: $o-pegote-tinta !default;
 
 // Estados
 $o-success: #3f5a3a !default;
-$o-info: #7a6f66 !default;
+$o-info: #6e635a !default;
 $o-warning: #7a5410 !default;
 $o-danger: #a3240f !default;
+// El portal usa los colores de Bootstrap (text-danger…): los mismos estados que el backend.
+$success: $o-success !default;
+$info: $o-info !default;
+$warning: $o-warning !default;
+$danger: $o-danger !default;
+// Textos de estado del backend (text-danger, campo obligatorio vacío, «Hoy» en facturas…):
+// Odoo los define aparte con tonos propios que no llegan a 4.5:1 sobre Lienzo.
+// Con todas las claves del mapa original: el modo oscuro lee "primary" (notebook.dark.scss).
+$o-theme-text-colors: (
+    "primary": $o-pegote-vino,
+    "success": $o-success,
+    "info": $o-info,
+    "warning": $o-warning,
+    "danger": $o-danger,
+) !default;
 
 // Rampa de grises: de Lienzo a Tinta.
 $o-gray-100: $o-pegote-lienzo !default;
@@ -27,11 +42,14 @@ $o-gray-200: $o-pegote-papel !default;
 $o-gray-300: #ebe2d6 !default;
 $o-gray-400: #e3d9cc !default;
 $o-gray-500: #c9b9a4 !default;
-$o-gray-600: #a49a90 !default;
-$o-gray-700: #7a6f66 !default;
+$o-gray-600: #766b62 !default;  // Odoo lo usa para texto: 4.5:1 sobre Papel
+$o-gray-700: #6e635a !default;
 $o-gray-800: #5d544c !default;
 $o-gray-900: $o-pegote-tinta !default;
 $o-main-text-color: $o-pegote-tinta !default;
+// Texto atenuado (text-muted, fechas del chatter…): Piedra opaca. Odoo usa gray-700 con
+// transparencia, que sobre Papel no llega a 4.5:1.
+$o-main-color-muted: $o-gray-700 !default;
 $o-webclient-background-color: $o-pegote-papel !default;
 $o-view-background-color: $o-pegote-lienzo !default;
 

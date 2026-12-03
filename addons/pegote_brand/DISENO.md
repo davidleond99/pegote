@@ -36,7 +36,7 @@ pantalla**. El color lo ponen las fotos de los cuadros.
 | `--pg-lienzo` | `#fbf8f3` | superficies, tarjetas, campos del portal |
 | `--pg-arena` | `#ebe2d6` | rellenos, avatares, chips sin seleccionar |
 | `--pg-linea` | `#e3d9cc` | bordes y separadores de 1 px |
-| `--pg-piedra` | `#7a6f66` | texto secundario, etiquetas |
+| `--pg-piedra` | `#6e635a` | texto secundario, etiquetas |
 | `--pg-tinta` | `#2b2622` | texto, botón secundario, chip seleccionado |
 | `--pg-vino` | `#a3161f` | acción principal |
 | `--pg-lacre` | `#7c0f16` | hover y pulsado del principal |
@@ -44,6 +44,12 @@ pantalla**. El color lo ponen las fotos de los cuadros.
 | `--pg-ghost-border` | `#d9cdbd` | borde del botón con borde |
 | `--pg-reserved` | `#c9b9a4` | reservado sin pagar (barras de capacidad) |
 | `--pg-white` | `#fff` | texto sobre Vino, campos del backoffice |
+
+**Contraste:** todo texto cumple WCAG AA (4,5:1; 3:1 en texto grande). Piedra es `#6e635a`
+(la maqueta trae `#7a6f66`, que sobre Papel da 4,28:1). Odoo usa `gray-600`/`gray-700` y el
+texto atenuado como color de texto: en `primary_variables.scss` van a Piedra o más oscuro, y los
+colores de estado de Odoo y Bootstrap (`text-danger`…) se mapean a los de Pegote. Para comprobar
+una pantalla nueva: `node scripts/audit_contrast.mjs` (añádela a la lista del script).
 
 **Estados** (fondo / texto): ok `--pg-ok-bg`/`--pg-ok` (confirmado, libre) · pago
 `--pg-pay-bg`/`--pg-pay` (esperando pago, avisos) · te necesita `--pg-need-bg`/`--pg-need`
@@ -146,6 +152,7 @@ Ejemplos (QWeb y OWL usan las mismas clases):
 |---|---|
 | 3a Marca | `tokens.scss`, `primary_variables.scss`, `components.scss` |
 | 3b Login | `views/web_templates.xml` (`login_layout`), `frontend.scss` |
+| Login del equipo (`/equipo`, no está en la maqueta) | misma plantilla con `pg_login_kind == 'team'` («Entra al taller»), `controllers/home.py` |
 | 3b Mis pedidos y Pedido | `pegote_art/views/portal_templates.xml`, `frontend.scss` |
 | 3b Correo | `views/mail_templates.xml` |
 | 3b Factura PDF | `views/report_templates.xml`, `report.scss` |

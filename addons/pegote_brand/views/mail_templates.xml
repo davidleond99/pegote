@@ -22,7 +22,7 @@
             <attribute name="t-att-style">'font-size:15px; color:' + (company.email_primary_color or '#ffffff') + '; display:block; padding:12px 24px; text-decoration:none !important; font-weight:700; font-family:Nunito,Arial,sans-serif;'</attribute>
         </xpath>
         <xpath expr="//div[@t-if='show_footer'][a[contains(@href, 'odoo.com')]]" position="before">
-            <div t-if="show_footer" id="pegote_mail_footer" style="color:#7a6f66; font-size:13px; line-height:1.5;">pegote · tu hobby, en lienzo.<br/>Escríbenos en Instagram: @pegote.art<br/></div>
+            <div t-if="show_footer" id="pegote_mail_footer" style="color:#6e635a; font-size:13px; line-height:1.5;">pegote · tu hobby, en lienzo.<br/>Escríbenos en Instagram: @pegote.art<br/></div>
         </xpath>
         <xpath expr="//div[@id='pegote_mail_footer']" position="inside">
             <xpath expr="//span[@id='mail_unfollow']" position="move"/>
@@ -51,7 +51,7 @@
             <attribute name="style">color:#2b2622; text-decoration:none;</attribute>
         </xpath>
         <xpath expr="//tr[td/a[contains(@href, 'odoo.com')]]" position="before">
-            <tr><td align="center" id="pegote_mail_footer" style="min-width:590px; padding-top:20px; font-size:13px; line-height:1.5; color:#7a6f66;">pegote · tu hobby, en lienzo.<br/>Escríbenos en Instagram: @pegote.art<br/></td></tr>
+            <tr><td align="center" id="pegote_mail_footer" style="min-width:590px; padding-top:20px; font-size:13px; line-height:1.5; color:#6e635a;">pegote · tu hobby, en lienzo.<br/>Escríbenos en Instagram: @pegote.art<br/></td></tr>
         </xpath>
         <xpath expr="//td[@id='pegote_mail_footer']" position="inside">
             <xpath expr="//span[@id='mail_unfollow']" position="move"/>

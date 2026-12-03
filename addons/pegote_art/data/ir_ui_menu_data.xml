@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- El equipo de Pegote (Agente y Administrador) solo ve la app «Pegote». Las apps de Odoo
+         que siguen instaladas como dependencia quedan para el usuario técnico (Ajustes). -->
+    <record id="account.menu_finance" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
+    </record>
+    <record id="mail.menu_root_discuss" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
+    </record>
+    <!-- base_install_request (auto_install, se desinstala) abre «Aplicaciones» a todos y al
+         desinstalarse no devuelve el grupo original de base. -->
+    <record id="base.menu_management" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
+    </record>
+    <record id="utm.menu_link_tracker_root" model="ir.ui.menu">
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
+    </record>
+</odoo>

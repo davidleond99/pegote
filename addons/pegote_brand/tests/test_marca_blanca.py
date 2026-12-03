@@ -128,6 +128,12 @@ class TestMarcaBlanca(HttpCase, MockEmail):
         self.assertIn("en lienzo.", page)
         self.assertIn("Entra para ver cómo va tu cuadro.", page)
 
+    def test_team_login_page(self):
+        page = self.get_page("/equipo")
+        self.assertNoOdoo(page, "/equipo")
+        self.assertIn('class="pg-login"', page)
+        self.assertIn("Entra al taller", page)
+
     def test_reset_password_page(self):
         page = self.get_page("/web/reset_password")
         self.assertNoOdoo(page, "/web/reset_password")
