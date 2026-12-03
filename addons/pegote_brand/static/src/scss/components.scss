@@ -84,10 +84,15 @@
     font-weight: 600;
 }
 .pg-btn-lg { padding: 13px 22px; font-size: 15px; }
-.btn:focus-visible, a:focus-visible, .form-control:focus-visible, .form-select:focus-visible {
+.btn:focus-visible, a:focus-visible {
     outline: 2px solid var(--pg-vino);
     outline-offset: 2px;
     box-shadow: none;
+}
+// Campos con foco: solo el borde pasa a Tinta. Sin contorno ni halo vino (el cursor ya
+// marca dónde se escribe y el vino es de la acción principal).
+.form-control, .form-select {
+    &:focus, &:focus-visible { border-color: var(--pg-tinta); outline: 0; box-shadow: none; }
 }
 
 // --- Chips: estados y selección --------------------------------------------------------
