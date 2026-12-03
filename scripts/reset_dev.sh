@@ -12,6 +12,9 @@ docker compose exec -T db dropdb -U "${POSTGRES_USER:-odoo}" --if-exists --force
 docker compose run --rm -T odoo -c /etc/odoo/odoo.conf -d "$DB" \
   -i pegote_art,pegote_brand --without-demo=all --stop-after-init
 
+# Fuera lo que entra solo por auto_install y Pegote no usa (scripts/modules.py).
+scripts/modules.sh prune "$DB"
+
 docker compose run --rm -T odoo shell -c /etc/odoo/odoo.conf -d "$DB" --no-http <<'PY'
 Users = env["res.users"].with_context(no_reset_password=True)
 for login, name, group in [

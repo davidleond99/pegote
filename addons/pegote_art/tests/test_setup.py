@@ -10,7 +10,7 @@ class TestSetup(TransactionCase):
         cls.admin = new_test_user(cls.env, login="pegote_admin", groups="pegote_art.group_pegote_admin")
 
     def test_standard_apps_installed(self):
-        names = ["sale_management", "crm", "account", "l10n_es", "mail"]
+        names = ["sale", "account", "l10n_es", "mail"]
         modules = self.env["ir.module.module"].search([("name", "in", names)])
         self.assertEqual(set(modules.mapped("state")), {"installed"})
 

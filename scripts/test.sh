@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Ejecuta los tests de los módulos Pegote en una BD efímera.
+# Ejecuta los tests de los módulos Pegote en una BD efímera, limpia como staging y producción:
+# instala, desinstala lo que Pegote no usa (scripts/modules.sh prune) y lanza los tests.
 # Uso: scripts/test.sh [test-tags]   (por defecto: /pegote_art,/pegote_brand)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -14,10 +15,14 @@ cleanup() {
 trap cleanup EXIT
 
 docker compose up -d db >/dev/null
+docker compose run --rm -T odoo -c /etc/odoo/odoo.conf -d "$DB" \
+  -i pegote_art,pegote_brand --stop-after-init --without-demo=all --log-level=warn
+scripts/modules.sh prune "$DB"
+
 set +e
 docker compose run --rm -T odoo \
   -c /etc/odoo/odoo.conf -d "$DB" \
-  -i pegote_art,pegote_brand \
+  -u pegote_art,pegote_brand \
   --test-enable --test-tags "$TAGS" \
   --stop-after-init --without-demo=all --log-level=test 2>&1 | tee "$LOG"
 status=${PIPESTATUS[0]}

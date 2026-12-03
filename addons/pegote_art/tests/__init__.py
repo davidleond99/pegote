@@ -1,4 +1,5 @@
 from . import (
+    test_backoffice,
     test_monigote,
     test_order_history,
     test_order_stage,
