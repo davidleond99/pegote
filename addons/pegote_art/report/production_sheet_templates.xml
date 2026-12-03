@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Ficha de producción (P2.8). La maqueta no tiene esta pantalla: mismo PDF que la
+         factura (external_layout_pegote) con el resumen del encargo y una tarjeta por monigote.
+         Sin encabezados h1–h6 en el cuerpo: el título va en layout_document_title, y un
+         encabezado extra rompería el corte al imprimir varios pedidos. -->
+    <template id="report_production_sheet">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <t t-set="o" t-value="o.with_context(lang=o.partner_id.lang or o.env.lang)"/>
+                    <t t-set="address">
+                        <div t-field="o.partner_id"
+                            t-options='{"widget": "contact", "fields": ["address", "name", "phone"], "no_marker": True}'/>
+                    </t>
+                    <div class="page pg-prod">
+                        <t t-set="layout_document_title">
+                            Ficha de producción <span t-field="o.name"/>
+                        </t>
+                        <table class="pg-prod-summary">
+                            <tr>
+                                <td>
+                                    <div class="pg-prod-label">Tamaño</div>
+                                    <div t-if="o.pegote_size" t-field="o.pegote_size"/>
+                                    <div t-else="">—</div>
+                                </td>
+                                <td>
+                                    <div class="pg-prod-label">Temática</div>
+                                    <div t-if="o.tematica_id" t-field="o.tematica_id"/>
+                                    <div t-else="">—</div>
+                                </td>
+                                <td>
+                                    <div class="pg-prod-label">Marco</div>
+                                    <div t-if="o.pegote_frame">Con marco</div>
+                                    <div t-else="">Sin marco</div>
+                                </td>
+                                <td>
+                                    <div class="pg-prod-label">Entrega</div>
+                                    <div t-if="o.semana_id" t-field="o.semana_id"/>
+                                    <div t-else="">—</div>
+                                </td>
+                            </tr>
+                        </table>
+                        <p t-if="not o.monigote_ids" class="pg-prod-empty">Este encargo todavía no tiene monigotes.</p>
+                        <t t-foreach="o.monigote_ids" t-as="monigote">
+                            <t t-set="sheet_photos" t-value="monigote._production_sheet_photos()"/>
+                            <div class="pg-prod-card">
+                                <div class="pg-prod-name" t-field="monigote.display_name"/>
+                                <div class="pg-prod-row">
+                                    <span class="pg-prod-label">Pelo</span>
+                                    <t t-set="hair" t-value="monigote._production_sheet_hair()"/>
+                                    <span t-if="hair" t-out="hair"/>
+                                    <span t-else="">—</span>
+                                </div>
+                                <div class="pg-prod-row">
+                                    <span class="pg-prod-label">Ropa</span>
+                                    <span t-if="monigote.clothing" t-field="monigote.clothing"/>
+                                    <span t-else="">—</span>
+                                </div>
+                                <div class="pg-prod-row">
+                                    <span class="pg-prod-label">Accesorios</span>
+                                    <span t-if="monigote.accessories" t-field="monigote.accessories"/>
+                                    <span t-else="">—</span>
+                                </div>
+                                <div class="pg-prod-row">
+                                    <span class="pg-prod-label">Notas</span>
+                                    <span t-if="monigote.notes" t-field="monigote.notes"/>
+                                    <span t-else="">—</span>
+                                </div>
+                                <div class="pg-prod-photos">
+                                    <t t-foreach="sheet_photos['printable']" t-as="photo">
+                                        <img class="pg-prod-photo" t-att-src="image_data_uri(photo.datas)" t-att-alt="photo.name"/>
+                                    </t>
+                                    <div t-foreach="sheet_photos['other']" t-as="photo" class="pg-prod-file">
+                                        <t t-out="photo.name"/>
+                                        <span> · no se imprime, ábrela en la ficha del monigote</span>
+                                    </div>
+                                    <div t-if="not monigote.photo_ids" class="pg-prod-empty">Sin fotos</div>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_production_sheet" model="ir.actions.report">
+        <field name="name">Ficha de producción</field>
+        <field name="model">sale.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">pegote_art.report_production_sheet</field>
+        <field name="report_file">pegote_art.report_production_sheet</field>
+        <field name="print_report_name">'Ficha de producción - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="sale.model_sale_order"/>
+        <field name="binding_type">report</field>
+        <field name="group_ids" eval="[(4, ref('pegote_art.group_pegote_agent'))]"/>
+    </record>
+
+    <record id="view_order_form_production_sheet" model="ir.ui.view">
+        <field name="name">sale.order.form.production.sheet</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form/header" position="inside">
+                <button name="%(pegote_art.action_report_production_sheet)d" type="action"
+                    string="Ficha de producción" class="btn-secondary"
+                    groups="pegote_art.group_pegote_agent"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
