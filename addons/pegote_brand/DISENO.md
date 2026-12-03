@@ -51,6 +51,8 @@ texto atenuado como color de texto: en `primary_variables.scss` van a Piedra o m
 colores de estado de Odoo y Bootstrap (`text-danger`…) se mapean a los de Pegote. Para comprobar
 una pantalla nueva: `node scripts/audit_contrast.mjs` (añádela a la lista del script).
 
+**Siempre en claro:** no hay modo oscuro. `models/ir_http.py` y `static/src/js/color_scheme.js` ignoran el modo del navegador y el del usuario. El CSS oscuro de Odoo sigue compilando (lo vigila `tests/test_assets.py`), pero no se usa.
+
 **Estados** (fondo / texto): ok `--pg-ok-bg`/`--pg-ok` (confirmado, libre) · pago
 `--pg-pay-bg`/`--pg-pay` (esperando pago, avisos) · te necesita `--pg-need-bg`/`--pg-need`
 (requiere a una persona, completa, errores) · neutro Arena / Tinta.

@@ -24,6 +24,7 @@
         "data/ir_config_parameter_data.xml",
         "views/mail_templates.xml",
         "views/auth_totp_portal_templates.xml",
+        "views/res_users_views.xml",
     ],
     "assets": {
         "web._assets_primary_variables": [
@@ -40,6 +41,7 @@
             "pegote_brand/static/src/webclient/sidebar/sidebar.js",
             "pegote_brand/static/src/webclient/sidebar/sidebar.xml",
             "pegote_brand/static/src/js/brand.js",
+            "pegote_brand/static/src/js/color_scheme.js",
             "pegote_brand/static/src/js/error_dialogs.js",
             "pegote_brand/static/src/js/title_service.js",
             "pegote_brand/static/src/js/user_menu.js",

@@ -3,7 +3,8 @@
     <!-- Barra lateral del backoffice (maqueta «Pegote Sistema Taller», 3c). -->
     <t t-name="pegote_brand.Sidebar">
         <aside class="pg-sidebar d-none d-lg-flex" aria-label="Navegación">
-            <a class="pg-brand pg-sidebar-brand" href="/odoo" t-on-click="onBrandClick">
+            <!-- El sello siempre lleva al inicio (acción de inicio del usuario), nunca a la cuadrícula de apps. -->
+            <a class="pg-brand pg-sidebar-brand" href="/odoo">
                 <img class="pg-sello" src="/pegote_brand/static/img/logo.png" alt=""/>
                 <span class="pg-wordmark">pegote</span>
             </a>
@@ -41,7 +42,7 @@
                 </t>
                 <a t-if="showAppsEntry and currentApp" class="pg-nav-item pg-nav-apps" href="/odoo"
                    t-on-click="onAppsClick">
-                    <span>Aplicaciones</span>
+                    <span>Todas las apps</span>
                 </a>
             </nav>
             <div class="pg-sidebar-user">

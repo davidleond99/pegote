@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Sin elección de tema (claro/oscuro): Pegote siempre en claro (models/ir_http.py). -->
+    <record id="view_users_form_simple_modif_no_color_scheme" model="ir.ui.view">
+        <field name="name">res.users.preferences.form.pegote.no_color_scheme</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="web_enterprise.view_users_form_simple_modif_color_scheme"/>
+        <field name="arch" type="xml">
+            <field name="color_scheme" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+        </field>
+    </record>
+    <record id="view_users_form_no_color_scheme" model="ir.ui.view">
+        <field name="name">res.users.form.pegote.no_color_scheme</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="web_enterprise.view_users_form_color_scheme"/>
+        <field name="arch" type="xml">
+            <field name="color_scheme" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+        </field>
+    </record>
+</odoo>

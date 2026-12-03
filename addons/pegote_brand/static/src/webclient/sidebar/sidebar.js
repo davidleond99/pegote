@@ -87,13 +87,6 @@ export class PegoteSidebar extends Component {
         this.menuService.selectMenu(menu);
     }
 
-    /** El sello lleva al menú de aplicaciones si hay más de una; si no, recarga el inicio. */
-    onBrandClick(ev) {
-        if (this.showAppsEntry) {
-            this.onAppsClick(ev);
-        }
-    }
-
     onAppsClick(ev) {
         ev.preventDefault();
         this.homeMenu.toggle(true);

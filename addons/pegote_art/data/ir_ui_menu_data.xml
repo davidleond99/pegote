@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- El equipo de Pegote (Agente y Administrador) solo ve la app «Pegote». Las apps de Odoo
-         que siguen instaladas como dependencia quedan para el usuario técnico (Ajustes). -->
+         que siguen instaladas como dependencia quedan para el usuario técnico, y solo en modo
+         desarrollador (models/ir_ui_menu.py). -->
     <record id="account.menu_finance" model="ir.ui.menu">
         <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
     </record>
