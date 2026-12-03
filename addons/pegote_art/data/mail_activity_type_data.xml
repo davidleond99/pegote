@@ -27,4 +27,32 @@
         <field name="delay_count" eval="1"/>
         <field name="sequence" eval="42"/>
     </record>
+
+    <!-- Avisos automáticos que necesitan a una persona (P1.10, P1.15, P1.16). -->
+    <record id="mail_activity_type_manual_quote" model="mail.activity.type">
+        <field name="name">Presupuestar medida especial</field>
+        <field name="summary">Poner el precio de un cuadro de medida especial</field>
+        <field name="icon">fa-pencil-square-o</field>
+        <field name="res_model">sale.order</field>
+        <field name="delay_count" eval="1"/>
+        <field name="sequence" eval="43"/>
+    </record>
+
+    <record id="mail_activity_type_week_conflict" model="mail.activity.type">
+        <field name="name">Semana llena tras pagar</field>
+        <field name="summary">Buscar otra semana para un pedido pagado</field>
+        <field name="icon">fa-calendar-times-o</field>
+        <field name="res_model">sale.order</field>
+        <field name="delay_count" eval="0"/>
+        <field name="sequence" eval="44"/>
+    </record>
+
+    <record id="mail_activity_type_waitlist_slot" model="mail.activity.type">
+        <field name="name">Hueco libre</field>
+        <field name="summary">Ofrecer al cliente el hueco que se ha liberado</field>
+        <field name="icon">fa-calendar-check-o</field>
+        <field name="res_model">sale.order</field>
+        <field name="delay_count" eval="0"/>
+        <field name="sequence" eval="45"/>
+    </record>
 </odoo>

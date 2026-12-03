@@ -1,3 +1,5 @@
+from datetime import date
+
 from odoo import Command
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, new_test_user, tagged
@@ -16,11 +18,18 @@ class TestOrderStage(TransactionCase):
         cls.salesman = new_test_user(cls.env, login="vendedor_p14", groups="sales_team.group_sale_salesman")
         cls.customer = cls.env["res.partner"].create({"name": "Cliente P1.4"})
         cls.product = cls.env["product.product"].create({"name": "Pegote Mediano P1.4", "list_price": 230.0})
+        # El enlace de pago reserva semana (P1.14): una con sitio de sobra para estos tests.
+        cls.week = cls.env["pegote.semana"].create({"date_start": date(2035, 1, 1), "capacity": 1000})
 
     def _order(self, user=None, **values):
         model = self.env["sale.order"].with_user(user) if user else self.env["sale.order"]
         return model.create(
-            {"partner_id": self.customer.id, "order_line": [Command.create({"product_id": self.product.id})], **values}
+            {
+                "partner_id": self.customer.id,
+                "semana_id": self.week.id,
+                "order_line": [Command.create({"product_id": self.product.id})],
+                **values,
+            }
         )
 
     def _walk(self, order, stages):

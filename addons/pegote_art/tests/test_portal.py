@@ -20,7 +20,9 @@ class TestPortalPresentation(TransactionCase):
     def _order(self, stages=(), **values):
         order = self.env["sale.order"].create({"partner_id": self.customer.id, **values})
         for stage in stages:
-            order.write({"pegote_stage": stage})
+            # Sin semana no hay reserva que hacer (P1.14): el portal solo mira la etapa.
+            sync = stage == "pending_payment" and not order.semana_id
+            order.with_context(pegote_stage_sync=sync).write({"pegote_stage": stage})
         return order
 
     def _confirmed(self, **values):

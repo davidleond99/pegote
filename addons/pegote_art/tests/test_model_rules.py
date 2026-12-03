@@ -49,7 +49,8 @@ REQUIRED_FIELDS = {
     },
     "pegote.tematica": {"name": True, "kind": True, "description": False},
     "pegote.tematica.elemento": {"name": True, "rule": True, "tematica_id": False, "note": False},
-    "pegote.semana": {"date_start": True},
+    "pegote.semana": {"date_start": True, "capacity": False, "blocked": False},
+    "pegote.espera": {"semana_id": True, "order_id": True, "state": True, "note": False},
 }
 
 # Rol → operaciones permitidas por modelo: r(ead) w(rite) c(reate) u(nlink).
@@ -95,6 +96,14 @@ ACCESS_MATRIX = {
         "portal": "",
         "portal_other": "",
     },
+    "pegote.espera": {
+        "agent": "rwcu",
+        "admin": "rwcu",
+        "salesman": "",
+        "internal": "",
+        "portal": "",
+        "portal_other": "",
+    },
 }
 OPERATIONS = {"r": "read", "w": "write", "c": "create", "u": "unlink"}
 
@@ -120,7 +129,7 @@ class TestModelRules(TransactionCase):
         cls.tematica = cls.env["pegote.tematica"].create(
             {"name": "Pádel P1.7", "element_ids": [Command.create({"name": "Pala"})]}
         )
-        cls.semana = cls.env["pegote.semana"].create({"date_start": date(2027, 5, 3)})
+        cls.semana = cls.env["pegote.semana"].create({"date_start": date(2027, 5, 3), "capacity": 1000})
         cls.order = cls._new_order(
             user_id=cls.agent.id,
             tematica_id=cls.tematica.id,
@@ -133,6 +142,7 @@ class TestModelRules(TransactionCase):
             "pegote.tematica": cls.tematica,
             "pegote.tematica.elemento": cls.tematica.element_ids,
             "pegote.semana": cls.semana,
+            "pegote.espera": cls.env["pegote.espera"].create({"semana_id": cls.semana.id, "order_id": cls.order.id}),
         }
 
     @classmethod
@@ -141,6 +151,7 @@ class TestModelRules(TransactionCase):
         return model.create(
             {
                 "partner_id": cls.customer.id,
+                "semana_id": cls.semana.id,
                 "order_line": [Command.create({"product_id": cls.product.id})],
                 **values,
             }
@@ -156,6 +167,10 @@ class TestModelRules(TransactionCase):
 
     def _valid_values(self, model):
         """Valores mínimos válidos para crear un registro de cada modelo."""
+        if model == "pegote.espera":
+            week = self.env["pegote.semana"].search([("date_start", "=", date(2027, 5, 17))])
+            week = week or self.env["pegote.semana"].create({"date_start": date(2027, 5, 17)})
+            return {"semana_id": week.id, "order_id": self.order.id}
         return {
             "sale.order": {"partner_id": self.customer.id},
             "pegote.monigote": {"order_id": self.order.id},
@@ -267,7 +282,7 @@ class TestModelRules(TransactionCase):
 
     def test_portal_cannot_confirm_by_stage(self):
         """El cliente confirma pagando (H2), no moviendo la etapa."""
-        order = self._new_order()
+        order = self._new_order(semana_id=self.semana.id)
         order.pegote_stage = "quote"
         order.pegote_stage = "pending_payment"
         with self.assertRaises(AccessError):

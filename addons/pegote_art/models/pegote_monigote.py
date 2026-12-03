@@ -56,6 +56,9 @@ class PegoteMonigote(models.Model):
         monigotes._log_on_orders(
             {monigote: monigote.display_name for monigote in monigotes}, self.env._("Monigote añadido")
         )
+        if not self.env.context.get("pegote_monigote_nolog"):
+            # Más fichas que monigotes presupuestados: el cotizador sube el número (P1.11).
+            monigotes.order_id.filtered("pegote_size")._pegote_update_quote_lines()
         return monigotes
 
     def write(self, vals):

@@ -1,8 +1,12 @@
+from datetime import timedelta
+
 from markupsafe import Markup
 
-from odoo import api, fields, models
-from odoo.exceptions import UserError
+from odoo import Command, api, fields, models
+from odoo.exceptions import UserError, ValidationError
 from odoo.tools.misc import format_date
+
+from ..services import capacity, pricing
 
 PEGOTE_SIZES = [
     ("small", "Pequeño (27×19 cm)"),
@@ -92,6 +96,19 @@ PEGOTE_PORTAL_STEPS = [
 ]
 PEGOTE_STAGE_ORDER = [stage for stage, _label in PEGOTE_STAGES if stage != "cancelled"]
 
+# Medida especial: presupuesto manual (P1.10).
+CUSTOM_SIZE = pricing.CUSTOM_SIZE
+# Campos del pedido que cambian el presupuesto: al tocarlos se regeneran sus líneas (P1.11).
+QUOTE_FIELDS = {
+    "pegote_size",
+    "pegote_frame",
+    "pegote_monigote_qty",
+    "pegote_custom_price",
+    "pegote_custom_frame_price",
+    "tematica_id",
+    "pricelist_id",
+}
+
 ORDER_CHANNELS = [
     ("manual", "Manual"),
     ("instagram", "Instagram"),
@@ -134,6 +151,41 @@ class SaleOrder(models.Model):
     )
     monigote_ids = fields.One2many("pegote.monigote", "order_id", string="Monigotes", copy=True)
     monigote_count = fields.Integer(string="Nº de monigotes", compute="_compute_monigote_count")
+
+    # Cotizador (P1.9–P1.11)
+    pegote_monigote_qty = fields.Integer(
+        string="Monigotes del cuadro",
+        compute="_compute_pegote_monigote_qty",
+        store=True,
+        readonly=False,
+        precompute=True,
+        tracking=True,
+        help="Monigotes del cuadro, incluido el del precio base. Nunca menos que las fichas de monigote.",
+    )
+    pegote_manual_quote = fields.Boolean(
+        string="Presupuesto manual", compute="_compute_pegote_manual_quote", store=True, index=True
+    )
+    pegote_custom_price = fields.Monetary(
+        string="Precio del lienzo a medida", tracking=True, help="Medida especial: precio con IVA, a mano."
+    )
+    pegote_custom_frame_price = fields.Monetary(
+        string="Precio del marco a medida", tracking=True, help="Medida especial con marco: precio con IVA, a mano."
+    )
+
+    # Capacidad (P1.13–P1.16)
+    pegote_reserved_until = fields.Datetime(
+        string="Semana reservada hasta", copy=False, readonly=True, tracking=True, index="btree_not_null"
+    )
+    pegote_has_reservation = fields.Boolean(string="Reserva vigente", compute="_compute_pegote_has_reservation")
+    pegote_week_conflict = fields.Boolean(
+        string="Revisar la semana",
+        copy=False,
+        readonly=True,
+        tracking=True,
+        help="Se pagó cuando la semana ya estaba llena: hay que buscarle otra.",
+    )
+    pegote_week_availability = fields.Selection(related="semana_id.availability", string="Estado de la semana")
+    waitlist_ids = fields.One2many("pegote.espera", "order_id", string="Listas de espera")
 
     @api.depends("monigote_ids")
     def _compute_monigote_count(self):
@@ -301,11 +353,34 @@ class SaleOrder(models.Model):
     def write(self, vals):
         stage = vals.get("pegote_stage")
         sync = self.env.context.get("pegote_stage_sync")
+        previous = {order: order.pegote_stage for order in self}
+        old_weeks = self.semana_id
+        was_custom = self.filtered(lambda order: order.pegote_size == CUSTOM_SIZE)
+        to_reserve = self.browse()
         if stage and not sync:
             self._check_pegote_stage_transition(stage)
+            if stage == "pending_payment":
+                to_reserve = self.filtered(lambda order: order.pegote_stage != "pending_payment")
+                to_reserve._pegote_check_room("reserve")
+            elif stage == "confirmed":
+                self.filtered(lambda order: order.pegote_stage in PEGOTE_PRE_CONFIRM_STAGES)._pegote_check_room(
+                    "confirm"
+                )
+        if "semana_id" in vals and not sync:
+            self._pegote_check_week_change(vals["semana_id"])
         result = super().write(vals)
         if stage and not sync:
-            self._apply_pegote_stage(stage)
+            to_reserve._pegote_set_reservation()
+            self._apply_pegote_stage(stage, previous)
+        if "semana_id" in vals and not sync:
+            self.filtered("pegote_week_conflict").with_context(pegote_stage_sync=True).write(
+                {"pegote_week_conflict": False}
+            )
+            (old_weeks - self.semana_id)._pegote_notify_waitlist()
+        if "pegote_size" in vals:
+            (self - was_custom)._pegote_notify_manual_quote()
+        if QUOTE_FIELDS.intersection(vals) and not self.env.context.get("pegote_quote_sync"):
+            self._pegote_update_quote_lines()
         return result
 
     def _check_pegote_stage_transition(self, new_stage):
@@ -323,14 +398,18 @@ class SaleOrder(models.Model):
                 )
             )
 
-    def _apply_pegote_stage(self, stage):
-        """Lleva el estado estándar del pedido al de la etapa elegida a mano."""
+    def _apply_pegote_stage(self, stage, previous=None):
+        """Lleva el estado estándar del pedido (y su reserva) al de la etapa elegida a mano."""
+        previous = previous or {}
         if stage == "confirmed":
             self.filtered(lambda order: order.state in ("draft", "sent")).action_confirm()
         elif stage == "cancelled":
             self.filtered(lambda order: order.state != "cancel").action_cancel()
         elif stage == "inquiry":
             self.filtered(lambda order: order.state == "cancel").action_draft()
+        if stage in ("inquiry", "quote"):
+            # Vuelve atrás desde «Pendiente de pago»: la semana deja de estar reservada.
+            self.filtered(lambda order: previous.get(order) == "pending_payment")._pegote_release_reservation()
 
     def _sync_pegote_stage(self, stage):
         """Fija la etapa sin validar la transición (la marca el flujo estándar)."""
@@ -339,9 +418,24 @@ class SaleOrder(models.Model):
         )
 
     def action_confirm(self):
+        # Confirmación segura (P1.15): con la semana bloqueada se vuelve a contar. Si ya no
+        # cabe (p. ej. la reserva caducó y otro ocupó el hueco), el pedido se confirma igual
+        # —el cliente ya ha pagado— y queda marcado para que una persona le busque semana.
+        to_place = self.filtered(lambda order: order.pegote_stage in PEGOTE_PRE_CONFIRM_STAGES and order.semana_id)
+        capacity.lock_weeks(to_place.semana_id)
+        conflicts = self.browse()
+        for week in to_place.semana_id:
+            batch = to_place.filtered(lambda order, week=week: order.semana_id == week)
+            free = capacity.free_count(week, exclude_orders=batch)
+            # Primero los que tienen su reserva vigente: ese hueco ya era suyo.
+            batch = batch.sorted(lambda order: (not order.pegote_has_reservation, order.id))
+            conflicts |= batch[free:]
         result = super().action_confirm()
-        # Confirmar (a mano o por el pago) desde cualquier etapa previa → «Confirmado».
         self.filtered(lambda order: order.pegote_stage in PEGOTE_PRE_CONFIRM_STAGES)._sync_pegote_stage("confirmed")
+        to_place.filtered("pegote_reserved_until").with_context(pegote_stage_sync=True).write(
+            {"pegote_reserved_until": False}
+        )
+        conflicts._pegote_flag_week_conflict()
         return result
 
     def _action_cancel(self):
@@ -353,8 +447,13 @@ class SaleOrder(models.Model):
                     orders=", ".join(shipped.mapped("display_name")),
                 )
             )
+        weeks = self.semana_id
         result = super()._action_cancel()
         self._sync_pegote_stage("cancelled")
+        self.filtered("pegote_reserved_until").with_context(pegote_stage_sync=True).write(
+            {"pegote_reserved_until": False}
+        )
+        weeks._pegote_notify_waitlist()
         return result
 
     def action_draft(self):
@@ -367,7 +466,231 @@ class SaleOrder(models.Model):
     def create(self, vals_list):
         # Los monigotes que llegan con el pedido son parte de su creación: no van al historial.
         orders = super(SaleOrder, self.with_context(pegote_monigote_nolog=True)).create(vals_list)
-        return orders.with_env(self.env)
+        orders = orders.with_env(self.env)
+        orders.filtered("pegote_size")._pegote_update_quote_lines()
+        orders._pegote_notify_manual_quote()
+        return orders
+
+    # --- Cotizador (P1.9–P1.11) ----------------------------------------------------------
+
+    @api.depends("monigote_ids")
+    def _compute_pegote_monigote_qty(self):
+        # Nunca menos que las fichas de monigote; se puede subir a mano antes de tener sus datos.
+        for order in self:
+            order.pegote_monigote_qty = max(order.pegote_monigote_qty or 1, len(order.monigote_ids))
+
+    @api.depends("pegote_size")
+    def _compute_pegote_manual_quote(self):
+        for order in self:
+            order.pegote_manual_quote = order.pegote_size == CUSTOM_SIZE
+
+    @api.constrains("pegote_monigote_qty")
+    def _check_pegote_monigote_qty(self):
+        if any(order.pegote_monigote_qty < 1 for order in self):
+            raise ValidationError(self.env._("Un Pegote lleva al menos un monigote."))
+
+    def _pegote_monigotes_for_quote(self):
+        self.ensure_one()
+        return max(self.pegote_monigote_qty or 1, len(self.monigote_ids))
+
+    def _pegote_get_quote(self):
+        """Presupuesto del pedido según el cotizador (services/pricing.py)."""
+        self.ensure_one()
+        custom = self.pegote_size == CUSTOM_SIZE
+        return pricing.compute_quote(
+            self.env,
+            self.pegote_size,
+            self._pegote_monigotes_for_quote(),
+            bool(self.pegote_frame),
+            custom_price=(self.pegote_custom_price or None) if custom else None,
+            custom_frame_price=(self.pegote_custom_frame_price or None) if custom and self.pegote_frame else None,
+            pricelist=self.pricelist_id or None,
+        )
+
+    def _pegote_line_name(self, line):
+        if line.kind == "canvas":
+            parts = [line.product.name, self.tematica_id.name, self.env._("1 monigote")]
+            return " · ".join(part for part in parts if part)
+        return line.product.name
+
+    def _pegote_update_quote_lines(self):
+        """Sustituye las líneas generadas por el cotizador; las añadidas a mano se quedan."""
+        for order in self:
+            if order.state not in ("draft", "sent") or order.locked:
+                continue
+            generated = order.order_line.filtered("pegote_generated")
+            commands = [Command.unlink(line.id) for line in generated]
+            if order.pegote_size:
+                quote = order._pegote_get_quote()
+                commands += [
+                    Command.create(
+                        {
+                            "product_id": line.product.id,
+                            "name": order._pegote_line_name(line),
+                            "product_uom_qty": line.quantity,
+                            "price_unit": line.price_unit or 0.0,
+                            "pegote_generated": True,
+                            "sequence": position,
+                        }
+                    )
+                    for position, line in enumerate(quote.lines, start=1)
+                ]
+            if commands:
+                order.with_context(pegote_quote_sync=True).write({"order_line": commands})
+
+    def action_pegote_update_quote(self):
+        self._pegote_update_quote_lines()
+        return True
+
+    # --- Avisos a una persona (P1.10, P1.15, P1.16) ---------------------------------------
+
+    def _pegote_responsible_user(self):
+        """Quién recibe los avisos del pedido: su comercial, el responsable de la empresa o el administrador."""
+        self.ensure_one()
+        for user in (self.user_id, self.company_id.pegote_responsible_id):
+            if user and user.active and not user.share:
+                return user
+        return self.env.ref("base.user_admin")
+
+    def _pegote_schedule_once(self, xmlid, note):
+        activity_type = self.env.ref(xmlid)
+        for order in self:
+            if order.activity_ids.filtered(lambda activity: activity.activity_type_id == activity_type):
+                continue
+            order.activity_schedule(xmlid, user_id=order._pegote_responsible_user().id, note=note)
+
+    def _pegote_notify_manual_quote(self):
+        """Medida especial: presupuesto manual, lo prepara una persona (P1.10)."""
+        self.filtered(lambda order: order.pegote_size == CUSTOM_SIZE)._pegote_schedule_once(
+            "pegote_art.mail_activity_type_manual_quote",
+            self.env._("Medida especial: pon el precio del lienzo (y del marco, si lo lleva) en el pedido."),
+        )
+
+    def _pegote_flag_week_conflict(self):
+        """Semana llena tras pagar (P1.15): revisión humana."""
+        if not self:
+            return
+        self.with_context(pegote_stage_sync=True).write({"pegote_week_conflict": True})
+        for order in self:
+            order._message_log(
+                body=self.env._(
+                    "Pagado, pero %(week)s ya no tenía hueco: hay que buscarle otra semana.",
+                    week=order.semana_id.name,
+                )
+            )
+        self._pegote_schedule_once(
+            "pegote_art.mail_activity_type_week_conflict",
+            self.env._("La semana se llenó antes del pago. Elige otra semana y avisa al cliente."),
+        )
+
+    def action_pegote_join_waitlist(self):
+        for order in self:
+            if not order.semana_id:
+                raise UserError(self.env._("Elige primero la semana que quiere el cliente."))
+            if not order.waitlist_ids.filtered(lambda entry, order=order: entry.semana_id == order.semana_id):
+                self.env["pegote.espera"].create({"semana_id": order.semana_id.id, "order_id": order.id})
+        return True
+
+    # --- Capacidad (P1.13–P1.15) -----------------------------------------------------------
+
+    @api.depends("pegote_reserved_until")
+    def _compute_pegote_has_reservation(self):
+        now = fields.Datetime.now()
+        for order in self:
+            order.pegote_has_reservation = bool(order.pegote_reserved_until and order.pegote_reserved_until > now)
+
+    def _pegote_check_ready_for_payment(self):
+        for order in self:
+            if not order.semana_id:
+                raise UserError(
+                    self.env._(
+                        "Elige la semana de entrega de %(order)s antes de enviar el enlace de pago.", order=order.name
+                    )
+                )
+            if order.pegote_size and not order._pegote_get_quote().priced:
+                raise UserError(
+                    self.env._(
+                        "%(order)s es de medida especial: pon su precio antes de enviar el enlace de pago.",
+                        order=order.name,
+                    )
+                )
+
+    def _pegote_check_room(self, purpose):
+        """Comprueba, con las semanas bloqueadas, que los pedidos caben en su semana.
+
+        :param purpose: ``reserve`` (enlace de pago) o ``confirm`` (confirmación a mano)
+        """
+        if purpose == "reserve":
+            self._pegote_check_ready_for_payment()
+        orders = self.filtered("semana_id")
+        capacity.lock_weeks(orders.semana_id)
+        for week in orders.semana_id:
+            batch = orders.filtered(lambda order, week=week: order.semana_id == week)
+            if capacity.free_count(week, exclude_orders=batch) >= len(batch):
+                continue
+            if week.blocked:
+                raise UserError(self.env._("%(week)s está bloqueada: elige otra semana.", week=week.name))
+            raise UserError(
+                self.env._(
+                    "%(week)s está completa: elige otra semana o apunta el pedido a la lista de espera.",
+                    week=week.name,
+                )
+            )
+
+    def _pegote_check_week_change(self, week_id):
+        """Mover a otra semana un pedido que ya ocupa hueco exige que quepa en la nueva."""
+        week = self.env["pegote.semana"].browse(week_id)
+        occupying = self.filtered(
+            lambda order: (
+                order.semana_id != week
+                and (order.pegote_stage in capacity.OCCUPYING_STAGES or order.pegote_has_reservation)
+            )
+        )
+        if not week or not occupying:
+            return
+        capacity.lock_weeks(week)
+        if capacity.free_count(week, exclude_orders=occupying) < len(occupying):
+            raise UserError(
+                self.env._(
+                    "%(week)s no tiene hueco para %(orders)s.",
+                    week=week.name,
+                    orders=", ".join(occupying.mapped("name")),
+                )
+            )
+
+    def _pegote_set_reservation(self):
+        """Reserva la semana desde que se envía el enlace de pago (P1.14)."""
+        if not self:
+            return
+        until = fields.Datetime.now() + timedelta(hours=self.env.company.pegote_reservation_hours)
+        self.with_context(pegote_stage_sync=True).write({"pegote_reserved_until": until})
+
+    def _pegote_release_reservation(self):
+        reserved = self.filtered("pegote_reserved_until")
+        if not reserved:
+            return
+        weeks = reserved.semana_id
+        reserved.with_context(pegote_stage_sync=True).write({"pegote_reserved_until": False})
+        weeks._pegote_notify_waitlist()
+
+    @api.model
+    def _cron_pegote_release_reservations(self):
+        """Libera las reservas caducadas: el pedido vuelve a «Presupuesto» y el hueco queda libre."""
+        expired = self.search(
+            [
+                ("pegote_stage", "in", capacity.RESERVABLE_STAGES),
+                ("pegote_reserved_until", "!=", False),
+                ("pegote_reserved_until", "<=", fields.Datetime.now()),
+            ]
+        )
+        for order in expired:
+            order._message_log(
+                body=self.env._(
+                    "La reserva de %(week)s ha caducado sin pago: el hueco queda libre.", week=order.semana_id.name
+                )
+            )
+        expired.filtered(lambda order: order.pegote_stage == "pending_payment")._sync_pegote_stage("quote")
+        expired._pegote_release_reservation()
 
     def _log_monigote_lines(self, lines_by_order, title):
         """Nota en el historial de cada pedido: un título y una línea por monigote."""

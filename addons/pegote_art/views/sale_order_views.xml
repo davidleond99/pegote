@@ -7,15 +7,40 @@
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-warning mb-0 o_pegote_week_conflict" role="alert" invisible="not pegote_week_conflict">
+                    Pagado cuando la semana ya estaba llena: elige otra semana y avisa al cliente.
+                </div>
+                <div class="alert alert-info mb-0 o_pegote_manual_quote" role="status"
+                    invisible="not pegote_manual_quote or state not in ('draft', 'sent')">
+                    Medida especial: pon el precio a mano antes de enviar el enlace de pago.
+                </div>
+            </xpath>
             <group name="sale_header" position="after">
                 <group name="pegote_order" string="Encargo">
                     <group name="pegote_piece">
                         <field name="pegote_size"/>
                         <field name="tematica_id" options="{'no_create': True}"/>
+                        <field name="pegote_monigote_qty"/>
                         <field name="pegote_frame"/>
+                        <field name="pegote_manual_quote" invisible="1"/>
+                        <field name="pegote_custom_price" invisible="not pegote_manual_quote"/>
+                        <field name="pegote_custom_frame_price" invisible="not pegote_manual_quote or not pegote_frame"/>
+                        <button name="action_pegote_update_quote" type="object" string="Recalcular presupuesto"
+                            class="btn-link p-0" colspan="2"
+                            invisible="not pegote_size or state not in ('draft', 'sent')"/>
                     </group>
                     <group name="pegote_tracking">
                         <field name="semana_id" options="{'no_create': True}"/>
+                        <field name="pegote_week_availability" string="Hueco" widget="badge"
+                            invisible="not semana_id or pegote_stage not in ('inquiry', 'quote')"
+                            decoration-success="pegote_week_availability == 'free'"
+                            decoration-warning="pegote_week_availability == 'full'"/>
+                        <button name="action_pegote_join_waitlist" type="object" string="Apuntar a la lista de espera"
+                            class="btn-link p-0" colspan="2"
+                            invisible="not semana_id or pegote_week_availability == 'free' or pegote_stage not in ('inquiry', 'quote')"/>
+                        <field name="pegote_reserved_until" invisible="not pegote_reserved_until"/>
+                        <field name="pegote_week_conflict" invisible="1"/>
                         <field name="pegote_channel"/>
                         <field name="conversation_phase"/>
                     </group>

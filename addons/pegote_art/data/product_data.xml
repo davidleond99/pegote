@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Productos y tarifas de Pegote (P1.8): tabla de precios de julio 2026, IVA incluido
+         (docs/requisitos.md). Pendientes de aprobación formal del cliente; se editan en
+         Catálogo → Precios. La medida especial y su marco van a 0 €: el precio se pone a mano
+         en el pedido (P1.10). El IVA lo asigna post_init_hook al cargar el plan contable. -->
+    <record id="product_canvas_small" model="product.template">
+        <field name="name">Lienzo Pequeño 27×19 cm</field>
+        <field name="pegote_kind">canvas</field>
+        <field name="pegote_size">small</field>
+        <field name="list_price" eval="190.0"/>
+        <field name="type">consu</field>
+        <field name="purchase_ok" eval="False"/>
+        <field name="sequence" eval="1"/>
+    </record>
+    <record id="product_canvas_medium" model="product.template">
+        <field name="name">Lienzo Mediano 33×24 cm</field>
+        <field name="pegote_kind">canvas</field>
+        <field name="pegote_size">medium</field>
+        <field name="list_price" eval="230.0"/>
+        <field name="type">consu</field>
+        <field name="purchase_ok" eval="False"/>
+        <field name="sequence" eval="2"/>
+    </record>
+    <record id="product_canvas_large" model="product.template">
+        <field name="name">Lienzo Grande 41×33 cm</field>
+        <field name="pegote_kind">canvas</field>
+        <field name="pegote_size">large</field>
+        <field name="list_price" eval="290.0"/>
+        <field name="type">consu</field>
+        <field name="purchase_ok" eval="False"/>
+        <field name="sequence" eval="3"/>
+    </record>
+    <record id="product_canvas_large_plus" model="product.template">
+        <field name="name">Lienzo Grande Plus 38×55 cm</field>
+        <field name="pegote_kind">canvas</field>
+        <field name="pegote_size">large_plus</field>
+        <field name="list_price" eval="380.0"/>
+        <field name="type">consu</field>
+        <field name="purchase_ok" eval="False"/>
+        <field name="sequence" eval="4"/>
+    </record>
+    <record id="product_canvas_custom" model="product.template">
+        <field name="name">Lienzo medida especial</field>
+        <field name="pegote_kind">canvas</field>
+        <field name="pegote_size">custom</field>
+        <field name="list_price" eval="0.0"/>
+        <field name="type">consu</field>
+        <field name="purchase_ok" eval="False"/>
+        <field name="sequence" eval="5"/>
+    </record>
+
+    <record id="product_extra_monigote" model="product.template">
+        <field name="name">Monigote extra</field>
+        <field name="pegote_kind">extra_monigote</field>
+        <field name="list_price" eval="35.0"/>
+        <field name="type">consu</field>
+        <field name="purchase_ok" eval="False"/>
+        <field name="sequence" eval="10"/>
+    </record>
+
+    <record id="product_frame_small" model="product.template">
+        <field name="name">Marco Pequeño</field>
+        <field name="pegote_kind">frame</field>
+        <field name="pegote_size">small</field>
+        <field name="list_price" eval="30.0"/>
+        <field name="type">consu</field>
+        <field name="purchase_ok" eval="False"/>
+        <field name="sequence" eval="21"/>
+    </record>
+    <record id="product_frame_medium" model="product.template">
+        <field name="name">Marco Mediano</field>
+        <field name="pegote_kind">frame</field>
+        <field name="pegote_size">medium</field>
+        <field name="list_price" eval="35.0"/>
+        <field name="type">consu</field>
+        <field name="purchase_ok" eval="False"/>
+        <field name="sequence" eval="22"/>
+    </record>
+    <record id="product_frame_large" model="product.template">
+        <field name="name">Marco Grande</field>
+        <field name="pegote_kind">frame</field>
+        <field name="pegote_size">large</field>
+        <field name="list_price" eval="40.0"/>
+        <field name="type">consu</field>
+        <field name="purchase_ok" eval="False"/>
+        <field name="sequence" eval="23"/>
+    </record>
+    <record id="product_frame_large_plus" model="product.template">
+        <field name="name">Marco Grande Plus</field>
+        <field name="pegote_kind">frame</field>
+        <field name="pegote_size">large_plus</field>
+        <field name="list_price" eval="45.0"/>
+        <field name="type">consu</field>
+        <field name="purchase_ok" eval="False"/>
+        <field name="sequence" eval="24"/>
+    </record>
+    <record id="product_frame_custom" model="product.template">
+        <field name="name">Marco medida especial</field>
+        <field name="pegote_kind">frame</field>
+        <field name="pegote_size">custom</field>
+        <field name="list_price" eval="0.0"/>
+        <field name="type">consu</field>
+        <field name="purchase_ok" eval="False"/>
+        <field name="sequence" eval="25"/>
+    </record>
+</odoo>
