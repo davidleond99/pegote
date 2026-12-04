@@ -7,7 +7,8 @@ herramientas, sin precios y sin nombrar el software. Esta función sigue sin
 llamar al modelo y sin citar cifras. Si la temática existe, es nueva o el
 fondo es figurativo lo decide la herramienta ``tematica`` (P3.5). Cada
 monigote, con su foto y el resumen que confirma el cliente, lo lleva
-``monigotes`` (P3.6).
+``monigotes`` (P3.6). El nombre, la dirección de envío, el teléfono y el DNI
+los guarda ``datos_cliente`` (P3.7).
 """
 
 # Lo que diría el asistente mientras el modelo no llama a las herramientas.

@@ -57,8 +57,22 @@ class TestConversationPhase(PegoteCase):
         order.write({"pegote_monigotes_confirmed": True, "conversation_phase": "quote"})
         return order
 
+    def _fill_customer(self, order):
+        order.partner_invoice_id.write(
+            {
+                "name": "Lucía Cliente",
+                "street": "C/ Ejemplo 12",
+                "zip": "28001",
+                "city": "Madrid",
+                "country_id": self.env.ref("base.es").id,
+                "phone": "600000000",
+                "vat": "00000000T",
+            }
+        )
+
     def _to_payment(self, order=None):
         order = self._to_quote(order)
+        self._fill_customer(order)
         order.conversation_phase = "payment"
         return order
 
@@ -230,8 +244,18 @@ class TestConversationPhase(PegoteCase):
         self.assertEqual(order.conversation_phase, "quote")
         self.assertEqual(len(order.monigote_ids), 2)
 
+    def test_payment_needs_the_customer_name_address_phone_and_dni(self):
+        order = self._to_quote()
+        with self.assertRaisesRegex(UserError, "el nombre, la dirección de envío, el teléfono y el DNI"):
+            order.with_context(lang="es_ES").conversation_phase = "payment"
+        self.assertEqual(order.conversation_phase, "quote")
+        self._fill_customer(order)
+        order.conversation_phase = "payment"
+        self.assertEqual(order.conversation_phase, "payment")
+
     def test_payment_needs_a_price_and_not_a_payment_link(self):
         order = self._to_quote()
+        self._fill_customer(order)
         order.write({"pegote_size": "custom", "pegote_frame": True, "conversation_phase": "quote"})
         with self.assertRaisesRegex(UserError, "el precio del lienzo a medida, el precio del marco a medida"):
             order.with_context(lang="es_ES").conversation_phase = "payment"

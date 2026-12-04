@@ -9,12 +9,14 @@ cobrarse y no reserva la semana ni cambia la etapa. El prompt publicado
 (P3.4) dice cuándo llamarlas; ``reply()`` todavía no llama al modelo.
 ``tematica`` (P3.5) decide si se sigue o si se explica y se escala.
 ``monigotes`` (P3.6) pide cada personaje por separado y el resumen que confirma
-el cliente. El resto de los escalados y la pausa del bot son P3.9.
+el cliente. ``datos_cliente`` (P3.7) guarda el nombre, la dirección de envío,
+el teléfono y el DNI, y rechaza los que no valen. El resto de los escalados
+y la pausa del bot son P3.9.
 """
 
 from odoo import fields
 
-from . import capacity, monigotes, pricing, themes
+from . import capacity, customer, monigotes, pricing, themes
 
 TOOL_NAMES = (
     "precio",
@@ -23,6 +25,7 @@ TOOL_NAMES = (
     "tematica",
     "guardar_monigote",
     "monigotes",
+    "datos_cliente",
     "crear_pago",
     "escalar",
     "estado_pedido",
@@ -113,6 +116,23 @@ def definitions(env):
                 "Con confirmar, el cliente acepta ese resumen. No inventa datos ni precios."
             ),
             "parameters": {"confirmar": {"type": "boolean"}},
+            "required": [],
+        },
+        {
+            "name": "datos_cliente",
+            "description": (
+                "Guarda el nombre, la dirección de envío, el teléfono y el DNI del cliente. "
+                "Si falta alguno, el mensaje dice cuál toca. "
+                "Rechaza un teléfono, un código postal o un DNI que no valen. No inventa datos ni precios."
+            ),
+            "parameters": {
+                "name": {"type": "string"},
+                "street": {"type": "string"},
+                "zip": {"type": "string"},
+                "city": {"type": "string"},
+                "phone": {"type": "string"},
+                "vat": {"type": "string"},
+            },
             "required": [],
         },
         {
@@ -474,6 +494,26 @@ def _monigotes(env, arguments, conversation):
     return payload
 
 
+_CUSTOMER_FIELDS = {
+    "name": "El nombre",
+    "street": "La dirección",
+    "zip": "El código postal",
+    "city": "La ciudad",
+    "phone": "El teléfono",
+    "vat": "El DNI",
+}
+
+
+def _datos_cliente(env, arguments, conversation):
+    _reject_unknown(env, arguments, set(_CUSTOMER_FIELDS))
+    order = _order(env, conversation)
+    values = {}
+    for key, label in _CUSTOMER_FIELDS.items():
+        if key in arguments:
+            values[key] = _text(env, arguments[key], env._(label))
+    return customer.apply(order, values)
+
+
 def _escalar(env, arguments, conversation):
     _reject_unknown(env, arguments, {"reason"})
     conversation = _need_conversation(env, conversation)
@@ -513,6 +553,7 @@ _TOOLS = {
     "tematica": _tematica,
     "guardar_monigote": _guardar_monigote,
     "monigotes": _monigotes,
+    "datos_cliente": _datos_cliente,
     "crear_pago": _crear_pago,
     "escalar": _escalar,
     "estado_pedido": _estado_pedido,

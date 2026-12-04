@@ -42,6 +42,7 @@ CONVERSATION_GAP_LABELS = {
     "canvas_price": "el precio del lienzo a medida",
     "frame_price": "el precio del marco a medida",
     "price": "un precio calculado",
+    "customer": "el nombre, la dirección de envío, el teléfono y el DNI",
     "confirmed": "el pedido confirmado",
 }
 

@@ -9,7 +9,7 @@ Adelante solo un paso, y solo si no falta nada de esa fase. Atrás, a cualquier
 fase anterior, hasta que se confirma: a partir de ahí la conversación no vuelve.
 """
 
-from . import capacity, monigotes
+from . import capacity, customer, monigotes
 
 # Orden del recorrido. Las etiquetas viven en el pedido.
 PHASES = (
@@ -37,6 +37,7 @@ GAP_CODES = (
     "canvas_price",
     "frame_price",
     "price",
+    "customer",
     "confirmed",
 )
 
@@ -85,6 +86,7 @@ def gaps(order, target):
         missing.extend(_monigote_gaps(order))
     if target_index >= phase_index("payment"):
         missing.extend(_price_gaps(order))
+        missing.extend(customer.gaps(order))
     if target_index >= phase_index("confirmation") and order.pegote_stage not in CONFIRMED_STAGES:
         missing.append("confirmed")
     return tuple(missing)

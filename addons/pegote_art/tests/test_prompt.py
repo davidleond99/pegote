@@ -29,6 +29,7 @@ TOOLS = (
     "tematica",
     "guardar_monigote",
     "monigotes",
+    "datos_cliente",
     "crear_pago",
     "escalar",
     "estado_pedido",

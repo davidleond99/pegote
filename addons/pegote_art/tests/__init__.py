@@ -2,6 +2,7 @@ from . import (
     test_backoffice,
     test_capacity,
     test_conversation,
+    test_customer,
     test_files,
     test_invoice,
     test_model_rules,
