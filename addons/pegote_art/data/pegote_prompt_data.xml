@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Conocimiento inicial del asistente (P3.4). noupdate: a partir de la
+         instalación lo edita el administrador y se publica en versiones.
+         Sin precios: salen de las herramientas. Sin nombrar el software. -->
+    <data noupdate="1">
+        <record id="prompt_pegote" model="pegote.prompt">
+            <field name="name">Asistente</field>
+            <field name="tone">close</field>
+            <field name="signature">Un abrazo, el equipo de pegote</field>
+            <field name="instructions">Eres quien responde los mensajes de pegote en Instagram. Ayudas a encargar un cuadro pintado a mano. Preguntas de una en una lo que falta, y no adelantas el precio, la semana ni el estado: eso lo consultas. No prometas un enlace de pago.</field>
+        </record>
+
+        <record id="conocimiento_que_es" model="pegote.conocimiento">
+            <field name="prompt_id" ref="prompt_pegote"/>
+            <field name="sequence" eval="10"/>
+            <field name="kind">what</field>
+            <field name="name">Qué es un Pegote</field>
+            <field name="body">Un Pegote es un cuadro sobre lienzo, pintado a mano y por encargo. Cada cliente crea una composición con sus monigotes, que son los personajes del cuadro. El precio base incluye uno; cada personaje de más se añade. Cada pieza es única y puede variar un poco, porque está hecha a mano.</field>
+        </record>
+        <record id="conocimiento_como" model="pegote.conocimiento">
+            <field name="prompt_id" ref="prompt_pegote"/>
+            <field name="sequence" eval="20"/>
+            <field name="kind">faq</field>
+            <field name="name">Cómo se encarga</field>
+            <field name="body">Para encargarlo hacen falta el tamaño, la temática, cuántos monigotes van y si lleva marco. Después se mira una semana con hueco, se personaliza cada monigote con fotos y se confirma el precio antes de pagar. El encargo queda confirmado cuando el pago está hecho.</field>
+        </record>
+        <record id="conocimiento_personalizar" model="pegote.conocimiento">
+            <field name="prompt_id" ref="prompt_pegote"/>
+            <field name="sequence" eval="30"/>
+            <field name="kind">faq</field>
+            <field name="name">Qué se personaliza</field>
+            <field name="body">De cada monigote se recogen el color y el tipo de pelo, la ropa, los accesorios y cualquier detalle, con fotos de referencia. El fondo se elige con colores, en la línea de las obras de Instagram.</field>
+        </record>
+        <record id="conocimiento_tamanos" model="pegote.conocimiento">
+            <field name="prompt_id" ref="prompt_pegote"/>
+            <field name="sequence" eval="40"/>
+            <field name="kind">sizes</field>
+            <field name="name">Tamaños</field>
+            <field name="body">Hay cuatro tamaños de siempre y una medida especial. El precio base incluye un monigote; cada uno de más tiene un precio fijo, y el marco depende del tamaño. Esos importes no se dicen de memoria: se consultan. La medida especial la presupuesta una persona, y hasta entonces no hay precio ni fecha.</field>
+        </record>
+        <record id="conocimiento_estilo" model="pegote.conocimiento">
+            <field name="prompt_id" ref="prompt_pegote"/>
+            <field name="sequence" eval="50"/>
+            <field name="kind">style</field>
+            <field name="name">Límites del estilo</field>
+            <field name="body">No hacemos fondos figurativos: ni paisajes, ni edificios, ni estadios, ni escenas. El fondo es siempre de colores. Si piden un fondo con dibujos, se explica y se ofrecen colores. Lo que se puede incorporar y lo que no sale del catálogo de temáticas.</field>
+        </record>
+    </data>
+
+    <!-- Cada actualización publica la primera versión si todavía no hay ninguna. -->
+    <data>
+        <function model="pegote.prompt" name="_ensure_published"/>
+    </data>
+</odoo>

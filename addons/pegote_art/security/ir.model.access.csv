@@ -20,3 +20,9 @@ access_pegote_escenario_linea_agent,pegote.escenario.linea agente,model_pegote_e
 access_pegote_escenario_linea_admin,pegote.escenario.linea administrador,model_pegote_escenario_linea,group_pegote_admin,1,1,1,1
 access_pegote_escenario_save_agent,pegote.escenario.save agente,model_pegote_escenario_save,group_pegote_agent,1,1,1,1
 access_pegote_escenario_save_admin,pegote.escenario.save administrador,model_pegote_escenario_save,group_pegote_admin,1,1,1,1
+access_pegote_prompt_agent,pegote.prompt agente,model_pegote_prompt,group_pegote_agent,1,0,0,0
+access_pegote_prompt_admin,pegote.prompt administrador,model_pegote_prompt,group_pegote_admin,1,1,1,0
+access_pegote_conocimiento_agent,pegote.conocimiento agente,model_pegote_conocimiento,group_pegote_agent,1,0,0,0
+access_pegote_conocimiento_admin,pegote.conocimiento administrador,model_pegote_conocimiento,group_pegote_admin,1,1,1,1
+access_pegote_prompt_version_agent,pegote.prompt.version agente,model_pegote_prompt_version,group_pegote_agent,1,0,0,0
+access_pegote_prompt_version_admin,pegote.prompt.version administrador,model_pegote_prompt_version,group_pegote_admin,1,0,1,0

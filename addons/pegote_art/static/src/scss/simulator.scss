@@ -51,3 +51,77 @@
         padding: 14px 16px;
     }
 }
+
+// Columna izquierda de la maqueta 3c · Asistente (P3.4): tono y firma.
+// El interruptor y el escalado no están: son P3.9.
+.o_form_view.o_pegote_simulator,
+.o_form_view.o_pegote_prompt {
+    .pg-sim-layout {
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+    }
+
+    .pg-sim-settings,
+    .pg-sim-block {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .pg-sim-settings { gap: 22px; }
+
+    .pg-sim-label {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--pg-tinta);
+    }
+
+    .pg-sim-choices,
+    .pg-sim-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .pg-sim-choices .btn.pg-toggle {
+        --btn-bg: var(--pg-arena);
+        --btn-border-color: transparent;
+        --btn-color: var(--pg-tinta);
+        --btn-hover-bg: var(--pg-linea);
+        --btn-hover-border-color: transparent;
+        --btn-hover-color: var(--pg-tinta);
+        background: var(--pg-arena);
+        color: var(--pg-tinta);
+        border-color: transparent;
+        border-radius: var(--pg-r-pill);
+        font-size: 14px;
+        font-weight: 600;
+        padding: 8px 14px;
+
+        // .pg-toggle pinta el fondo a mano: la variable del botón no basta.
+        &.is-on,
+        &.is-on:hover {
+            --btn-bg: var(--pg-tinta);
+            --btn-color: var(--pg-lienzo);
+            --btn-hover-bg: var(--pg-tinta);
+            --btn-hover-color: var(--pg-lienzo);
+            background: var(--pg-tinta);
+            color: var(--pg-lienzo);
+            border-color: transparent;
+            font-weight: 700;
+        }
+    }
+
+    .pg-sim-block .o_field_widget { margin: 0; }
+}
+
+@media (min-width: 1100px) {
+    .o_form_view.o_pegote_simulator .pg-sim-layout:has(.pg-sim-settings) {
+        display: grid;
+        grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.1fr);
+        gap: 32px;
+        align-items: start;
+    }
+}

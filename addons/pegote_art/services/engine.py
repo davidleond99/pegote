@@ -1,9 +1,10 @@
 """Única redacción del asistente (P3.2).
 
 El simulador y, más adelante, Instagram llaman a ``reply`` y a ninguna otra
-función para escribirle al cliente. El precio, la capacidad y el estado salen
-de ``services/tools.py`` (P3.3). Esta función sigue sin citarlos: quién llama
-a cada herramienta, y con qué palabras se lo dice al cliente, es el prompt (P3.4).
+función para escribirle al cliente. El texto que verá el modelo es
+``services.prompt.system_prompt`` (P3.4): conocimiento, tono, firma y las
+herramientas, sin precios y sin nombrar el software. Esta función sigue sin
+llamar al modelo y sin citar cifras.
 """
 
 # Lo que diría el asistente mientras el modelo no llama a las herramientas.

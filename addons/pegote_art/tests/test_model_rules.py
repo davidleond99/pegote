@@ -65,6 +65,18 @@ REQUIRED_FIELDS = {
     "pegote.mensaje": {"conversation_id": True, "role": True, "body": True, "user_id": False},
     "pegote.escenario": {"name": True, "sequence": False, "active": False},
     "pegote.escenario.linea": {"escenario_id": True, "body": True, "sequence": False},
+    "pegote.prompt": {"name": True, "tone": True, "signature": True, "instructions": True},
+    "pegote.conocimiento": {"prompt_id": True, "name": True, "kind": True, "body": True, "sequence": False},
+    "pegote.prompt.version": {
+        "prompt_id": True,
+        "number": True,
+        "tone": True,
+        "signature": True,
+        "instructions": True,
+        "knowledge_snapshot": True,
+        "body": True,
+        "user_id": False,
+    },
 }
 
 # Rol → operaciones permitidas por modelo: r(ead) w(rite) c(reate) u(nlink).
@@ -150,6 +162,30 @@ ACCESS_MATRIX = {
         "portal": "",
         "portal_other": "",
     },
+    "pegote.prompt": {
+        "agent": "r",
+        "admin": "rwc",
+        "salesman": "",
+        "internal": "",
+        "portal": "",
+        "portal_other": "",
+    },
+    "pegote.conocimiento": {
+        "agent": "r",
+        "admin": "rwcu",
+        "salesman": "",
+        "internal": "",
+        "portal": "",
+        "portal_other": "",
+    },
+    "pegote.prompt.version": {
+        "agent": "r",
+        "admin": "rc",
+        "salesman": "",
+        "internal": "",
+        "portal": "",
+        "portal_other": "",
+    },
 }
 OPERATIONS = {"r": "read", "w": "write", "c": "create", "u": "unlink"}
 
@@ -184,6 +220,7 @@ class TestModelRules(TransactionCase):
         )
         conversation = cls.env["pegote.conversacion"].create({"name": "Prueba P1.7"})
         scenario = cls.env["pegote.escenario"].create({"name": "Escenario P1.7"})
+        prompt = cls.env.ref("pegote_art.prompt_pegote")
         cls.records = {
             "sale.order": cls.order,
             "pegote.monigote": cls.order.monigote_ids,
@@ -199,6 +236,9 @@ class TestModelRules(TransactionCase):
             "pegote.escenario.linea": cls.env["pegote.escenario.linea"].create(
                 {"escenario_id": scenario.id, "body": "Hola"}
             ),
+            "pegote.prompt": prompt,
+            "pegote.conocimiento": cls.env.ref("pegote_art.conocimiento_que_es"),
+            "pegote.prompt.version": prompt.published_version_id,
         }
 
     @classmethod
@@ -231,6 +271,23 @@ class TestModelRules(TransactionCase):
             return {"conversation_id": self.records["pegote.conversacion"].id, "role": "customer", "body": "Hola"}
         if model == "pegote.escenario.linea":
             return {"escenario_id": self.records["pegote.escenario"].id, "body": "Hola"}
+        if model == "pegote.conocimiento":
+            return {
+                "prompt_id": self.records["pegote.prompt"].id,
+                "name": "Pregunta P1.7",
+                "kind": "faq",
+                "body": "Se encarga por mensaje.",
+            }
+        if model == "pegote.prompt.version":
+            return {
+                "prompt_id": self.records["pegote.prompt"].id,
+                "number": 900,
+                "tone": "close",
+                "signature": "Un abrazo",
+                "instructions": "Responde con calma.",
+                "knowledge_snapshot": [{"name": "Pregunta", "kind": "faq", "body": "Texto", "sequence": 10}],
+                "body": "Responde con calma.",
+            }
         return {
             "sale.order": {"partner_id": self.customer.id},
             "pegote.monigote": {"order_id": self.order.id},
@@ -239,6 +296,12 @@ class TestModelRules(TransactionCase):
             "pegote.semana": {"date_start": date(2027, 5, 10)},
             "pegote.conversacion": {"name": "Otra prueba P1.7"},
             "pegote.escenario": {"name": "Otro escenario P1.7"},
+            "pegote.prompt": {
+                "name": "Prompt P1.7",
+                "tone": "neutral",
+                "signature": "Hasta pronto",
+                "instructions": "Responde con calma.",
+            },
         }[model]
 
     def test_minimal_values_are_enough(self):

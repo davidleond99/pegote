@@ -11,6 +11,7 @@ from . import (
     test_portal,
     test_pricing,
     test_production_sheet,
+    test_prompt,
     test_sale_order,
     test_setup,
     test_simulator,

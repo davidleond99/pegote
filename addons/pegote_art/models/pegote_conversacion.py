@@ -3,6 +3,7 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.tools import format_datetime
 
 from ..services.engine import reply
+from ..services.prompt import TONES
 
 # Canal ficticio del simulador. Instagram (H4) se añade aquí y llama a la misma puerta.
 CONVERSATION_CHANNELS = [
@@ -47,6 +48,9 @@ class PegoteConversacion(models.Model):
     message_ids = fields.One2many("pegote.mensaje", "conversation_id", string="Mensajes", copy=False)
     message_count = fields.Integer(string="Nº de mensajes", compute="_compute_message_count")
     scenario_ids = fields.Many2many("pegote.escenario", string="Escenarios", compute="_compute_scenario_ids")
+    prompt_tone = fields.Selection(TONES, string="Tono", compute="_compute_prompt_form", inverse="_inverse_prompt_tone")
+    prompt_signature = fields.Char(string="Firma", compute="_compute_prompt_form", inverse="_inverse_prompt_signature")
+    prompt_version_label = fields.Char(compute="_compute_prompt_form")
 
     @api.depends("message_ids")
     def _compute_message_count(self):
@@ -57,6 +61,25 @@ class PegoteConversacion(models.Model):
         scenarios = self.env["pegote.escenario"].search([], limit=100)
         for conversation in self:
             conversation.scenario_ids = scenarios
+
+    def _compute_prompt_form(self):
+        prompt = self.env["pegote.prompt"]._current()
+        for conversation in self:
+            conversation.prompt_tone = prompt.tone
+            conversation.prompt_signature = prompt.signature
+            conversation.prompt_version_label = prompt.version_label
+
+    def _inverse_prompt_tone(self):
+        prompt = self.env["pegote.prompt"]._current()
+        for conversation in self:
+            if conversation.prompt_tone and conversation.prompt_tone != prompt.tone:
+                prompt.tone = conversation.prompt_tone
+
+    def _inverse_prompt_signature(self):
+        prompt = self.env["pegote.prompt"]._current()
+        for conversation in self:
+            if conversation.prompt_signature != prompt.signature:
+                prompt.signature = conversation.prompt_signature
 
     def web_read(self, specification):
         """Marca el escenario abierto en la primera lectura, sin esperar a un segundo cálculo.
@@ -179,6 +202,20 @@ class PegoteConversacion(models.Model):
                 ],
             }
         )
+
+    def action_set_prompt_tone(self):
+        """Tono del asistente (P3.4). Lo guarda el administrador; no publica una versión."""
+        self.ensure_one()
+        self.env["pegote.prompt"]._current().set_tone(self.env.context.get("pegote_tone"))
+        return {"type": "ir.actions.client", "tag": "soft_reload"}
+
+    def action_open_prompt(self):
+        self.ensure_one()
+        return self.env["pegote.prompt"]._current().action_open_form()
+
+    def action_publish_prompt(self):
+        self.ensure_one()
+        return self.env["pegote.prompt"]._current().action_publish()
 
     def _suggested_scenario_name(self):
         line = self.message_ids.filtered(lambda message: message.role == "customer")[:1]

@@ -6,6 +6,7 @@ from . import (
     pegote_escenario,
     pegote_espera,
     pegote_monigote,
+    pegote_prompt,
     pegote_semana,
     pegote_tematica,
     product_template,

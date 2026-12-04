@@ -5,8 +5,9 @@ datos que ya calculan el cotizador, la capacidad o el pedido. No redactan la
 respuesta y no inventan un precio, una semana ni un enlace de pago.
 
 Stripe sigue aplazado, así que ``crear_pago`` comprueba si el pedido podría
-cobrarse y no reserva la semana ni cambia la etapa. El prompt que decide
-cuándo llamarlas es P3.4; cuándo escalar, P3.5 y P3.9.
+cobrarse y no reserva la semana ni cambia la etapa. El prompt publicado
+(P3.4) dice cuándo llamarlas; ``reply()`` todavía no llama al modelo.
+Cuándo escalar y la pausa del bot son P3.5 y P3.9.
 """
 
 from odoo import fields
