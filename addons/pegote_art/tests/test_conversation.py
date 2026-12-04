@@ -5,6 +5,8 @@ pago → confirmación. Adelante, un paso y con los datos de esa fase. Atrás,
 hasta que se confirma.
 """
 
+import base64
+
 from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests import tagged
@@ -33,14 +35,26 @@ class TestConversationPhase(PegoteCase):
         order.write({"semana_id": (week or self.week).id, "conversation_phase": "customization"})
         return order
 
-    def _to_quote(self, order=None, monigotes=1):
-        order = self._to_customization(order)
-        order.write(
+    def _filled_monigote(self, order, name):
+        photo = (
+            self.env["ir.attachment"]
+            .with_user(order.env.user)
+            .create({"name": f"{name}.png", "datas": base64.b64encode(b"png")})
+        )
+        return Command.create(
             {
-                "monigote_ids": [Command.create({"name": f"Monigote {index}"}) for index in range(monigotes)],
-                "conversation_phase": "quote",
+                "name": name,
+                "hair_color": "Castaño",
+                "hair_type": "Corto",
+                "clothing": "Camiseta",
+                "photo_ids": [Command.set([photo.id])],
             }
         )
+
+    def _to_quote(self, order=None, monigotes=1):
+        order = self._to_customization(order)
+        order.write({"monigote_ids": [self._filled_monigote(order, f"Monigote {index}") for index in range(monigotes)]})
+        order.write({"pegote_monigotes_confirmed": True, "conversation_phase": "quote"})
         return order
 
     def _to_payment(self, order=None):
@@ -182,18 +196,37 @@ class TestConversationPhase(PegoteCase):
         self.assertEqual(order.conversation_phase, "customization")
         self.assertTrue(order.pegote_has_reservation)
 
-    def test_quote_needs_one_card_per_monigote(self):
+    def test_quote_needs_each_monigote_and_the_customers_confirmation(self):
         order = self._to_customization()
         order.pegote_monigote_qty = 2
         with self.assertRaisesRegex(UserError, "la ficha de cada monigote"):
             order.with_context(lang="es_ES").conversation_phase = "quote"
         self.assertEqual(order.conversation_phase, "customization")
-        order.write(
-            {
-                "monigote_ids": [Command.create({"name": "Papá"}), Command.create({"name": "Mamá"})],
-                "conversation_phase": "quote",
-            }
-        )
+
+        order.write({"monigote_ids": [Command.create({"name": "Papá"}), Command.create({"name": "Mamá"})]})
+        with self.assertRaisesRegex(UserError, "el pelo, la ropa y una foto"):
+            order.with_context(lang="es_ES").conversation_phase = "quote"
+        self.assertEqual(order.conversation_phase, "customization")
+
+        for monigote in order.monigote_ids:
+            photo = (
+                self.env["ir.attachment"]
+                .with_user(order.env.user)
+                .create({"name": f"{monigote.name}.png", "datas": base64.b64encode(b"png")})
+            )
+            monigote.write(
+                {
+                    "hair_color": "Castaño",
+                    "hair_type": "Corto",
+                    "clothing": "Camiseta",
+                    "photo_ids": [Command.set([photo.id])],
+                }
+            )
+        with self.assertRaisesRegex(UserError, "confirme el resumen"):
+            order.with_context(lang="es_ES").conversation_phase = "quote"
+        self.assertFalse(order.pegote_monigotes_confirmed)
+
+        order.write({"pegote_monigotes_confirmed": True, "conversation_phase": "quote"})
         self.assertEqual(order.conversation_phase, "quote")
         self.assertEqual(len(order.monigote_ids), 2)
 

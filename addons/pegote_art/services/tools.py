@@ -8,12 +8,13 @@ Stripe sigue aplazado, así que ``crear_pago`` comprueba si el pedido podría
 cobrarse y no reserva la semana ni cambia la etapa. El prompt publicado
 (P3.4) dice cuándo llamarlas; ``reply()`` todavía no llama al modelo.
 ``tematica`` (P3.5) decide si se sigue o si se explica y se escala.
-El resto de los escalados y la pausa del bot son P3.9.
+``monigotes`` (P3.6) pide cada personaje por separado y el resumen que confirma
+el cliente. El resto de los escalados y la pausa del bot son P3.9.
 """
 
 from odoo import fields
 
-from . import capacity, pricing, themes
+from . import capacity, monigotes, pricing, themes
 
 TOOL_NAMES = (
     "precio",
@@ -21,6 +22,7 @@ TOOL_NAMES = (
     "guardar_pedido",
     "tematica",
     "guardar_monigote",
+    "monigotes",
     "crear_pago",
     "escalar",
     "estado_pedido",
@@ -101,6 +103,16 @@ def definitions(env):
                 "notes": {"type": "string"},
                 "photo_ids": {"type": "array"},
             },
+            "required": [],
+        },
+        {
+            "name": "monigotes",
+            "description": (
+                "Dice qué falta del siguiente monigote, de uno en uno. "
+                "Cuando están todos, devuelve el resumen. "
+                "Con confirmar, el cliente acepta ese resumen. No inventa datos ni precios."
+            ),
+            "parameters": {"confirmar": {"type": "boolean"}},
             "required": [],
         },
         {
@@ -443,6 +455,25 @@ def _handoff_note(env, decision):
     )
 
 
+def _monigotes(env, arguments, conversation):
+    _reject_unknown(env, arguments, {"confirmar"})
+    confirm = None
+    if "confirmar" in arguments:
+        confirm = _boolean(env, arguments["confirmar"], env._("La confirmación"))
+    order = _order(env, conversation)
+    if confirm is True:
+        if not monigotes.complete(order):
+            payload = monigotes.status(order)
+            payload.update(ok=False, error="incomplete")
+            return payload
+        order.pegote_monigotes_confirmed = True
+    elif confirm is False:
+        order._pegote_forget_monigote_confirmation()
+    payload = monigotes.status(order)
+    payload["ok"] = True
+    return payload
+
+
 def _escalar(env, arguments, conversation):
     _reject_unknown(env, arguments, {"reason"})
     conversation = _need_conversation(env, conversation)
@@ -481,6 +512,7 @@ _TOOLS = {
     "guardar_pedido": _guardar_pedido,
     "tematica": _tematica,
     "guardar_monigote": _guardar_monigote,
+    "monigotes": _monigotes,
     "crear_pago": _crear_pago,
     "escalar": _escalar,
     "estado_pedido": _estado_pedido,

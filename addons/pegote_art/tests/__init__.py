@@ -6,6 +6,7 @@ from . import (
     test_invoice,
     test_model_rules,
     test_monigote,
+    test_monigote_conversation,
     test_order_history,
     test_order_stage,
     test_portal,

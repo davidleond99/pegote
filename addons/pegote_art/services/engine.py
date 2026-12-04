@@ -5,7 +5,9 @@ función para escribirle al cliente. El texto que verá el modelo es
 ``services.prompt.system_prompt`` (P3.4): conocimiento, tono, firma y las
 herramientas, sin precios y sin nombrar el software. Esta función sigue sin
 llamar al modelo y sin citar cifras. Si la temática existe, es nueva o el
-fondo es figurativo lo decide la herramienta ``tematica`` (P3.5).
+fondo es figurativo lo decide la herramienta ``tematica`` (P3.5). Cada
+monigote, con su foto y el resumen que confirma el cliente, lo lleva
+``monigotes`` (P3.6).
 """
 
 # Lo que diría el asistente mientras el modelo no llama a las herramientas.

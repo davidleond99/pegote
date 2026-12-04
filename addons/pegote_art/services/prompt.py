@@ -48,6 +48,12 @@ THEME_RULE = (
     "Si la pasa a una persona, dile al cliente el mensaje que devuelve, sin cambiar el sentido, "
     "y no sigas tú. No crees temáticas ni fondos figurativos."
 )
+MONIGOTE_RULE = (
+    "Los monigotes se piden de uno en uno: nombre, color de pelo, tipo de pelo, ropa y una foto. "
+    "Llama a monigotes para saber cuál toca y dile al cliente el mensaje que devuelve, sin cambiar el sentido. "
+    "Guarda cada dato con guardar_monigote, en su ficha, y no pases al siguiente hasta terminar ese. "
+    "El resumen solo se confirma cuando el cliente dice que está bien."
+)
 CALCULATION_RULE = (
     "El precio, la semana y el estado del pedido no se inventan ni se recuerdan: "
     "salen de las herramientas. Si una herramienta no puede responder, dilo y no des una cifra."
@@ -108,6 +114,7 @@ def assemble(prompt):
     parts.append("Tamaños, sin precios:\n" + "\n".join(f"- {label}" for label in labels))
     parts.append(STYLE_BAN)
     parts.append(THEME_RULE)
+    parts.append(MONIGOTE_RULE)
     catalog = env["pegote.tematica"].search([])
     if catalog:
         parts.append("Temáticas del catálogo:\n" + "\n".join(f"- {theme.name}" for theme in catalog))
@@ -120,7 +127,7 @@ def assemble(prompt):
             lines.append(f"- {rule.name}: {decision}.{note}")
         parts.append("Reglas generales del estilo:\n" + "\n".join(lines))
     tool_lines = [
-        "Herramientas: úsalas para el precio, la semana, la temática, el pedido y el estado. "
+        "Herramientas: úsalas para el precio, la semana, la temática, los monigotes, el pedido y el estado. "
         "No le digas al cliente cómo se llaman. No inventes lo que ellas devuelven.",
     ]
     for tool in tools.definitions(env):

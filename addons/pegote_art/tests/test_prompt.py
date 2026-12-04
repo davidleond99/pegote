@@ -28,6 +28,7 @@ TOOLS = (
     "guardar_pedido",
     "tematica",
     "guardar_monigote",
+    "monigotes",
     "crear_pago",
     "escalar",
     "estado_pedido",
