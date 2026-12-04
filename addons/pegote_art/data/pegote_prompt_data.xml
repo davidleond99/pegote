@@ -44,7 +44,7 @@
             <field name="sequence" eval="50"/>
             <field name="kind">style</field>
             <field name="name">Límites del estilo</field>
-            <field name="body">No hacemos fondos figurativos: ni paisajes, ni edificios, ni estadios, ni escenas. El fondo es siempre de colores. Si piden un fondo con dibujos, se explica y se ofrecen colores. Lo que se puede incorporar y lo que no sale del catálogo de temáticas.</field>
+            <field name="body">No hacemos fondos figurativos: ni paisajes, ni edificios, ni estadios, ni escenas. El fondo es siempre de colores. Si piden un fondo con dibujos, o una temática que no está hecha, se explica y lo ve una persona del equipo. Lo que se puede incorporar y lo que no sale del catálogo de temáticas.</field>
         </record>
     </data>
 

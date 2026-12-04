@@ -4,7 +4,8 @@ El simulador y, más adelante, Instagram llaman a ``reply`` y a ninguna otra
 función para escribirle al cliente. El texto que verá el modelo es
 ``services.prompt.system_prompt`` (P3.4): conocimiento, tono, firma y las
 herramientas, sin precios y sin nombrar el software. Esta función sigue sin
-llamar al modelo y sin citar cifras.
+llamar al modelo y sin citar cifras. Si la temática existe, es nueva o el
+fondo es figurativo lo decide la herramienta ``tematica`` (P3.5).
 """
 
 # Lo que diría el asistente mientras el modelo no llama a las herramientas.

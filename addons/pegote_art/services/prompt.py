@@ -38,7 +38,15 @@ SOFTWARE_BAN = (
 )
 STYLE_BAN = (
     "No hacemos fondos figurativos: ni paisajes, ni edificios, ni estadios, ni escenas. "
-    "El fondo es de colores. Si lo piden, explícalo y ofrece elegir los colores."
+    "El fondo es de colores. Si piden un fondo con dibujos, llama a tematica: "
+    "el mensaje que devuelve es el que le dices al cliente, y lo ve una persona."
+)
+THEME_RULE = (
+    "Si el cliente dice una temática, llama a tematica con ese nombre. "
+    "Si dice cómo quiere el fondo, pásalo en fondo. "
+    "Si la herramienta sigue, la temática queda guardada y continúas el encargo. "
+    "Si la pasa a una persona, dile al cliente el mensaje que devuelve, sin cambiar el sentido, "
+    "y no sigas tú. No crees temáticas ni fondos figurativos."
 )
 CALCULATION_RULE = (
     "El precio, la semana y el estado del pedido no se inventan ni se recuerdan: "
@@ -99,6 +107,10 @@ def assemble(prompt):
     labels = [label for _code, label in env["sale.order"]._fields["pegote_size"]._description_selection(env)]
     parts.append("Tamaños, sin precios:\n" + "\n".join(f"- {label}" for label in labels))
     parts.append(STYLE_BAN)
+    parts.append(THEME_RULE)
+    catalog = env["pegote.tematica"].search([])
+    if catalog:
+        parts.append("Temáticas del catálogo:\n" + "\n".join(f"- {theme.name}" for theme in catalog))
     rules = env["pegote.tematica.elemento"].search([("tematica_id", "=", False)])
     if rules:
         lines = []
@@ -108,7 +120,7 @@ def assemble(prompt):
             lines.append(f"- {rule.name}: {decision}.{note}")
         parts.append("Reglas generales del estilo:\n" + "\n".join(lines))
     tool_lines = [
-        "Herramientas: úsalas para el precio, la semana, el pedido y el estado. "
+        "Herramientas: úsalas para el precio, la semana, la temática, el pedido y el estado. "
         "No le digas al cliente cómo se llaman. No inventes lo que ellas devuelven.",
     ]
     for tool in tools.definitions(env):

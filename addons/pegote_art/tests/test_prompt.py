@@ -26,6 +26,7 @@ TOOLS = (
     "precio",
     "disponibilidad",
     "guardar_pedido",
+    "tematica",
     "guardar_monigote",
     "crear_pago",
     "escalar",

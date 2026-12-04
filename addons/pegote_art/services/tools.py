@@ -7,17 +7,19 @@ respuesta y no inventan un precio, una semana ni un enlace de pago.
 Stripe sigue aplazado, así que ``crear_pago`` comprueba si el pedido podría
 cobrarse y no reserva la semana ni cambia la etapa. El prompt publicado
 (P3.4) dice cuándo llamarlas; ``reply()`` todavía no llama al modelo.
-Cuándo escalar y la pausa del bot son P3.5 y P3.9.
+``tematica`` (P3.5) decide si se sigue o si se explica y se escala.
+El resto de los escalados y la pausa del bot son P3.9.
 """
 
 from odoo import fields
 
-from . import capacity, pricing
+from . import capacity, pricing, themes
 
 TOOL_NAMES = (
     "precio",
     "disponibilidad",
     "guardar_pedido",
+    "tematica",
     "guardar_monigote",
     "crear_pago",
     "escalar",
@@ -70,6 +72,19 @@ def definitions(env):
                 "frame": {"type": "boolean"},
                 "tematica": {"type": "string"},
                 "semana_id": {"type": "integer"},
+            },
+            "required": [],
+        },
+        {
+            "name": "tematica",
+            "description": (
+                "Decide una temática o un fondo. Si está en el catálogo, la guarda y se sigue. "
+                "Si es nueva o el fondo es figurativo, explica y pasa la conversación a una persona. "
+                "No crea temáticas."
+            ),
+            "parameters": {
+                "name": {"type": "string"},
+                "fondo": {"type": "string"},
             },
             "required": [],
         },
@@ -391,6 +406,43 @@ def _crear_pago(env, arguments, conversation):
     }
 
 
+def _tematica(env, arguments, conversation):
+    _reject_unknown(env, arguments, {"name", "fondo"})
+    if "name" not in arguments and "fondo" not in arguments:
+        raise ToolError("invalid", env._("Falta la temática o el fondo."))
+    name = _text(env, arguments["name"], env._("La temática")) if "name" in arguments else None
+    background = _text(env, arguments["fondo"], env._("El fondo")) if "fondo" in arguments else None
+    decision = themes.assess(env, name=name, background=background)
+    conversation = _need_conversation(env, conversation)
+    order = conversation.order_id
+    if decision["tematica_id"] or decision["escalate"]:
+        order = _ensure_order(env, conversation)
+    if decision["tematica_id"]:
+        order.tematica_id = decision["tematica_id"]
+    if decision["escalate"]:
+        conversation.write({"handed_off": True, "handoff_reason": decision["reason"]})
+        order.pegote_hand_off(_handoff_note(env, decision))
+    return {
+        "ok": True,
+        "result": decision["result"],
+        "escalate": decision["escalate"],
+        "message": decision["message"],
+        "tematica_id": order.tematica_id.id if order and order.tematica_id else None,
+        "tematica": order.tematica_id.name if order and order.tematica_id else None,
+        "handed_off": conversation.handed_off,
+    }
+
+
+def _handoff_note(env, decision):
+    if not decision["message"]:
+        return decision["reason"]
+    return env._(
+        "%(reason)s\n\nDile al cliente: %(message)s",
+        reason=decision["reason"],
+        message=decision["message"],
+    )
+
+
 def _escalar(env, arguments, conversation):
     _reject_unknown(env, arguments, {"reason"})
     conversation = _need_conversation(env, conversation)
@@ -427,6 +479,7 @@ _TOOLS = {
     "precio": _precio,
     "disponibilidad": _disponibilidad,
     "guardar_pedido": _guardar_pedido,
+    "tematica": _tematica,
     "guardar_monigote": _guardar_monigote,
     "crear_pago": _crear_pago,
     "escalar": _escalar,

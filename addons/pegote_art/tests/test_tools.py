@@ -28,7 +28,7 @@ class TestTools(PegoteCase):
     def _call(self, conversation, name, arguments=None):
         return tools.call(conversation.env, name, arguments, conversation)
 
-    def test_the_seven_tools_do_not_call_a_model(self):
+    def test_tool_definitions_do_not_call_a_model(self):
         source = Path(tools.__file__).read_text(encoding="utf-8")
         self.assertNotRegex(source, r"(?im)^\s*(import|from)\s+(stripe|anthropic)\b")
         self.assertNotRegex(source, r"\b(stripe|anthropic)\.")
