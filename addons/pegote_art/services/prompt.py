@@ -67,6 +67,13 @@ STATUS_RULE = (
     "No le des una etapa, una semana ni un plazo que la herramienta no diga. "
     "Si no encuentra su pedido, no lo busques por el nombre de otra persona."
 )
+ESCALATION_RULE = (
+    "Si el cliente se queja, pide algo que no hacemos o quiere hablar con una persona, "
+    "llama a escalar con el motivo y dile el mensaje que devuelve. "
+    "Si escalar responde que ese caso no se pasa, sigue tú. "
+    "Cuando una herramienta pasa la conversación a una persona, dile al cliente su mensaje y no sigas tú. "
+    "No prometas cuándo le escribirán."
+)
 CALCULATION_RULE = (
     "El precio, la semana y el estado del pedido no se inventan ni se recuerdan: "
     "salen de las herramientas. Si una herramienta no puede responder, dilo y no des una cifra."
@@ -130,6 +137,7 @@ def assemble(prompt):
     parts.append(MONIGOTE_RULE)
     parts.append(CUSTOMER_RULE)
     parts.append(STATUS_RULE)
+    parts.append(ESCALATION_RULE)
     catalog = env["pegote.tematica"].search([])
     if catalog:
         parts.append("Temáticas del catálogo:\n" + "\n".join(f"- {theme.name}" for theme in catalog))

@@ -53,6 +53,8 @@ EXPLAIN_NEW = (
     "Esa temática todavía no la tenemos hecha. La anoto y se la paso a una persona del equipo, "
     "que te cuenta cómo la haríamos."
 )
+# Temática nueva con el caso «Piden temática nueva» apagado (P3.9): se explica y se sigue.
+EXPLAIN_NEW_CATALOG = "Esa temática todavía no la tenemos hecha. Si quieres, te cuento las que ya hacemos y eliges una."
 EXPLAIN_FIGURATIVE = (
     "El fondo no lo hacemos con dibujos: ni paisajes, ni edificios, ni estadios, ni escenas. "
     "Es de colores, y los puedes elegir. Se lo paso a una persona del equipo para confirmarlo."

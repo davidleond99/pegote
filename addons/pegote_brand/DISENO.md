@@ -119,6 +119,7 @@ Solo fotos reales de los cuadros, a color, en vertical **3:4** y con radio 12
 | `.pg-btn-lg` | Botón grande del portal (13 × 22) |
 | `.pg-chip.pg-chip-ok/-pay/-need/-neutral` | Etiqueta de estado (`.pg-chip-sm` para 12 px) |
 | `.pg-toggle` (+ `.active`) | Chip seleccionable: filtros, pestañas, opciones |
+| `.pg-switch` (+ `.is-on`) | Interruptor 46×28: encendido Tinta, apagado Arena; bolita Lienzo. En un `<button>` vacío con `aria-label`; foco de teclado con contorno Tinta separado 2 px |
 | `.pg-card` · `.pg-panel` · `.pg-box` | Tarjeta Lienzo r16 · panel r20 · caja Papel r14 |
 | `.pg-row` (+ `.pg-row-main/-title/-meta/-action`) | Fila de lista Papel r14 |
 | `.pg-avatar` | Inicial en círculo Arena |

@@ -11,13 +11,14 @@ cobrarse y no reserva la semana ni cambia la etapa. El prompt publicado
 ``monigotes`` (P3.6) pide cada personaje por separado y el resumen que confirma
 el cliente. ``datos_cliente`` (P3.7) guarda el nombre, la dirección de envío,
 el teléfono y el DNI, y rechaza los que no valen. ``estado_pedido`` (P3.8)
-dice en qué etapa está el pedido y qué viene después. El resto de los
-escalados y la pausa del bot son P3.9.
+dice en qué etapa está el pedido y qué viene después. Qué casos pasan a una
+persona lo decide ``services.escalation`` (P3.9): una queja, algo fuera de
+alcance, una medida especial, una semana llena o una temática nueva.
 """
 
 from odoo import fields
 
-from . import capacity, customer, monigotes, pricing, status, themes
+from . import capacity, customer, escalation, monigotes, pricing, status, themes
 
 TOOL_NAMES = (
     "precio",
@@ -71,7 +72,10 @@ def definitions(env):
         },
         {
             "name": "guardar_pedido",
-            "description": "Crea o actualiza el pedido de esta conversación. No inventa temáticas.",
+            "description": (
+                "Crea o actualiza el pedido de esta conversación. No inventa temáticas. "
+                "Una medida especial o una semana sin hueco pueden pasar la conversación a una persona."
+            ),
             "parameters": {
                 "size": {"type": "string", "enum": sizes},
                 "monigotes": {"type": "integer"},
@@ -144,8 +148,15 @@ def definitions(env):
         },
         {
             "name": "escalar",
-            "description": "Pasa la conversación a una persona y deja el motivo.",
-            "parameters": {"reason": {"type": "string"}},
+            "description": (
+                "Pasa la conversación a una persona y deja el motivo: una queja (complaint), "
+                "algo que no hacemos (out_of_scope) o que el cliente pide hablar con una persona (person). "
+                "Si el caso no se pasa, sigue tú."
+            ),
+            "parameters": {
+                "motivo": {"type": "string", "enum": list(escalation.TOOL_REASONS)},
+                "reason": {"type": "string"},
+            },
             "required": ["reason"],
         },
         {
@@ -342,10 +353,23 @@ def _guardar_pedido(env, arguments, conversation):
         vals["pegote_frame"] = _boolean(env, arguments["frame"], env._("El marco"))
     if "tematica" in arguments:
         vals["tematica_id"] = _theme(env, arguments["tematica"]).id
-    if "semana_id" in arguments:
-        vals["semana_id"] = _week(env, arguments["semana_id"], order).id
+    custom_now = vals.get("pegote_size") == pricing.CUSTOM_SIZE and order.pegote_size != pricing.CUSTOM_SIZE
     if vals:
         order.write(vals)
+    if "semana_id" in arguments:
+        try:
+            week = _week(env, arguments["semana_id"], order)
+        except ToolError as error:
+            if error.code in ("blocked", "no_room") and escalation.hand_off(conversation, "full_week", error.message):
+                return {
+                    "ok": False,
+                    "error": error.code,
+                    "handed_off": True,
+                    "message": env._(escalation.HANDOFF_MESSAGE),
+                }
+            raise
+        order.semana_id = week
+    handed_off = custom_now and escalation.hand_off(conversation, "custom_size")
     payload = {
         "ok": True,
         "order_id": order.id,
@@ -356,6 +380,8 @@ def _guardar_pedido(env, arguments, conversation):
         "tematica_id": order.tematica_id.id or None,
         "semana_id": order.semana_id.id or None,
         "phase": order.conversation_phase,
+        "handed_off": conversation.handed_off,
+        "message": env._(escalation.HANDOFF_MESSAGE) if handed_off else None,
     }
     payload.update(_quote_payload(order))
     return payload
@@ -449,6 +475,9 @@ def _tematica(env, arguments, conversation):
     name = _text(env, arguments["name"], env._("La temática")) if "name" in arguments else None
     background = _text(env, arguments["fondo"], env._("El fondo")) if "fondo" in arguments else None
     decision = themes.assess(env, name=name, background=background)
+    if decision["result"] == "new" and not escalation.enabled(env, "new_theme"):
+        # «Piden temática nueva» apagado: se explica y se sigue, sin pasarla a una persona.
+        decision.update(escalate=False, message=env._(themes.EXPLAIN_NEW_CATALOG))
     conversation = _need_conversation(env, conversation)
     order = conversation.order_id
     if decision["tematica_id"] or decision["escalate"]:
@@ -519,15 +548,22 @@ def _datos_cliente(env, arguments, conversation):
 
 
 def _escalar(env, arguments, conversation):
-    _reject_unknown(env, arguments, {"reason"})
+    _reject_unknown(env, arguments, {"reason", "motivo"})
     conversation = _need_conversation(env, conversation)
     if "reason" not in arguments:
         raise ToolError("invalid", env._("Falta el motivo."))
     reason = _text(env, arguments["reason"], env._("El motivo"))
-    conversation.write({"handed_off": True, "handoff_reason": reason})
-    if conversation.order_id:
-        conversation.order_id.pegote_hand_off(reason)
-    return {"ok": True, "handed_off": True, "order_id": conversation.order_id.id or None}
+    code = arguments.get("motivo", "out_of_scope")
+    if code not in escalation.TOOL_REASONS:
+        raise ToolError("invalid", env._("Ese motivo no existe."))
+    if not escalation.hand_off(conversation, code, reason):
+        raise ToolError("not_enabled", env._("Este caso no se pasa a una persona: sigue tú con el cliente."))
+    return {
+        "ok": True,
+        "handed_off": True,
+        "order_id": conversation.order_id.id or None,
+        "message": env._(escalation.HANDOFF_MESSAGE),
+    }
 
 
 def _estado_pedido(env, arguments, conversation):

@@ -3,6 +3,7 @@ from . import (
     test_capacity,
     test_conversation,
     test_customer,
+    test_escalation,
     test_files,
     test_invoice,
     test_model_rules,

@@ -134,6 +134,48 @@
     }
 }
 
+// Interruptor (maqueta 3c · «Asistente activo»): pastilla 46×28 con bolita Lienzo.
+// Encendido en Tinta con la bolita a la derecha; apagado en Arena, a la izquierda.
+// Va en un <button> vacío: la bolita es ::after. Foco de teclado: contorno Tinta separado.
+.pg-switch,
+.btn.pg-switch {
+    --btn-bg: var(--pg-arena);
+    --btn-border-color: transparent;
+    --btn-hover-bg: var(--pg-linea);
+    --btn-hover-border-color: transparent;
+    --btn-active-bg: var(--pg-linea);
+    --btn-active-border-color: transparent;
+    position: relative;
+    flex: none;
+    width: 46px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--pg-r-pill);
+    background: var(--pg-arena);
+    box-shadow: none;
+    &::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--pg-lienzo);
+    }
+    &:hover { background: var(--pg-linea); }
+    &:focus-visible { outline: 2px solid var(--pg-tinta); outline-offset: 2px; box-shadow: none; }
+    &.is-on,
+    &.is-on:hover {
+        --btn-bg: var(--pg-tinta);
+        --btn-hover-bg: var(--pg-tinta);
+        --btn-active-bg: var(--pg-tinta);
+        background: var(--pg-tinta);
+        &::after { left: auto; right: 3px; }
+    }
+}
+
 // --- Superficies ------------------------------------------------------------------------
 // Profundidad con Papel sobre Lienzo (y al revés), nunca con sombras.
 .pg-card { background: var(--pg-lienzo); border-radius: var(--pg-r-card); padding: 24px; }

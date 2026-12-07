@@ -9,8 +9,11 @@ fondo es figurativo lo decide la herramienta ``tematica`` (P3.5). Cada
 monigote, con su foto y el resumen que confirma el cliente, lo lleva
 ``monigotes`` (P3.6). El nombre, la dirección de envío, el teléfono y el DNI
 los guarda ``datos_cliente`` (P3.7). En qué punto está el pedido y qué viene
-después lo dice ``estado_pedido`` (P3.8).
+después lo dice ``estado_pedido`` (P3.8). Si el asistente está apagado o la
+conversación la lleva una persona, no contesta (P3.9).
 """
+
+from . import escalation
 
 # Lo que diría el asistente mientras el modelo no llama a las herramientas.
 PENDING_REPLY = (
@@ -20,6 +23,12 @@ PENDING_REPLY = (
 
 
 def reply(conversation):
-    """Texto del asistente para la conversación, sea del simulador o de Instagram."""
+    """Texto del asistente para la conversación, sea del simulador o de Instagram.
+
+    Vacío si el asistente está en pausa (P3.9): apagado, o la conversación la
+    lleva una persona. Entonces no se contesta nada.
+    """
     conversation.ensure_one()
+    if escalation.is_paused(conversation):
+        return ""
     return PENDING_REPLY
