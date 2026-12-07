@@ -10,13 +10,14 @@ cobrarse y no reserva la semana ni cambia la etapa. El prompt publicado
 ``tematica`` (P3.5) decide si se sigue o si se explica y se escala.
 ``monigotes`` (P3.6) pide cada personaje por separado y el resumen que confirma
 el cliente. ``datos_cliente`` (P3.7) guarda el nombre, la dirección de envío,
-el teléfono y el DNI, y rechaza los que no valen. El resto de los escalados
-y la pausa del bot son P3.9.
+el teléfono y el DNI, y rechaza los que no valen. ``estado_pedido`` (P3.8)
+dice en qué etapa está el pedido y qué viene después. El resto de los
+escalados y la pausa del bot son P3.9.
 """
 
 from odoo import fields
 
-from . import capacity, customer, monigotes, pricing, themes
+from . import capacity, customer, monigotes, pricing, status, themes
 
 TOOL_NAMES = (
     "precio",
@@ -149,7 +150,10 @@ def definitions(env):
         },
         {
             "name": "estado_pedido",
-            "description": "Etapa, fase y precio del pedido de esta conversación, tal como están.",
+            "description": (
+                "Etapa, semana y precio del pedido del cliente, tal como están, "
+                "y el mensaje que le dices: en qué punto está y qué viene después."
+            ),
             "parameters": {},
             "required": [],
         },
@@ -528,7 +532,10 @@ def _escalar(env, arguments, conversation):
 
 def _estado_pedido(env, arguments, conversation):
     _reject_unknown(env, arguments, set())
-    order = _order(env, conversation)
+    conversation = _need_conversation(env, conversation)
+    order = status.find_order(conversation)
+    if not order:
+        raise ToolError("no_order", conversation.env._(status.NO_ORDER))
     stage = order._get_pegote_portal_stage()
     phases = dict(order._fields["conversation_phase"]._description_selection(env))
     week = order._get_pegote_week_range() or None
@@ -541,6 +548,7 @@ def _estado_pedido(env, arguments, conversation):
         "phase": order.conversation_phase,
         "phase_label": phases[order.conversation_phase],
         "week": week,
+        "message": status.describe(order),
     }
     payload.update(_quote_payload(order))
     return payload
