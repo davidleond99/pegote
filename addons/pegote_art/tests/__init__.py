@@ -10,6 +10,7 @@ from . import (
     test_monigote_conversation,
     test_order_history,
     test_order_stage,
+    test_order_status,
     test_portal,
     test_pricing,
     test_production_sheet,

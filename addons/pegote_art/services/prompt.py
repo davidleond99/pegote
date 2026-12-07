@@ -61,6 +61,12 @@ CUSTOMER_RULE = (
     "Un teléfono, un código postal o un DNI que la herramienta rechaza no se guarda: se lo vuelves a pedir. "
     "No inventes esos datos."
 )
+STATUS_RULE = (
+    "Si el cliente pregunta cómo va su pedido, cuándo lo pintamos o cuándo le llega, llama a estado_pedido "
+    "y dile el mensaje que devuelve, sin cambiar el sentido. "
+    "No le des una etapa, una semana ni un plazo que la herramienta no diga. "
+    "Si no encuentra su pedido, no lo busques por el nombre de otra persona."
+)
 CALCULATION_RULE = (
     "El precio, la semana y el estado del pedido no se inventan ni se recuerdan: "
     "salen de las herramientas. Si una herramienta no puede responder, dilo y no des una cifra."
@@ -123,6 +129,7 @@ def assemble(prompt):
     parts.append(THEME_RULE)
     parts.append(MONIGOTE_RULE)
     parts.append(CUSTOMER_RULE)
+    parts.append(STATUS_RULE)
     catalog = env["pegote.tematica"].search([])
     if catalog:
         parts.append("Temáticas del catálogo:\n" + "\n".join(f"- {theme.name}" for theme in catalog))
