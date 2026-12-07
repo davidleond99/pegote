@@ -1,6 +1,7 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from ..services import escalation
 from ..services.prompt import (
     DEFAULT_SIGNATURE,
     KNOWLEDGE_KINDS,
@@ -34,6 +35,13 @@ class PegotePrompt(models.Model):
         index=True,
     )
     version_label = fields.Char(string="Versión", compute="_compute_version_label")
+    # Escalado y pausa (P3.9). Se aplican al momento: no forman parte de la versión publicada.
+    bot_active = fields.Boolean(string="Asistente activo", default=True)
+    handoff_payment = fields.Boolean(string="Falla un pago", default=True)
+    handoff_new_theme = fields.Boolean(string="Piden temática nueva", default=True)
+    handoff_custom_size = fields.Boolean(string="Medida especial", default=True)
+    handoff_complaint = fields.Boolean(string="Hay una queja", default=True)
+    handoff_full_week = fields.Boolean(string="Semana llena", default=False)
 
     @api.depends(
         "published_version_id",
@@ -155,6 +163,21 @@ class PegotePrompt(models.Model):
         if tone not in dict(TONES):
             raise UserError(self.env._("Ese tono no existe."))
         self.tone = tone
+
+    def set_bot_active(self, active):
+        """Enciende o apaga el asistente para todas las conversaciones."""
+        self.ensure_one()
+        self._check_editor()
+        self.bot_active = bool(active)
+
+    def toggle_handoff(self, code):
+        """Enciende o apaga un caso de «Te pasa la conversación cuando…»."""
+        self.ensure_one()
+        self._check_editor()
+        fname = escalation.CASE_FIELDS.get(code)
+        if not fname:
+            raise UserError(self.env._("Ese caso no existe."))
+        self[fname] = not self[fname]
 
     def action_set_tone(self):
         self.set_tone(self.env.context.get("pegote_tone"))

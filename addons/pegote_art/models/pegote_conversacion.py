@@ -2,6 +2,7 @@ from odoo import Command, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import format_datetime
 
+from ..services import escalation
 from ..services.engine import reply
 from ..services.prompt import TONES
 
@@ -51,6 +52,13 @@ class PegoteConversacion(models.Model):
     prompt_tone = fields.Selection(TONES, string="Tono", compute="_compute_prompt_form", inverse="_inverse_prompt_tone")
     prompt_signature = fields.Char(string="Firma", compute="_compute_prompt_form", inverse="_inverse_prompt_signature")
     prompt_version_label = fields.Char(compute="_compute_prompt_form")
+    # Escalado y pausa (P3.9): reflejo del asistente para pintar la columna de la maqueta 3c.
+    bot_active = fields.Boolean(string="Asistente activo", compute="_compute_prompt_form")
+    handoff_payment = fields.Boolean(compute="_compute_prompt_form")
+    handoff_new_theme = fields.Boolean(compute="_compute_prompt_form")
+    handoff_custom_size = fields.Boolean(compute="_compute_prompt_form")
+    handoff_complaint = fields.Boolean(compute="_compute_prompt_form")
+    handoff_full_week = fields.Boolean(compute="_compute_prompt_form")
 
     @api.depends("message_ids")
     def _compute_message_count(self):
@@ -68,6 +76,9 @@ class PegoteConversacion(models.Model):
             conversation.prompt_tone = prompt.tone
             conversation.prompt_signature = prompt.signature
             conversation.prompt_version_label = prompt.version_label
+            conversation.bot_active = prompt.bot_active
+            for fname in escalation.CASE_FIELDS.values():
+                conversation[fname] = prompt[fname]
 
     def _inverse_prompt_tone(self):
         prompt = self.env["pegote.prompt"]._current()
@@ -208,6 +219,22 @@ class PegoteConversacion(models.Model):
         self.ensure_one()
         self.env["pegote.prompt"]._current().set_tone(self.env.context.get("pegote_tone"))
         return {"type": "ir.actions.client", "tag": "soft_reload"}
+
+    def action_set_bot_active(self):
+        """Asistente activo (P3.9): lo cambia el administrador para todas las conversaciones."""
+        self.ensure_one()
+        self.env["pegote.prompt"]._current().set_bot_active(self.env.context.get("pegote_bot_active"))
+        return {"type": "ir.actions.client", "tag": "soft_reload"}
+
+    def action_toggle_handoff(self):
+        """Enciende o apaga un caso de «Te pasa la conversación cuando…» (P3.9)."""
+        self.ensure_one()
+        self.env["pegote.prompt"]._current().toggle_handoff(self.env.context.get("pegote_handoff"))
+        return {"type": "ir.actions.client", "tag": "soft_reload"}
+
+    def action_resume_assistant(self):
+        """Devuelve la conversación al asistente: vuelve a contestar él."""
+        self.write({"handed_off": False, "handoff_reason": False})
 
     def action_open_prompt(self):
         self.ensure_one()

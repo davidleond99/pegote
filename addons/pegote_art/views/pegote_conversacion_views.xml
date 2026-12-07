@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Simulador (P3.2) y tono/firma (P3.4). Maqueta 3c · Asistente.
-         «Asistente activo» y «Te pasa la conversación cuando…» son P3.9. -->
+    <!-- Simulador (P3.2), tono/firma (P3.4) y escalado/pausa (P3.9). Maqueta 3c · Asistente. -->
     <record id="view_pegote_conversacion_form" model="ir.ui.view">
         <field name="name">pegote.conversacion.form</field>
         <field name="model">pegote.conversacion</field>
@@ -24,6 +23,47 @@
                     <div class="pg-sim-layout">
                     <div class="pg-sim-settings" groups="pegote_art.group_pegote_admin">
                         <field name="prompt_tone" invisible="1"/>
+                        <field name="bot_active" invisible="1"/>
+                        <field name="handoff_payment" invisible="1"/>
+                        <field name="handoff_new_theme" invisible="1"/>
+                        <field name="handoff_custom_size" invisible="1"/>
+                        <field name="handoff_complaint" invisible="1"/>
+                        <field name="handoff_full_week" invisible="1"/>
+                        <div class="pg-sim-switch-row">
+                            <div class="pg-sim-switch-text">
+                                <b>Asistente activo</b>
+                                <span class="pg-meta">Responde a todos los mensajes nuevos</span>
+                            </div>
+                            <button name="action_set_bot_active" type="object" context="{'pegote_bot_active': False}"
+                                class="pg-switch is-on" title="Apagar el asistente" aria-label="Apagar el asistente" invisible="not bot_active"/>
+                            <button name="action_set_bot_active" type="object" context="{'pegote_bot_active': True}"
+                                class="pg-switch" title="Encender el asistente" aria-label="Encender el asistente" invisible="bot_active"/>
+                        </div>
+                        <div class="pg-sim-block">
+                            <span class="pg-sim-label">Te pasa la conversación cuando…</span>
+                            <div class="pg-sim-choices">
+                                <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'payment'}"
+                                    string="Falla un pago" class="pg-toggle is-on" invisible="not handoff_payment"/>
+                                <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'payment'}"
+                                    string="Falla un pago" class="pg-toggle" invisible="handoff_payment"/>
+                                <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'new_theme'}"
+                                    string="Piden temática nueva" class="pg-toggle is-on" invisible="not handoff_new_theme"/>
+                                <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'new_theme'}"
+                                    string="Piden temática nueva" class="pg-toggle" invisible="handoff_new_theme"/>
+                                <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'custom_size'}"
+                                    string="Medida especial" class="pg-toggle is-on" invisible="not handoff_custom_size"/>
+                                <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'custom_size'}"
+                                    string="Medida especial" class="pg-toggle" invisible="handoff_custom_size"/>
+                                <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'complaint'}"
+                                    string="Hay una queja" class="pg-toggle is-on" invisible="not handoff_complaint"/>
+                                <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'complaint'}"
+                                    string="Hay una queja" class="pg-toggle" invisible="handoff_complaint"/>
+                                <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'full_week'}"
+                                    string="Semana llena" class="pg-toggle is-on" invisible="not handoff_full_week"/>
+                                <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'full_week'}"
+                                    string="Semana llena" class="pg-toggle" invisible="handoff_full_week"/>
+                            </div>
+                        </div>
                         <div class="pg-sim-block">
                             <span class="pg-sim-label">Tono</span>
                             <div class="pg-sim-choices">
@@ -68,6 +108,17 @@
                                     </templates>
                                 </kanban>
                             </field>
+                        </div>
+                        <field name="handed_off" invisible="1"/>
+                        <div class="pg-notice pg-sim-paused" invisible="not handed_off">
+                            <div class="pg-sim-paused-text">
+                                <span>Esta conversación la lleva una persona. El asistente no contesta.</span>
+                                <field name="handoff_reason" nolabel="1" readonly="1" class="pg-sim-paused-reason"/>
+                            </div>
+                            <button name="action_resume_assistant" type="object" string="Devolver al asistente" class="pg-btn-ghost"/>
+                        </div>
+                        <div class="pg-notice" invisible="handed_off or bot_active">
+                            El asistente está apagado: no contesta a ningún mensaje.
                         </div>
                         <p class="pg-meta mb-0" invisible="message_ids">Escribe como si fueras un cliente, o abre un escenario.</p>
                         <field name="message_ids" mode="kanban" nolabel="1" readonly="1" class="o_pegote_sim_thread" invisible="not message_ids">
