@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Chips de la maqueta 3c · Asistente («Pruébalo»). La frase de Precio es la de la maqueta. -->
+    <record id="escenario_precio" model="pegote.escenario">
+        <field name="name">Precio</field>
+        <field name="sequence" eval="10"/>
+    </record>
+    <record id="escenario_precio_linea" model="pegote.escenario.linea">
+        <field name="escenario_id" ref="escenario_precio"/>
+        <field name="sequence" eval="10"/>
+        <field name="body">Hola! ¿Cuánto cuesta un cuadro con 2 personas esquiando?</field>
+    </record>
+
+    <record id="escenario_tematica" model="pegote.escenario">
+        <field name="name">Temática nueva</field>
+        <field name="sequence" eval="20"/>
+    </record>
+    <record id="escenario_tematica_linea" model="pegote.escenario.linea">
+        <field name="escenario_id" ref="escenario_tematica"/>
+        <field name="sequence" eval="10"/>
+        <field name="body">Quiero un cuadro de mi boda en la playa, con el mar de fondo.</field>
+    </record>
+
+    <record id="escenario_queja" model="pegote.escenario">
+        <field name="name">Queja</field>
+        <field name="sequence" eval="30"/>
+    </record>
+    <record id="escenario_queja_linea" model="pegote.escenario.linea">
+        <field name="escenario_id" ref="escenario_queja"/>
+        <field name="sequence" eval="10"/>
+        <field name="body">El cuadro llegó con un golpe y no es lo que pedí.</field>
+    </record>
+</odoo>

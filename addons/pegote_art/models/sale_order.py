@@ -37,9 +37,12 @@ CONVERSATION_GAP_LABELS = {
     "blocked": "una semana que no esté bloqueada",
     "room": "un hueco libre en esa semana",
     "monigotes": "la ficha de cada monigote",
+    "monigote_detail": "el pelo, la ropa y una foto de cada monigote",
+    "monigote_summary": "que el cliente confirme el resumen de los monigotes",
     "canvas_price": "el precio del lienzo a medida",
     "frame_price": "el precio del marco a medida",
     "price": "un precio calculado",
+    "customer": "el nombre, la dirección de envío, el teléfono y el DNI",
     "confirmed": "el pedido confirmado",
 }
 
@@ -173,6 +176,13 @@ class SaleOrder(models.Model):
         group_expand="_group_expand_pegote_stage",
     )
     monigote_ids = fields.One2many("pegote.monigote", "order_id", string="Monigotes", copy=True)
+    pegote_monigotes_confirmed = fields.Boolean(
+        string="Resumen de monigotes confirmado",
+        default=False,
+        copy=False,
+        tracking=True,
+        help="El cliente ha confirmado el resumen de cada monigote. Si cambia un dato, hay que confirmarlo otra vez.",
+    )
     monigote_count = fields.Integer(string="Nº de monigotes", compute="_compute_monigote_count")
 
     # Cotizador (P1.9–P1.11)
@@ -379,6 +389,7 @@ class SaleOrder(models.Model):
         previous = {order: order.pegote_stage for order in self}
         phase = vals.get("conversation_phase")
         previous_phases = {order: order.conversation_phase for order in self} if phase else {}
+        previous_qty = {order.id: order.pegote_monigote_qty for order in self} if "pegote_monigote_qty" in vals else {}
         old_weeks = self.semana_id
         was_custom = self.filtered(lambda order: order.pegote_size == CUSTOM_SIZE)
         to_reserve = self.browse()
@@ -401,6 +412,9 @@ class SaleOrder(models.Model):
                 self._pegote_check_conversation_move(previous_phases)
         else:
             result = super().write(vals)
+        if previous_qty and not self.env.context.get("pegote_keep_monigote_confirmation"):
+            changed = self.filtered(lambda order: order.pegote_monigote_qty != previous_qty.get(order.id))
+            changed._pegote_forget_monigote_confirmation()
         if stage and not sync:
             to_reserve._pegote_set_reservation()
             self._apply_pegote_stage(stage, previous)
@@ -700,6 +714,20 @@ class SaleOrder(models.Model):
             if order.activity_ids.filtered(lambda activity: activity.activity_type_id == activity_type):
                 continue
             order.activity_schedule(xmlid, user_id=order._pegote_responsible_user().id, note=note)
+
+    def _pegote_forget_monigote_confirmation(self):
+        """Un dato del monigote ha cambiado: el resumen confirmado ya no vale."""
+        confirmed = self.filtered("pegote_monigotes_confirmed")
+        if not confirmed or self.env.context.get("pegote_keep_monigote_confirmation"):
+            return
+        confirmed.with_context(pegote_keep_monigote_confirmation=True).write({"pegote_monigotes_confirmed": False})
+
+    def pegote_hand_off(self, note):
+        """Avisa a una persona para que tome la conversación. No duplica el aviso."""
+        self._pegote_schedule_once(
+            "pegote_art.mail_activity_type_handoff",
+            note,
+        )
 
     def _pegote_notify_manual_quote(self):
         """Medida especial: presupuesto manual, lo prepara una persona (P1.10)."""

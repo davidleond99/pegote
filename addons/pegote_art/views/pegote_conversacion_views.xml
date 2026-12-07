@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Simulador (P3.2) y tono/firma (P3.4). Maqueta 3c · Asistente.
+         «Asistente activo» y «Te pasa la conversación cuando…» son P3.9. -->
+    <record id="view_pegote_conversacion_form" model="ir.ui.view">
+        <field name="name">pegote.conversacion.form</field>
+        <field name="model">pegote.conversacion</field>
+        <field name="arch" type="xml">
+            <form string="Asistente" class="o_pegote_simulator">
+                <header>
+                    <button name="action_new" type="object" string="Nueva prueba" class="btn-secondary"/>
+                    <button name="action_open_save_scenario" type="object" string="Guardar escenario" class="btn-secondary"/>
+                    <button name="action_open_scenarios" type="object" string="Escenarios" class="btn-secondary"/>
+                    <button name="action_open_list" type="object" string="Pruebas anteriores" class="btn-secondary"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <span class="pg-eyebrow">Respuestas automáticas en Instagram</span>
+                        <h1>Asistente</h1>
+                        <field name="name" invisible="1"/>
+                    </div>
+                    <field name="channel" invisible="1"/>
+                    <field name="scenario_id" invisible="1"/>
+                    <div class="pg-sim-layout">
+                    <div class="pg-sim-settings" groups="pegote_art.group_pegote_admin">
+                        <field name="prompt_tone" invisible="1"/>
+                        <div class="pg-sim-block">
+                            <span class="pg-sim-label">Tono</span>
+                            <div class="pg-sim-choices">
+                                <button name="action_set_prompt_tone" type="object" context="{'pegote_tone': 'close'}"
+                                    string="Cercano" class="pg-toggle is-on" invisible="prompt_tone != 'close'"/>
+                                <button name="action_set_prompt_tone" type="object" context="{'pegote_tone': 'close'}"
+                                    string="Cercano" class="pg-toggle" invisible="prompt_tone == 'close'"/>
+                                <button name="action_set_prompt_tone" type="object" context="{'pegote_tone': 'neutral'}"
+                                    string="Neutro" class="pg-toggle is-on" invisible="prompt_tone != 'neutral'"/>
+                                <button name="action_set_prompt_tone" type="object" context="{'pegote_tone': 'neutral'}"
+                                    string="Neutro" class="pg-toggle" invisible="prompt_tone == 'neutral'"/>
+                            </div>
+                        </div>
+                        <div class="pg-sim-block">
+                            <span class="pg-sim-label">Firma</span>
+                            <field name="prompt_signature" nolabel="1" placeholder="Un abrazo, el equipo de pegote"/>
+                        </div>
+                        <div class="pg-sim-block">
+                            <field name="prompt_version_label" nolabel="1" readonly="1" class="pg-meta"/>
+                            <div class="pg-sim-actions">
+                                <button name="action_open_prompt" type="object" string="Conocimiento" class="btn-secondary"/>
+                                <button name="action_publish_prompt" type="object" string="Publicar versión" class="btn-secondary"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="pg-box pg-sim">
+                        <div class="pg-sim-head">
+                            <span class="pg-h4">Pruébalo</span>
+                            <field name="scenario_ids" mode="kanban" nolabel="1" readonly="1"
+                                context="{'pegote_conversation_id': id, 'pegote_scenario_id': scenario_id}"
+                                class="o_pegote_sim_scenarios">
+                                <kanban create="false" delete="false" can_open="0" records_draggable="0" groups_draggable="0">
+                                    <templates>
+                                        <t t-name="card">
+                                            <field name="is_loaded" invisible="1"/>
+                                            <div t-attf-class="o_pegote_scenario {{ record.is_loaded.raw_value ? 'is-loaded' : '' }}">
+                                                <button type="object" name="action_play" class="pg-toggle">
+                                                    <field name="name"/>
+                                                </button>
+                                            </div>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                            </field>
+                        </div>
+                        <p class="pg-meta mb-0" invisible="message_ids">Escribe como si fueras un cliente, o abre un escenario.</p>
+                        <field name="message_ids" mode="kanban" nolabel="1" readonly="1" class="o_pegote_sim_thread" invisible="not message_ids">
+                            <kanban create="false" delete="false" can_open="0" records_draggable="0" groups_draggable="0">
+                                <field name="role"/>
+                                <templates>
+                                    <t t-name="card">
+                                        <div t-attf-class="pg-bubble-row {{ record.role.raw_value == 'assistant' ? 'is-assistant' : '' }}">
+                                            <div t-attf-class="pg-bubble {{ record.role.raw_value == 'assistant' ? 'pg-bubble-out' : '' }}">
+                                                <field name="body"/>
+                                            </div>
+                                            <span class="pg-bubble-meta"><field name="meta"/></span>
+                                        </div>
+                                    </t>
+                                </templates>
+                            </kanban>
+                        </field>
+                        <div class="pg-sim-composer">
+                            <field name="draft_body" nolabel="1" placeholder="Escribe como si fueras un cliente…"/>
+                            <button name="action_send" type="object" string="Enviar" class="pg-btn-dark"/>
+                        </div>
+                    </div>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_pegote_conversacion_list" model="ir.ui.view">
+        <field name="name">pegote.conversacion.list</field>
+        <field name="model">pegote.conversacion</field>
+        <field name="arch" type="xml">
+            <list string="Pruebas" create="false">
+                <field name="name"/>
+                <field name="scenario_id"/>
+                <field name="message_count"/>
+                <field name="write_date" string="Último cambio"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_pegote_conversacion_search" model="ir.ui.view">
+        <field name="name">pegote.conversacion.search</field>
+        <field name="model">pegote.conversacion</field>
+        <field name="arch" type="xml">
+            <search string="Pruebas">
+                <field name="name"/>
+                <field name="scenario_id"/>
+                <filter string="Con escenario" name="with_scenario" domain="[('scenario_id', '!=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_pegote_escenario_list" model="ir.ui.view">
+        <field name="name">pegote.escenario.list</field>
+        <field name="model">pegote.escenario</field>
+        <field name="arch" type="xml">
+            <list string="Escenarios">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_pegote_escenario_form" model="ir.ui.view">
+        <field name="name">pegote.escenario.form</field>
+        <field name="model">pegote.escenario</field>
+        <field name="arch" type="xml">
+            <form string="Escenario">
+                <sheet>
+                    <div class="oe_title">
+                        <span class="pg-eyebrow">Frases del cliente, en el orden en que se envían</span>
+                        <h1><field name="name" placeholder="Nombre del escenario"/></h1>
+                    </div>
+                    <field name="line_ids">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="body" string="Mensaje del cliente"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_pegote_conversacion" model="ir.actions.act_window">
+        <field name="name">Pruebas anteriores</field>
+        <field name="res_model">pegote.conversacion</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_pegote_escenario" model="ir.actions.act_window">
+        <field name="name">Escenarios</field>
+        <field name="res_model">pegote.escenario</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_pegote_simulator_open" model="ir.actions.server">
+        <field name="name">Asistente</field>
+        <field name="model_id" ref="model_pegote_conversacion"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_simulator()</field>
+    </record>
+</odoo>

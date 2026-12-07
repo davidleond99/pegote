@@ -1,0 +1,179 @@
+"""Herramientas del asistente (P3.3).
+
+Cada una se llama aquí directamente. No hay cliente del modelo de IA ni de Stripe.
+"""
+
+import base64
+from pathlib import Path
+
+from odoo.tests import tagged
+
+from odoo.addons.pegote_art.services import tools
+
+from .common import PegoteCase, table_price
+
+
+@tagged("post_install", "-at_install", "pegote")
+class TestTools(PegoteCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.theme = cls.env["pegote.tematica"].create({"name": "Fútbol P3.3"})
+        cls.week = cls._week()
+        cls.full_week = cls._week(offset=1, capacity=0)
+
+    def _conversation(self):
+        return self.env["pegote.conversacion"].with_user(self.agent).create({"name": "Prueba P3.3"})
+
+    def _call(self, conversation, name, arguments=None):
+        return tools.call(conversation.env, name, arguments, conversation)
+
+    def test_tool_definitions_do_not_call_a_model(self):
+        source = Path(tools.__file__).read_text(encoding="utf-8")
+        self.assertNotRegex(source, r"(?im)^\s*(import|from)\s+(stripe|anthropic)\b")
+        self.assertNotRegex(source, r"\b(stripe|anthropic)\.")
+        specs = tools.definitions(self.env)
+        self.assertEqual([spec["name"] for spec in specs], list(tools.TOOL_NAMES))
+        sizes = self.env["sale.order"]._fields["pegote_size"].get_values(self.env)
+        precio = next(spec for spec in specs if spec["name"] == "precio")
+        self.assertEqual(precio["parameters"]["size"]["enum"], sizes)
+        missing = tools.call(self.env, "no_existe", {})
+        self.assertFalse(missing["ok"])
+        self.assertEqual(missing["error"], "unknown_tool")
+
+    def test_precio_matches_the_table(self):
+        quoted = tools.call(self.env, "precio", {"size": "medium", "monigotes": 2, "frame": True})
+        self.assertTrue(quoted["ok"])
+        self.assertEqual(quoted["total"], table_price("medium", 2, True))
+        self.assertEqual(quoted["monigotes"], 2)
+        self.assertFalse(quoted["manual"])
+        self.assertEqual(self.env["sale.order"].search_count([("partner_id.name", "=", "Prueba P3.3")]), 0)
+
+    def test_precio_custom_has_no_invented_amount_and_unknown_size_fails(self):
+        quoted = tools.call(self.env, "precio", {"size": "custom"})
+        self.assertTrue(quoted["ok"])
+        self.assertTrue(quoted["manual"])
+        self.assertIsNone(quoted["total"])
+        self.assertIsNone(quoted["lines"][0]["price_unit"])
+        refused = tools.call(self.env, "precio", {"size": "huge"})
+        self.assertFalse(refused["ok"])
+        self.assertEqual(refused["error"], "invalid")
+
+    def test_disponibilidad_returns_real_weeks(self):
+        result = tools.call(self.env, "disponibilidad", {"limit": 2})
+        self.assertTrue(result["ok"])
+        self.assertEqual(len(result["weeks"]), 2)
+        for row in result["weeks"]:
+            week = self.env["pegote.semana"].browse(row["id"])
+            self.assertTrue(week.exists())
+            self.assertFalse(week.blocked)
+            self.assertEqual(row["date_start"], week.date_start.isoformat())
+            self.assertGreater(row["free"], 0)
+            self.assertNotIn("€", str(row))
+
+    def test_guardar_pedido_writes_the_order_and_refuses_an_unknown_theme(self):
+        conversation = self._conversation()
+        saved = self._call(
+            conversation,
+            "guardar_pedido",
+            {"size": "medium", "monigotes": 2, "frame": False, "tematica": self.theme.name, "semana_id": self.week.id},
+        )
+        order = conversation.order_id
+        self.assertTrue(saved["ok"])
+        self.assertEqual(order.pegote_size, "medium")
+        self.assertEqual(order.pegote_monigote_qty, 2)
+        self.assertFalse(order.pegote_frame)
+        self.assertEqual(order.tematica_id, self.theme)
+        self.assertEqual(order.semana_id, self.week)
+        self.assertEqual(order.conversation_phase, "information")
+        self.assertEqual(order.pegote_channel, "manual")
+        self.assertEqual(saved["total"], table_price("medium", 2, False))
+        unknown = self._call(conversation, "guardar_pedido", {"tematica": "Boda en la playa P3.3"})
+        self.assertFalse(unknown["ok"])
+        self.assertEqual(unknown["error"], "unknown_theme")
+        self.assertFalse(self.env["pegote.tematica"].search_count([("name", "=", "Boda en la playa P3.3")]))
+        self.assertEqual(order.tematica_id, self.theme)
+        again = self._call(conversation, "guardar_pedido", {"frame": True})
+        self.assertEqual(again["order_id"], order.id)
+        self.assertTrue(order.pegote_frame)
+        self.assertEqual(again["total"], table_price("medium", 2, True))
+
+    def test_guardar_pedido_refuses_a_full_week(self):
+        conversation = self._conversation()
+        refused = self._call(conversation, "guardar_pedido", {"semana_id": self.full_week.id})
+        self.assertFalse(refused["ok"])
+        self.assertEqual(refused["error"], "no_room")
+        self.assertFalse(conversation.order_id.semana_id)
+
+    def test_guardar_monigote_creates_and_updates(self):
+        conversation = self._conversation()
+        self._call(conversation, "guardar_pedido", {"size": "small", "monigotes": 1})
+        created = self._call(conversation, "guardar_monigote", {"name": "Papá", "hair_color": "Castaño"})
+        monigote = conversation.order_id.monigote_ids
+        self.assertTrue(created["ok"])
+        self.assertEqual(monigote.name, "Papá")
+        self.assertEqual(monigote.hair_color, "Castaño")
+        photo = (
+            self.env["ir.attachment"]
+            .with_user(self.agent)
+            .create({"name": "papa.png", "datas": base64.b64encode(b"png")})
+        )
+        updated = self._call(
+            conversation,
+            "guardar_monigote",
+            {"monigote_id": monigote.id, "clothing": "Camiseta roja", "photo_ids": [photo.id]},
+        )
+        self.assertEqual(updated["clothing"], "Camiseta roja")
+        self.assertEqual(monigote.photo_ids, photo)
+        missing = self._call(conversation, "guardar_monigote", {})
+        self.assertEqual(missing["error"], "invalid")
+
+    def test_crear_pago_does_not_reserve_or_change_the_stage(self):
+        conversation = self._conversation()
+        self._call(conversation, "guardar_pedido", {})
+        order = conversation.order_id
+        early = self._call(conversation, "crear_pago")
+        self.assertFalse(early["ok"])
+        self.assertEqual(early["error"], "payment_unavailable")
+        self.assertFalse(early["ready"])
+        self.assertIn("week", early["missing"])
+        self.assertIn("price", early["missing"])
+        self.assertNotIn("url", early)
+        self._call(
+            conversation,
+            "guardar_pedido",
+            {"size": "medium", "monigotes": 1, "frame": False, "semana_id": self.week.id},
+        )
+        ready = self._call(conversation, "crear_pago")
+        self.assertFalse(ready["ok"])
+        self.assertTrue(ready["ready"])
+        self.assertFalse(ready["missing"])
+        self.assertEqual(order.pegote_stage, "inquiry")
+        self.assertFalse(order.pegote_reserved_until)
+        self.assertEqual(order.amount_total, table_price("medium", 1, False))
+
+    def test_escalar_hands_off_once_and_estado_reads_the_order(self):
+        conversation = self._conversation()
+        handed = self._call(conversation, "escalar", {"reason": "Quiere una medida que no está en la tabla"})
+        self.assertTrue(handed["ok"])
+        self.assertTrue(conversation.handed_off)
+        self.assertFalse(handed["order_id"])
+        self._call(conversation, "guardar_pedido", {"size": "custom"})
+        order = conversation.order_id
+        activity_type = self.env.ref("pegote_art.mail_activity_type_handoff")
+        activities = order.activity_ids.filtered(lambda activity: activity.activity_type_id == activity_type)
+        self.assertEqual(len(activities), 1)
+        self._call(conversation, "escalar", {"reason": "Sigue queriendo esa medida"})
+        activities = order.activity_ids.filtered(lambda activity: activity.activity_type_id == activity_type)
+        self.assertEqual(len(activities), 1)
+        status = self._call(conversation, "estado_pedido")
+        self.assertTrue(status["ok"])
+        self.assertEqual(status["order"], order.name)
+        self.assertEqual(status["stage"], "inquiry")
+        self.assertEqual(status["stage_label"], "Consulta")
+        self.assertEqual(status["phase"], "information")
+        self.assertTrue(status["manual"])
+        self.assertIsNone(status["total"])
+        self.assertNotIn("Odoo", str(status))
+        order.pegote_stage = "quote"
+        self.assertEqual(self._call(conversation, "estado_pedido")["stage_label"], "Presupuesto")

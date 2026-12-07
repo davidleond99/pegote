@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Conocimiento del asistente (P3.4). No está en la maqueta: se abre desde
+         Asistente y usa el mismo formulario que el catálogo. -->
+    <record id="view_pegote_prompt_form" model="ir.ui.view">
+        <field name="name">pegote.prompt.form</field>
+        <field name="model">pegote.prompt</field>
+        <field name="arch" type="xml">
+            <form string="Conocimiento" class="o_pegote_prompt" create="false" delete="false">
+                <header>
+                    <button name="action_publish" type="object" string="Publicar versión" class="pg-btn-dark"
+                        groups="pegote_art.group_pegote_admin"/>
+                    <button name="action_open_versions" type="object" string="Versiones" class="btn-secondary"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <span class="pg-eyebrow">Lo que sabe y cómo habla. El precio no se escribe aquí.</span>
+                        <h1>Conocimiento</h1>
+                        <field name="version_label" nolabel="1" readonly="1"/>
+                    </div>
+                    <field name="name" invisible="1"/>
+                    <div class="pg-sim-block">
+                        <span class="pg-sim-label">Tono</span>
+                        <field name="tone" invisible="1"/>
+                        <div class="pg-sim-choices">
+                            <button name="action_set_tone" type="object" context="{'pegote_tone': 'close'}"
+                                string="Cercano" class="pg-toggle is-on" invisible="tone != 'close'"/>
+                            <button name="action_set_tone" type="object" context="{'pegote_tone': 'close'}"
+                                string="Cercano" class="pg-toggle" invisible="tone == 'close'"/>
+                            <button name="action_set_tone" type="object" context="{'pegote_tone': 'neutral'}"
+                                string="Neutro" class="pg-toggle is-on" invisible="tone != 'neutral'"/>
+                            <button name="action_set_tone" type="object" context="{'pegote_tone': 'neutral'}"
+                                string="Neutro" class="pg-toggle" invisible="tone == 'neutral'"/>
+                        </div>
+                    </div>
+                    <div class="pg-sim-block">
+                        <span class="pg-sim-label">Firma</span>
+                        <field name="signature" nolabel="1" placeholder="Un abrazo, el equipo de pegote"/>
+                    </div>
+                    <div class="pg-sim-block">
+                        <span class="pg-sim-label">Cómo se presenta</span>
+                        <field name="instructions" nolabel="1"/>
+                    </div>
+                    <field name="knowledge_ids" nolabel="1">
+                        <list>
+                            <field name="sequence" widget="handle"/>
+                            <field name="kind"/>
+                            <field name="name"/>
+                        </list>
+                        <form string="Conocimiento">
+                            <sheet>
+                                <div class="oe_title">
+                                    <span class="pg-eyebrow">Sin precios y sin nombrar el software</span>
+                                    <h1><field name="name" placeholder="Título"/></h1>
+                                </div>
+                                <group>
+                                    <field name="kind"/>
+                                </group>
+                                <field name="body" nolabel="1" placeholder="Lo que el asistente puede contar"/>
+                            </sheet>
+                        </form>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_pegote_prompt_version_list" model="ir.ui.view">
+        <field name="name">pegote.prompt.version.list</field>
+        <field name="model">pegote.prompt.version</field>
+        <field name="arch" type="xml">
+            <list string="Versiones" create="false" delete="false">
+                <field name="number" string="Versión"/>
+                <field name="tone"/>
+                <field name="signature"/>
+                <field name="create_date" string="Publicada"/>
+                <field name="user_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_pegote_prompt_version_form" model="ir.ui.view">
+        <field name="name">pegote.prompt.version.form</field>
+        <field name="model">pegote.prompt.version</field>
+        <field name="arch" type="xml">
+            <form string="Versión" create="false" edit="false" delete="false">
+                <header>
+                    <button name="action_restore" type="object" string="Volver a este borrador" class="btn-secondary"
+                        groups="pegote_art.group_pegote_admin"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <span class="pg-eyebrow">Publicada. No se modifica: un cambio es otra versión.</span>
+                        <h1><field name="display_name"/></h1>
+                    </div>
+                    <group>
+                        <field name="tone"/>
+                        <field name="signature"/>
+                        <field name="user_id"/>
+                        <field name="create_date" string="Publicada"/>
+                    </group>
+                    <field name="body" nolabel="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

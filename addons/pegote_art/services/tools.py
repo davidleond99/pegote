@@ -1,0 +1,560 @@
+"""Herramientas del asistente (P3.3).
+
+Las llama el modelo, no al revés: aquí no hay cliente de IA. Cada una devuelve
+datos que ya calculan el cotizador, la capacidad o el pedido. No redactan la
+respuesta y no inventan un precio, una semana ni un enlace de pago.
+
+Stripe sigue aplazado, así que ``crear_pago`` comprueba si el pedido podría
+cobrarse y no reserva la semana ni cambia la etapa. El prompt publicado
+(P3.4) dice cuándo llamarlas; ``reply()`` todavía no llama al modelo.
+``tematica`` (P3.5) decide si se sigue o si se explica y se escala.
+``monigotes`` (P3.6) pide cada personaje por separado y el resumen que confirma
+el cliente. ``datos_cliente`` (P3.7) guarda el nombre, la dirección de envío,
+el teléfono y el DNI, y rechaza los que no valen. El resto de los escalados
+y la pausa del bot son P3.9.
+"""
+
+from odoo import fields
+
+from . import capacity, customer, monigotes, pricing, themes
+
+TOOL_NAMES = (
+    "precio",
+    "disponibilidad",
+    "guardar_pedido",
+    "tematica",
+    "guardar_monigote",
+    "monigotes",
+    "datos_cliente",
+    "crear_pago",
+    "escalar",
+    "estado_pedido",
+)
+
+# Semanas que se le pueden ofrecer de una vez. El resto se pide otra vez.
+_MAX_WEEKS = 8
+_MONIGOTE_FIELDS = ("name", "hair_color", "hair_type", "clothing", "accessories", "notes")
+_ORDER_FIELDS = {"size", "monigotes", "frame", "tematica", "semana_id"}
+# Etapas en las que todavía se puede preparar un cobro. El enlace en sí es Stripe (aplazado).
+_PAYABLE_STAGES = {"inquiry", "quote"}
+
+
+class ToolError(Exception):
+    """La herramienta no puede hacer lo que se le pide. El modelo lo explica; esto no."""
+
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+def definitions(env):
+    """Contrato que verá el modelo: nombre, qué hace y qué argumentos admite."""
+    sizes = env["sale.order"]._fields["pegote_size"].get_values(env)
+    return [
+        {
+            "name": "precio",
+            "description": "Precio de un Pegote según el catálogo. No lo guardes: solo consulta.",
+            "parameters": {
+                "size": {"type": "string", "enum": sizes},
+                "monigotes": {"type": "integer"},
+                "frame": {"type": "boolean"},
+            },
+            "required": ["size"],
+        },
+        {
+            "name": "disponibilidad",
+            "description": "Próximas semanas con hueco, de la más cercana a la más lejana.",
+            "parameters": {"limit": {"type": "integer"}},
+            "required": [],
+        },
+        {
+            "name": "guardar_pedido",
+            "description": "Crea o actualiza el pedido de esta conversación. No inventa temáticas.",
+            "parameters": {
+                "size": {"type": "string", "enum": sizes},
+                "monigotes": {"type": "integer"},
+                "frame": {"type": "boolean"},
+                "tematica": {"type": "string"},
+                "semana_id": {"type": "integer"},
+            },
+            "required": [],
+        },
+        {
+            "name": "tematica",
+            "description": (
+                "Decide una temática o un fondo. Si está en el catálogo, la guarda y se sigue. "
+                "Si es nueva o el fondo es figurativo, explica y pasa la conversación a una persona. "
+                "No crea temáticas."
+            ),
+            "parameters": {
+                "name": {"type": "string"},
+                "fondo": {"type": "string"},
+            },
+            "required": [],
+        },
+        {
+            "name": "guardar_monigote",
+            "description": "Crea o actualiza la ficha de un monigote del pedido de esta conversación.",
+            "parameters": {
+                "monigote_id": {"type": "integer"},
+                "name": {"type": "string"},
+                "hair_color": {"type": "string"},
+                "hair_type": {"type": "string"},
+                "clothing": {"type": "string"},
+                "accessories": {"type": "string"},
+                "notes": {"type": "string"},
+                "photo_ids": {"type": "array"},
+            },
+            "required": [],
+        },
+        {
+            "name": "monigotes",
+            "description": (
+                "Dice qué falta del siguiente monigote, de uno en uno. "
+                "Cuando están todos, devuelve el resumen. "
+                "Con confirmar, el cliente acepta ese resumen. No inventa datos ni precios."
+            ),
+            "parameters": {"confirmar": {"type": "boolean"}},
+            "required": [],
+        },
+        {
+            "name": "datos_cliente",
+            "description": (
+                "Guarda el nombre, la dirección de envío, el teléfono y el DNI del cliente. "
+                "Si falta alguno, el mensaje dice cuál toca. "
+                "Rechaza un teléfono, un código postal o un DNI que no valen. No inventa datos ni precios."
+            ),
+            "parameters": {
+                "name": {"type": "string"},
+                "street": {"type": "string"},
+                "zip": {"type": "string"},
+                "city": {"type": "string"},
+                "phone": {"type": "string"},
+                "vat": {"type": "string"},
+            },
+            "required": [],
+        },
+        {
+            "name": "crear_pago",
+            "description": "Comprueba si el pedido puede cobrarse. No crea un enlace ni reserva la semana.",
+            "parameters": {},
+            "required": [],
+        },
+        {
+            "name": "escalar",
+            "description": "Pasa la conversación a una persona y deja el motivo.",
+            "parameters": {"reason": {"type": "string"}},
+            "required": ["reason"],
+        },
+        {
+            "name": "estado_pedido",
+            "description": "Etapa, fase y precio del pedido de esta conversación, tal como están.",
+            "parameters": {},
+            "required": [],
+        },
+    ]
+
+
+def call(env, name, arguments=None, conversation=None):
+    """Ejecuta una herramienta. ``arguments`` es un diccionario, no texto del cliente."""
+    if name not in TOOL_NAMES:
+        return _fail(env, "unknown_tool", env._("No existe esa herramienta."))
+    arguments = arguments or {}
+    if not isinstance(arguments, dict):
+        return _fail(env, "invalid", env._("Los argumentos tienen que ser un diccionario."))
+    try:
+        return _TOOLS[name](env, arguments, conversation)
+    except ToolError as error:
+        return {"ok": False, "error": error.code, "message": error.message}
+
+
+def _fail(env, code, message):
+    return {"ok": False, "error": code, "message": message}
+
+
+def _reject_unknown(env, arguments, allowed):
+    unknown = sorted(set(arguments) - set(allowed))
+    if unknown:
+        raise ToolError("unknown_argument", env._("Argumento no admitido: %(name)s.", name=", ".join(unknown)))
+
+
+def _integer(env, value, label):
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ToolError("invalid", env._("%(label)s tiene que ser un número entero.", label=label))
+    return value
+
+
+def _text(env, value, label):
+    if not isinstance(value, str):
+        raise ToolError("invalid", env._("%(label)s tiene que ser un texto.", label=label))
+    text = value.strip()
+    if not text:
+        raise ToolError("invalid", env._("%(label)s no puede estar vacío.", label=label))
+    return text
+
+
+def _boolean(env, value, label):
+    if not isinstance(value, bool):
+        raise ToolError("invalid", env._("%(label)s tiene que ser sí o no.", label=label))
+    return value
+
+
+def _need_conversation(env, conversation):
+    if not conversation:
+        raise ToolError("no_conversation", env._("Falta la conversación."))
+    conversation.ensure_one()
+    return conversation
+
+
+def _order(env, conversation):
+    conversation = _need_conversation(env, conversation)
+    if not conversation.order_id:
+        raise ToolError("no_order", conversation.env._("Esta conversación todavía no tiene pedido."))
+    return conversation.order_id
+
+
+def _ensure_order(env, conversation):
+    conversation = _need_conversation(env, conversation)
+    if conversation.order_id:
+        return conversation.order_id
+    env = conversation.env
+    if not conversation.partner_id:
+        conversation.partner_id = env["res.partner"].create({"name": conversation.name or env._("Cliente")})
+    channel = "instagram" if conversation.channel == "instagram" else "manual"
+    order = env["sale.order"].create(
+        {
+            "partner_id": conversation.partner_id.id,
+            "pegote_channel": channel,
+            "user_id": env.user.id,
+        }
+    )
+    conversation.order_id = order
+    _remind_handoff(conversation, order)
+    return order
+
+
+def _remind_handoff(conversation, order):
+    if conversation.handed_off and conversation.handoff_reason:
+        order.pegote_hand_off(conversation.handoff_reason)
+
+
+def _theme(env, value):
+    if isinstance(value, bool):
+        raise ToolError("invalid", env._("La temática no es válida."))
+    if isinstance(value, int):
+        theme = env["pegote.tematica"].browse(value).exists()
+    elif isinstance(value, str) and value.strip():
+        theme = env["pegote.tematica"].search([("name", "=", value.strip())], limit=1)
+    else:
+        raise ToolError("invalid", env._("La temática no es válida."))
+    if not theme:
+        raise ToolError(
+            "unknown_theme",
+            env._("Esa temática no está en el catálogo. No se crea una nueva desde aquí."),
+        )
+    return theme
+
+
+def _week(env, week_id, order):
+    week_id = _integer(env, week_id, env._("La semana"))
+    week = env["pegote.semana"].browse(week_id).exists()
+    if not week:
+        raise ToolError("not_found", env._("Esa semana no existe."))
+    if week.blocked:
+        raise ToolError("blocked", env._("Esa semana está bloqueada."))
+    if not capacity.has_room(week, exclude_orders=order):
+        raise ToolError("no_room", env._("Esa semana no tiene hueco."))
+    return week
+
+
+def _quote_payload(order):
+    if not order.pegote_size:
+        return {"total": None, "currency": None, "manual": False}
+    quote = order._pegote_get_quote()
+    return {
+        "total": quote.total,
+        "currency": quote.currency.name if quote.priced else None,
+        "manual": quote.manual,
+    }
+
+
+def _precio(env, arguments, conversation):
+    _reject_unknown(env, arguments, {"size", "monigotes", "frame"})
+    if "size" not in arguments:
+        raise ToolError("invalid", env._("Falta el tamaño."))
+    size = arguments["size"]
+    monigotes = arguments.get("monigotes", pricing.INCLUDED_MONIGOTES)
+    frame = arguments.get("frame", False)
+    if "monigotes" in arguments:
+        monigotes = _integer(env, monigotes, env._("El número de monigotes"))
+    if "frame" in arguments:
+        frame = _boolean(env, frame, env._("El marco"))
+    try:
+        quote = pricing.compute_quote(env, size, monigotes, frame)
+    except pricing.PricingError as error:
+        raise ToolError("invalid", str(error)) from error
+    payload = quote.as_dict()
+    payload["ok"] = True
+    return payload
+
+
+def _disponibilidad(env, arguments, conversation):
+    _reject_unknown(env, arguments, {"limit"})
+    limit = arguments.get("limit", 4)
+    if "limit" in arguments:
+        limit = _integer(env, limit, env._("El límite"))
+    if not 1 <= limit <= _MAX_WEEKS:
+        raise ToolError("invalid", env._("El límite tiene que estar entre 1 y %(max)s.", max=_MAX_WEEKS))
+    weeks = []
+    for week in capacity.available_weeks(env, limit=limit):
+        weeks.append(
+            {
+                "id": week.id,
+                "name": week.name,
+                "date_start": fields.Date.to_string(week.date_start),
+                "date_end": fields.Date.to_string(week.date_end),
+                "free": capacity.free_count(week),
+            }
+        )
+    return {"ok": True, "weeks": weeks}
+
+
+def _guardar_pedido(env, arguments, conversation):
+    _reject_unknown(env, arguments, _ORDER_FIELDS)
+    order = _ensure_order(env, conversation)
+    vals = {}
+    if "size" in arguments:
+        size = arguments["size"]
+        if size not in order._fields["pegote_size"].get_values(env):
+            raise ToolError("invalid", env._("Tamaño desconocido."))
+        vals["pegote_size"] = size
+    if "monigotes" in arguments:
+        monigotes = _integer(env, arguments["monigotes"], env._("El número de monigotes"))
+        if monigotes < pricing.INCLUDED_MONIGOTES:
+            raise ToolError("invalid", env._("Un Pegote lleva al menos un monigote."))
+        vals["pegote_monigote_qty"] = monigotes
+    if "frame" in arguments:
+        vals["pegote_frame"] = _boolean(env, arguments["frame"], env._("El marco"))
+    if "tematica" in arguments:
+        vals["tematica_id"] = _theme(env, arguments["tematica"]).id
+    if "semana_id" in arguments:
+        vals["semana_id"] = _week(env, arguments["semana_id"], order).id
+    if vals:
+        order.write(vals)
+    payload = {
+        "ok": True,
+        "order_id": order.id,
+        "order": order.name,
+        "size": order.pegote_size or None,
+        "monigotes": order.pegote_monigote_qty,
+        "frame": order.pegote_frame,
+        "tematica_id": order.tematica_id.id or None,
+        "semana_id": order.semana_id.id or None,
+        "phase": order.conversation_phase,
+    }
+    payload.update(_quote_payload(order))
+    return payload
+
+
+def _photos(env, photo_ids, monigote):
+    if isinstance(photo_ids, bool) or not isinstance(photo_ids, list):
+        raise ToolError("invalid", env._("Las fotos tienen que ser una lista."))
+    if not all(isinstance(photo_id, int) and not isinstance(photo_id, bool) for photo_id in photo_ids):
+        raise ToolError("invalid", env._("Cada foto tiene que ser un identificador."))
+    photos = env["ir.attachment"].browse(photo_ids).exists()
+    if len(photos) != len(set(photo_ids)):
+        raise ToolError("not_found", env._("Alguna foto no existe."))
+    taken = photos.filtered(
+        lambda photo, current=monigote: photo.res_model == current._name and photo.res_id and photo.res_id != current.id
+    )
+    if taken:
+        raise ToolError("not_found", env._("Alguna foto ya pertenece a otro monigote."))
+    return photos
+
+
+def _guardar_monigote(env, arguments, conversation):
+    allowed = {"monigote_id", "photo_ids", *_MONIGOTE_FIELDS}
+    _reject_unknown(env, arguments, allowed)
+    order = _order(env, conversation)
+    vals = {}
+    for fname in _MONIGOTE_FIELDS:
+        if fname in arguments:
+            vals[fname] = _text(env, arguments[fname], env._("El dato del monigote"))
+    monigote = env["pegote.monigote"]
+    if "monigote_id" in arguments:
+        monigote = order.monigote_ids.browse(_integer(env, arguments["monigote_id"], env._("El monigote"))).exists()
+        if monigote not in order.monigote_ids:
+            raise ToolError("not_found", env._("Ese monigote no es de este pedido."))
+        if vals:
+            monigote.write(vals)
+    else:
+        if "name" not in vals:
+            raise ToolError("invalid", env._("El monigote necesita un nombre."))
+        monigote = env["pegote.monigote"].create({"order_id": order.id, **vals})
+    if "photo_ids" in arguments:
+        photos = _photos(env, arguments["photo_ids"], monigote)
+        monigote.photo_ids = photos
+    return {
+        "ok": True,
+        "monigote_id": monigote.id,
+        "name": monigote.name or None,
+        "hair_color": monigote.hair_color or None,
+        "hair_type": monigote.hair_type or None,
+        "clothing": monigote.clothing or None,
+        "accessories": monigote.accessories or None,
+        "notes": monigote.notes or None,
+        "photo_ids": monigote.photo_ids.ids,
+    }
+
+
+def _payment_gaps(order):
+    missing = []
+    if order.pegote_stage not in _PAYABLE_STAGES:
+        missing.append("stage")
+    week = order.semana_id
+    if not week:
+        missing.append("week")
+    elif week.blocked:
+        missing.append("blocked")
+    elif not capacity.has_room(week, exclude_orders=order):
+        missing.append("room")
+    if not order.pegote_size or not order._pegote_get_quote().priced:
+        missing.append("price")
+    return missing
+
+
+def _crear_pago(env, arguments, conversation):
+    _reject_unknown(env, arguments, set())
+    order = _order(env, conversation)
+    missing = _payment_gaps(order)
+    return {
+        "ok": False,
+        "error": "payment_unavailable",
+        "ready": not missing,
+        "missing": missing,
+        "stage": order.pegote_stage,
+        "message": env._("El enlace de pago todavía no está disponible."),
+    }
+
+
+def _tematica(env, arguments, conversation):
+    _reject_unknown(env, arguments, {"name", "fondo"})
+    if "name" not in arguments and "fondo" not in arguments:
+        raise ToolError("invalid", env._("Falta la temática o el fondo."))
+    name = _text(env, arguments["name"], env._("La temática")) if "name" in arguments else None
+    background = _text(env, arguments["fondo"], env._("El fondo")) if "fondo" in arguments else None
+    decision = themes.assess(env, name=name, background=background)
+    conversation = _need_conversation(env, conversation)
+    order = conversation.order_id
+    if decision["tematica_id"] or decision["escalate"]:
+        order = _ensure_order(env, conversation)
+    if decision["tematica_id"]:
+        order.tematica_id = decision["tematica_id"]
+    if decision["escalate"]:
+        conversation.write({"handed_off": True, "handoff_reason": decision["reason"]})
+        order.pegote_hand_off(_handoff_note(env, decision))
+    return {
+        "ok": True,
+        "result": decision["result"],
+        "escalate": decision["escalate"],
+        "message": decision["message"],
+        "tematica_id": order.tematica_id.id if order and order.tematica_id else None,
+        "tematica": order.tematica_id.name if order and order.tematica_id else None,
+        "handed_off": conversation.handed_off,
+    }
+
+
+def _handoff_note(env, decision):
+    if not decision["message"]:
+        return decision["reason"]
+    return env._(
+        "%(reason)s\n\nDile al cliente: %(message)s",
+        reason=decision["reason"],
+        message=decision["message"],
+    )
+
+
+def _monigotes(env, arguments, conversation):
+    _reject_unknown(env, arguments, {"confirmar"})
+    confirm = None
+    if "confirmar" in arguments:
+        confirm = _boolean(env, arguments["confirmar"], env._("La confirmación"))
+    order = _order(env, conversation)
+    if confirm is True:
+        if not monigotes.complete(order):
+            payload = monigotes.status(order)
+            payload.update(ok=False, error="incomplete")
+            return payload
+        order.pegote_monigotes_confirmed = True
+    elif confirm is False:
+        order._pegote_forget_monigote_confirmation()
+    payload = monigotes.status(order)
+    payload["ok"] = True
+    return payload
+
+
+_CUSTOMER_FIELDS = {
+    "name": "El nombre",
+    "street": "La dirección",
+    "zip": "El código postal",
+    "city": "La ciudad",
+    "phone": "El teléfono",
+    "vat": "El DNI",
+}
+
+
+def _datos_cliente(env, arguments, conversation):
+    _reject_unknown(env, arguments, set(_CUSTOMER_FIELDS))
+    order = _order(env, conversation)
+    values = {}
+    for key, label in _CUSTOMER_FIELDS.items():
+        if key in arguments:
+            values[key] = _text(env, arguments[key], env._(label))
+    return customer.apply(order, values)
+
+
+def _escalar(env, arguments, conversation):
+    _reject_unknown(env, arguments, {"reason"})
+    conversation = _need_conversation(env, conversation)
+    if "reason" not in arguments:
+        raise ToolError("invalid", env._("Falta el motivo."))
+    reason = _text(env, arguments["reason"], env._("El motivo"))
+    conversation.write({"handed_off": True, "handoff_reason": reason})
+    if conversation.order_id:
+        conversation.order_id.pegote_hand_off(reason)
+    return {"ok": True, "handed_off": True, "order_id": conversation.order_id.id or None}
+
+
+def _estado_pedido(env, arguments, conversation):
+    _reject_unknown(env, arguments, set())
+    order = _order(env, conversation)
+    stage = order._get_pegote_portal_stage()
+    phases = dict(order._fields["conversation_phase"]._description_selection(env))
+    week = order._get_pegote_week_range() or None
+    payload = {
+        "ok": True,
+        "order_id": order.id,
+        "order": order.name,
+        "stage": order.pegote_stage,
+        "stage_label": stage["label"],
+        "phase": order.conversation_phase,
+        "phase_label": phases[order.conversation_phase],
+        "week": week,
+    }
+    payload.update(_quote_payload(order))
+    return payload
+
+
+_TOOLS = {
+    "precio": _precio,
+    "disponibilidad": _disponibilidad,
+    "guardar_pedido": _guardar_pedido,
+    "tematica": _tematica,
+    "guardar_monigote": _guardar_monigote,
+    "monigotes": _monigotes,
+    "datos_cliente": _datos_cliente,
+    "crear_pago": _crear_pago,
+    "escalar": _escalar,
+    "estado_pedido": _estado_pedido,
+}

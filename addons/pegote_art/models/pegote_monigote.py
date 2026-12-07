@@ -13,6 +13,7 @@ _PRINTABLE_PHOTO_MAGIC = frozenset({b"i", b"/", b"R"})
 
 # Campos del monigote cuyo cambio queda en el historial del pedido (P1.6).
 MONIGOTE_LOGGED_FIELDS = ("name", "hair_color", "hair_type", "clothing", "accessories", "notes")
+_SUMMARY_FIELDS = {*MONIGOTE_LOGGED_FIELDS, "photo_ids", "sequence"}
 
 
 class PegoteMonigote(models.Model):
@@ -74,6 +75,7 @@ class PegoteMonigote(models.Model):
         if not self.env.context.get("pegote_monigote_nolog"):
             # Más fichas que monigotes presupuestados: el cotizador sube el número (P1.11).
             monigotes.order_id.filtered("pegote_size")._pegote_update_quote_lines()
+        monigotes.order_id._pegote_forget_monigote_confirmation()
         return monigotes
 
     def write(self, vals):
@@ -86,6 +88,8 @@ class PegoteMonigote(models.Model):
             # El nombre lleva el puesto del monigote: un cambio reordena a los demás del pedido.
             (orders | self.order_id).monigote_ids._name_photos()
         self._log_changes(before)
+        if _SUMMARY_FIELDS & set(vals):
+            self.order_id._pegote_forget_monigote_confirmation()
         return result
 
     def unlink(self):
@@ -98,6 +102,7 @@ class PegoteMonigote(models.Model):
         orders.exists().monigote_ids._name_photos()
         orders = orders.exists()
         orders._log_monigote_lines({order: lines_by_order[order] for order in orders}, self.env._("Monigote quitado"))
+        orders._pegote_forget_monigote_confirmation()
         return result
 
     # --- Historial en el pedido (P1.6) -------------------------------------------------
