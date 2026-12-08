@@ -5,6 +5,7 @@ from . import (
     pegote_conversacion,
     pegote_escenario,
     pegote_espera,
+    pegote_instagram,
     pegote_monigote,
     pegote_prompt,
     pegote_semana,

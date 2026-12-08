@@ -28,6 +28,9 @@ services:
       # responde con un texto fijo. PEGOTE_RUN_EVAL=1 activa la batería de conversaciones (scripts/eval.sh).
       PEGOTE_CLAUDE_API_KEY: ${PEGOTE_CLAUDE_API_KEY:-}
       PEGOTE_RUN_EVAL: ${PEGOTE_RUN_EVAL:-}
+      # Webhook de Instagram (P4.2). Vacías, no se acepta ningún aviso.
+      PEGOTE_META_APP_SECRET: ${PEGOTE_META_APP_SECRET:-}
+      PEGOTE_META_VERIFY_TOKEN: ${PEGOTE_META_VERIFY_TOKEN:-}
     volumes:
       - ./vendor/odoo:/opt/odoo:ro
       - ./addons:/mnt/extra-addons:ro

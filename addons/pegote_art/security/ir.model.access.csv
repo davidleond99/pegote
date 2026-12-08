@@ -10,6 +10,8 @@ access_pegote_tematica_elemento_admin,pegote.tematica.elemento administrador,mod
 access_pegote_espera_agent,pegote.espera agente,model_pegote_espera,group_pegote_agent,1,1,1,1
 access_pegote_espera_admin,pegote.espera administrador,model_pegote_espera,group_pegote_admin,1,1,1,1
 access_pegote_taller_settings_admin,pegote.taller.settings administrador,model_pegote_taller_settings,group_pegote_admin,1,1,1,0
+access_pegote_instagram_evento_agent,pegote.instagram.evento agente,model_pegote_instagram_evento,group_pegote_agent,1,0,0,0
+access_pegote_instagram_evento_admin,pegote.instagram.evento administrador,model_pegote_instagram_evento,group_pegote_admin,1,0,0,0
 access_pegote_conversacion_agent,pegote.conversacion agente,model_pegote_conversacion,group_pegote_agent,1,1,1,1
 access_pegote_conversacion_admin,pegote.conversacion administrador,model_pegote_conversacion,group_pegote_admin,1,1,1,1
 access_pegote_mensaje_agent,pegote.mensaje agente,model_pegote_mensaje,group_pegote_agent,1,1,1,1

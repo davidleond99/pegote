@@ -6,9 +6,10 @@ from ..services import escalation
 from ..services.engine import reply
 from ..services.prompt import TONES
 
-# Canal ficticio del simulador. Instagram (H4) se añade aquí y llama a la misma puerta.
+# El simulador es un canal ficticio. Instagram entra por el webhook (P4.2) y usa la misma puerta.
 CONVERSATION_CHANNELS = [
     ("simulator", "Simulador"),
+    ("instagram", "Instagram"),
 ]
 
 MESSAGE_ROLES = [
@@ -38,8 +39,9 @@ class PegoteConversacion(models.Model):
         required=True,
         default="simulator",
         index=True,
-        help="El simulador es un canal ficticio. Instagram usará el mismo asistente.",
+        help="El simulador es un canal ficticio. Instagram usa el mismo asistente.",
     )
+    instagram_user_id = fields.Char(string="ID de Instagram", index=True, copy=False)
     scenario_id = fields.Many2one("pegote.escenario", string="Escenario", ondelete="set null", index=True)
     partner_id = fields.Many2one("res.partner", string="Cliente", ondelete="set null", index=True)
     order_id = fields.Many2one("sale.order", string="Pedido", ondelete="set null", index=True, copy=False)
@@ -128,16 +130,20 @@ class PegoteConversacion(models.Model):
     @api.model
     def action_open_simulator(self):
         """Abre la prueba más reciente, o una nueva si todavía no hay ninguna."""
-        conversation = self.search([("message_ids", "!=", False)], limit=1)
+        simulator = [("channel", "=", "simulator")]
+        conversation = self.search([*simulator, ("message_ids", "!=", False)], limit=1)
         if not conversation:
-            conversation = self.search([], limit=1)
+            conversation = self.search(simulator, limit=1)
         if not conversation:
             conversation = self.create({})
         return conversation._action_open()
 
     def action_new(self):
         """Empieza una prueba vacía. Si la última no se usó, la reutiliza."""
-        reusable = self.search([("message_ids", "=", False), ("draft_body", "in", [False, ""])], limit=1)
+        reusable = self.search(
+            [("channel", "=", "simulator"), ("message_ids", "=", False), ("draft_body", "in", [False, ""])],
+            limit=1,
+        )
         conversation = reusable or self.create({})
         if conversation.name != NEW_CONVERSATION_NAME or conversation.scenario_id:
             conversation.write({"name": NEW_CONVERSATION_NAME, "scenario_id": False, "draft_body": False})
@@ -156,22 +162,33 @@ class PegoteConversacion(models.Model):
         self.draft_body = False
 
     def post_customer_text(self, text):
-        """Puerta única: guarda lo que escribe el cliente y responde el motor.
+        """Guarda lo que escribe el cliente y responde el motor.
 
-        El simulador la usa hoy. Instagram (H4) tiene que usar esta misma, no otra.
+        El simulador lo hace en el momento. Instagram guarda en el webhook y responde
+        después, con ``answer_customer``, para no retener la petición de Meta.
         """
+        self.ensure_one()
+        self.store_customer_text(text)
+        return self.answer_customer()
+
+    def store_customer_text(self, text, author=True):
+        """Guarda un mensaje del cliente. Sin autor si llega de Instagram (nadie del equipo lo escribió)."""
         self.ensure_one()
         body = (text or "").strip()
         if not body:
             raise UserError(self.env._("Escribe el mensaje del cliente antes de enviarlo."))
-        self.env["pegote.mensaje"].create(
+        return self.env["pegote.mensaje"].create(
             {
                 "conversation_id": self.id,
                 "role": "customer",
                 "body": body,
-                "user_id": self.env.user.id,
+                "user_id": self.env.user.id if author else False,
             }
         )
+
+    def answer_customer(self):
+        """Respuesta del motor al último mensaje del cliente."""
+        self.ensure_one()
         answer = (reply(self) or "").strip()
         if answer:
             self.env["pegote.mensaje"].create({"conversation_id": self.id, "role": "assistant", "body": answer})
