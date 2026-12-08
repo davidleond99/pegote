@@ -10,12 +10,14 @@ monigote, con su foto y el resumen que confirma el cliente, lo lleva
 ``monigotes`` (P3.6). El nombre, la dirección de envío, el teléfono y el DNI
 los guarda ``datos_cliente`` (P3.7). En qué punto está el pedido y qué viene
 después lo dice ``estado_pedido`` (P3.8). Si el asistente está apagado o la
-conversación la lleva una persona, no contesta (P3.9).
+conversación la lleva una persona, no contesta (P3.9). Con la clave de la API
+(``PEGOTE_CLAUDE_API_KEY``) contesta el modelo con las herramientas (P3.10);
+sin ella, un texto fijo que no inventa nada.
 """
 
-from . import escalation
+from . import escalation, llm
 
-# Lo que diría el asistente mientras el modelo no llama a las herramientas.
+# Lo que dice el asistente cuando no hay clave de la API: no inventa nada.
 PENDING_REPLY = (
     "He leído tu mensaje. El precio y la semana te los confirmo en cuanto pueda "
     "decirte los de verdad, sin inventármelos."
@@ -28,7 +30,14 @@ def reply(conversation):
     Vacío si el asistente está en pausa (P3.9): apagado, o la conversación la
     lleva una persona. Entonces no se contesta nada.
     """
+    return reply_with_trace(conversation).text
+
+
+def reply_with_trace(conversation):
+    """Igual que ``reply``, con las herramientas usadas (para la batería de conversaciones)."""
     conversation.ensure_one()
     if escalation.is_paused(conversation):
-        return ""
-    return PENDING_REPLY
+        return llm.Result(text="")
+    if not llm.configured():
+        return llm.Result(text=PENDING_REPLY)
+    return llm.respond(conversation)

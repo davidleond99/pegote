@@ -67,6 +67,10 @@ STATUS_RULE = (
     "No le des una etapa, una semana ni un plazo que la herramienta no diga. "
     "Si no encuentra su pedido, no lo busques por el nombre de otra persona."
 )
+FORMAT_RULE = (
+    "Escribes por mensaje directo de Instagram: mensajes cortos, en texto plano, sin títulos, "
+    "sin negritas y sin listas largas. Una pregunta cada vez. Responde siempre en español."
+)
 ESCALATION_RULE = (
     "Si el cliente se queja, pide algo que no hacemos o quiere hablar con una persona, "
     "llama a escalar con el motivo y dile el mensaje que devuelve. "
@@ -138,6 +142,7 @@ def assemble(prompt):
     parts.append(CUSTOMER_RULE)
     parts.append(STATUS_RULE)
     parts.append(ESCALATION_RULE)
+    parts.append(FORMAT_RULE)
     catalog = env["pegote.tematica"].search([])
     if catalog:
         parts.append("Temáticas del catálogo:\n" + "\n".join(f"- {theme.name}" for theme in catalog))

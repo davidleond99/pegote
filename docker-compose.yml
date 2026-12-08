@@ -23,6 +23,11 @@ services:
         condition: service_healthy
     ports:
       - "8069:8069"
+    environment:
+      # Asistente (P3.10): clave de la API de Claude. Se pone en .env (ignorado); vacía, el asistente
+      # responde con un texto fijo. PEGOTE_RUN_EVAL=1 activa la batería de conversaciones (scripts/eval.sh).
+      PEGOTE_CLAUDE_API_KEY: ${PEGOTE_CLAUDE_API_KEY:-}
+      PEGOTE_RUN_EVAL: ${PEGOTE_RUN_EVAL:-}
     volumes:
       - ./vendor/odoo:/opt/odoo:ro
       - ./addons:/mnt/extra-addons:ro
