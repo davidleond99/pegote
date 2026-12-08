@@ -1,0 +1,3 @@
+# Dependencias Python de Pegote que no trae la imagen de Odoo.
+# SDK oficial de Claude (asistente, P3.10). Versión fijada: se sube a mano y se prueba.
+anthropic==2.17.0

@@ -24,6 +24,7 @@ ALWAYS = [
     ("figurative", "Fondo figurativo"),
     ("out_of_scope", "Fuera de alcance"),
     ("person", "Pide hablar con una persona"),
+    ("assistant_error", "El asistente no pudo responder"),
 ]
 
 # Motivos que el asistente puede dar al llamar a ``escalar``. Los demás los detecta el código.

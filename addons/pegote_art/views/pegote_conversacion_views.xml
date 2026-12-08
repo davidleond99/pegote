@@ -208,6 +208,7 @@
         <field name="name">Pruebas anteriores</field>
         <field name="res_model">pegote.conversacion</field>
         <field name="view_mode">list,form</field>
+        <field name="domain">[('channel', '=', 'simulator')]</field>
     </record>
 
     <record id="action_pegote_escenario" model="ir.actions.act_window">

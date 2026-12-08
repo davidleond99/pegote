@@ -55,12 +55,22 @@ REQUIRED_FIELDS = {
     "pegote.conversacion": {
         "name": True,
         "channel": True,
+        "instagram_user_id": False,
         "scenario_id": False,
         "draft_body": False,
         "partner_id": False,
         "order_id": False,
         "handed_off": False,
         "handoff_reason": False,
+    },
+    "pegote.instagram.evento": {
+        "mid": True,
+        "sender_id": True,
+        "body": False,
+        "has_media": False,
+        "media": False,
+        "state": True,
+        "conversation_id": False,
     },
     "pegote.mensaje": {"conversation_id": True, "role": True, "body": True, "user_id": False},
     "pegote.escenario": {"name": True, "sequence": False, "active": False},
@@ -141,6 +151,14 @@ ACCESS_MATRIX = {
     "pegote.mensaje": {
         "agent": "rwcu",
         "admin": "rwcu",
+        "salesman": "",
+        "internal": "",
+        "portal": "",
+        "portal_other": "",
+    },
+    "pegote.instagram.evento": {
+        "agent": "r",
+        "admin": "r",
         "salesman": "",
         "internal": "",
         "portal": "",
@@ -232,6 +250,9 @@ class TestModelRules(TransactionCase):
             "pegote.mensaje": cls.env["pegote.mensaje"].create(
                 {"conversation_id": conversation.id, "role": "customer", "body": "Hola"}
             ),
+            "pegote.instagram.evento": cls.env["pegote.instagram.evento"].create(
+                {"mid": "p17-mid", "sender_id": "ig-p17"}
+            ),
             "pegote.escenario": scenario,
             "pegote.escenario.linea": cls.env["pegote.escenario.linea"].create(
                 {"escenario_id": scenario.id, "body": "Hola"}
@@ -269,6 +290,8 @@ class TestModelRules(TransactionCase):
             return {"semana_id": week.id, "order_id": self.order.id}
         if model == "pegote.mensaje":
             return {"conversation_id": self.records["pegote.conversacion"].id, "role": "customer", "body": "Hola"}
+        if model == "pegote.instagram.evento":
+            return {"mid": "p17-mid-nuevo", "sender_id": "ig-nuevo"}
         if model == "pegote.escenario.linea":
             return {"escenario_id": self.records["pegote.escenario"].id, "body": "Hola"}
         if model == "pegote.conocimiento":
