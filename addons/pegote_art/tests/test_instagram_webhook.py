@@ -57,6 +57,13 @@ def _notice(mid="m-1", sender="1789", text="Hola", echo=False, attachments=None,
 
 @tagged("post_install", "-at_install", "pegote")
 class TestInstagramWebhook(PegoteCase):
+    def setUp(self):
+        super().setUp()
+        # Aunque el entorno tenga token de página, estos tests no escriben en Instagram.
+        patcher = patch.dict(os.environ, {instagram.ACCESS_TOKEN_ENV: ""})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def _accept(self, payload, secret=SECRET):
         raw = _raw(payload)
         with patch.dict(os.environ, {instagram.APP_SECRET_ENV: secret, instagram.VERIFY_TOKEN_ENV: TOKEN}):
@@ -361,6 +368,9 @@ class TestInstagramWebhookHttp(HttpCase):
         super().setUp()
         # Sin sesión, y con varias bases pegote_*, Odoo no elige ninguna y el aviso da 404.
         self.authenticate(None, None)
+        patcher = patch.dict(os.environ, {instagram.ACCESS_TOKEN_ENV: ""})
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     @classmethod
     def tearDownClass(cls):

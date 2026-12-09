@@ -16,7 +16,8 @@ class PegoteInstagramEvento(models.Model):
     El webhook lo guarda y responde enseguida. La foto se descarga en esa
     misma petición, porque el enlace caduca (P4.3). El cron llama al asistente
     después, fuera de la petición. El ID de Instagram queda en el contacto
-    y en la conversación (P4.4). El pedido usa ese mismo contacto.
+    y en la conversación (P4.4). El pedido usa ese mismo contacto. La respuesta
+    se envía entonces, si la ventana de 24 horas sigue abierta (P4.5).
     """
 
     _name = "pegote.instagram.evento"
@@ -60,6 +61,7 @@ class PegoteInstagramEvento(models.Model):
 
     def _accept_one(self, item):
         conversation = self._conversation_for(item["sender_id"])
+        conversation.instagram_customer_at = instagram.received_at(item.get("timestamp"))
         if item["body"]:
             conversation.store_customer_text(item["body"], author=False)
         event = self.sudo().create(
@@ -115,6 +117,16 @@ class PegoteInstagramEvento(models.Model):
 
     def _reply(self):
         self.ensure_one()
-        if self.conversation_id and (self.body or "").strip():
-            self.conversation_id.answer_customer()
+        conversation = self.conversation_id
+        if conversation and (self.body or "").strip():
+            before = len(conversation.message_ids)
+            conversation.answer_customer()
+            fresh = conversation.message_ids[before:].filtered(lambda message: message.role == "assistant")
+            if fresh:
+                instagram.deliver(
+                    self.env,
+                    conversation,
+                    fresh[-1].body,
+                    with_table=not conversation.instagram_table_sent,
+                )
         self.state = "done"

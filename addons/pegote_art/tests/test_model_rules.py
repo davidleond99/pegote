@@ -56,6 +56,8 @@ REQUIRED_FIELDS = {
         "name": True,
         "channel": True,
         "instagram_user_id": False,
+        "instagram_customer_at": False,
+        "instagram_table_sent": False,
         "scenario_id": False,
         "draft_body": False,
         "partner_id": False,

@@ -1,4 +1,4 @@
-"""Webhook de Instagram (P4.2 y P4.3).
+"""Webhook y envío de Instagram (P4.2, P4.3 y P4.5).
 
 Meta firma el cuerpo con el secreto de la app y puede entregar el mismo mensaje
 más de una vez. Aquí se comprueba la firma y se separan los mensajes. El texto
@@ -6,8 +6,13 @@ se guarda y el cron llama al asistente cuando la petición ya ha respondido.
 La foto se descarga en esta misma petición: el enlace caduca. El contacto
 se vincula por el ID de Instagram (P4.4).
 
-El secreto y el token de verificación van en el entorno, nunca en el repositorio
-ni en la base de datos.
+La respuesta sale por la API de mensajes. Dentro de las 24 horas del último
+mensaje del cliente se envía como respuesta. Pasadas esas 24 horas, solo una
+persona puede escribir, con la etiqueta HUMAN_AGENT, y solo hasta 7 días.
+La tabla de precios se manda una vez, con la primera respuesta.
+
+El secreto, el token de verificación y el token de la página van en el entorno,
+nunca en el repositorio ni en la base de datos.
 """
 
 import base64
@@ -19,11 +24,20 @@ import os
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timedelta, timezone
+
+from odoo import fields
 
 _logger = logging.getLogger(__name__)
 
 APP_SECRET_ENV = "PEGOTE_META_APP_SECRET"
 VERIFY_TOKEN_ENV = "PEGOTE_META_VERIFY_TOKEN"
+ACCESS_TOKEN_ENV = "PEGOTE_META_ACCESS_TOKEN"
+GRAPH_VERSION = "v24.0"
+_GRAPH_URL = f"https://graph.facebook.com/{GRAPH_VERSION}/me/messages"
+PRICE_TABLE_PATH = "/pegote_art/static/img/tabla_precios.jpg"
+_WINDOW = timedelta(hours=24)
+_HUMAN_WINDOW = timedelta(days=7)
 _SIGNATURE_PREFIX = "sha256="
 _FETCH_TIMEOUT = 15
 _PHOTO_EXT = {
@@ -41,6 +55,10 @@ def app_secret():
 
 def verify_token():
     return (os.environ.get(VERIFY_TOKEN_ENV) or "").strip()
+
+
+def access_token():
+    return (os.environ.get(ACCESS_TOKEN_ENV) or "").strip()
 
 
 def signature_ok(body, header):
@@ -177,4 +195,118 @@ def _message(event):
         "body": body,
         "has_media": bool(attachments),
         "media": attachments,
+        "timestamp": event.get("timestamp"),
     }
+
+
+def received_at(timestamp):
+    """Momento del mensaje de Meta. Si el aviso no trae una hora válida, ahora."""
+    now = fields.Datetime.now()
+    try:
+        stamp = int(timestamp)
+    except (TypeError, ValueError):
+        return now
+    if stamp > 10**12:
+        stamp /= 1000
+    if stamp < 10**9:
+        return now
+    return datetime.fromtimestamp(stamp, timezone.utc).replace(tzinfo=None)
+
+
+def delivery_mode(last_at, now, human):
+    """``response`` dentro de 24 h, ``human_agent`` hasta 7 días si escribe una persona, o None."""
+    if not last_at or not now:
+        return None
+    age = now - last_at
+    if age < timedelta(0):
+        age = timedelta(0)
+    if age <= _WINDOW:
+        return "response"
+    if human and age <= _HUMAN_WINDOW:
+        return "human_agent"
+    return None
+
+
+def price_table_url(env):
+    """Dirección pública de la tabla. Meta tiene que poder descargarla, así que solo https."""
+    base = (env["ir.config_parameter"].sudo().get_param("web.base.url") or "").rstrip("/")
+    if not base.startswith("https://"):
+        return None
+    return base + PRICE_TABLE_PATH
+
+
+def request_payload(recipient_id, mode, text=None, image_url=None):
+    """Cuerpo del POST a ``/me/messages``. La etiqueta solo va fuera de las 24 h."""
+    if image_url:
+        message = {"attachment": {"type": "image", "payload": {"url": image_url}}}
+    else:
+        message = {"text": text}
+    payload = {
+        "recipient": {"id": recipient_id},
+        "messaging_type": "MESSAGE_TAG" if mode == "human_agent" else "RESPONSE",
+        "message": message,
+    }
+    if mode == "human_agent":
+        payload["tag"] = "HUMAN_AGENT"
+    return payload
+
+
+def post(payload):
+    """Envía un mensaje. None si no hay token, si Meta lo rechaza o si no hay red."""
+    token = access_token()
+    if not token or not payload:
+        return None
+    request = urllib.request.Request(
+        _GRAPH_URL,
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=_FETCH_TIMEOUT) as response:
+            raw = response.read()
+    except urllib.error.HTTPError as error:
+        _logger.warning("Instagram no aceptó el envío (%s)", error.code)
+        return None
+    except urllib.error.URLError:
+        _logger.warning("No se pudo enviar el mensaje a Instagram")
+        return None
+    try:
+        body = json.loads(raw.decode() or "null")
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        _logger.warning("Instagram contestó con un cuerpo que no es JSON")
+        return None
+    message_id = body.get("message_id") if isinstance(body, dict) else None
+    if not message_id:
+        _logger.warning("Instagram no devolvió el id del mensaje")
+        return None
+    return str(message_id)
+
+
+def deliver(env, conversation, text, *, human=False, with_table=False):
+    """Manda el texto y, si toca, la tabla de precios. No llama a Meta fuera de la ventana.
+
+    El simulador no entra aquí. Una persona, pasadas 24 horas, sale con HUMAN_AGENT.
+    La bandeja para escribir a mano es P4.6: esta función ya deja el envío listo.
+    """
+    conversation.ensure_one()
+    if conversation.channel != "instagram" or not (conversation.instagram_user_id or "").strip():
+        return []
+    mode = delivery_mode(conversation.instagram_customer_at, fields.Datetime.now(), human)
+    if not mode:
+        _logger.info("Fuera de la ventana de Instagram para %s", conversation.instagram_user_id)
+        return []
+    if not access_token():
+        return []
+    sent = []
+    text = (text or "").strip()
+    if text and post(request_payload(conversation.instagram_user_id, mode, text=text)):
+        sent.append("text")
+    if with_table and not conversation.instagram_table_sent:
+        url = price_table_url(env)
+        if not url:
+            _logger.info("La tabla de precios no se envía: la dirección pública no es https")
+        elif post(request_payload(conversation.instagram_user_id, mode, image_url=url)):
+            conversation.instagram_table_sent = True
+            sent.append("table")
+    return sent
