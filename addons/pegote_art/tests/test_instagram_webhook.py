@@ -11,11 +11,14 @@ import os
 import urllib.error
 from unittest.mock import Mock, patch
 
+from psycopg2 import IntegrityError
+
 from odoo import SUPERUSER_ID, api
 from odoo.exceptions import AccessError
 from odoo.tests import HttpCase, new_test_user, tagged
+from odoo.tools import mute_logger
 
-from odoo.addons.pegote_art.services import engine, instagram
+from odoo.addons.pegote_art.services import engine, instagram, tools
 
 from .common import PegoteCase
 
@@ -82,6 +85,7 @@ class TestInstagramWebhook(PegoteCase):
         with patch.dict(os.environ, {instagram.APP_SECRET_ENV: ""}):
             self.assertFalse(instagram.signature_ok(raw, _sign(raw)))
         self.assertFalse(self.env["pegote.instagram.evento"].search([]))
+        self.assertFalse(self.env["res.partner"].search([("pegote_instagram_user_id", "!=", False)]))
 
     def test_saves_text_without_answering_and_ignores_the_replay(self):
         self._accept(_notice())
@@ -89,6 +93,8 @@ class TestInstagramWebhook(PegoteCase):
         self.assertEqual(event.state, "pending")
         self.assertEqual(event.conversation_id.channel, "instagram")
         self.assertEqual(event.conversation_id.instagram_user_id, "1789")
+        self.assertEqual(event.conversation_id.partner_id.pegote_instagram_user_id, "1789")
+        self.assertEqual(event.conversation_id.partner_id.name, "Cliente")
         self.assertEqual(event.conversation_id.message_ids.mapped("role"), ["customer"])
         self.assertFalse(event.conversation_id.message_ids.user_id)
 
@@ -109,6 +115,9 @@ class TestInstagramWebhook(PegoteCase):
         self.assertEqual(len(conversations), 2)
         same = conversations.filtered(lambda conversation: conversation.instagram_user_id == "1789")
         self.assertEqual(same.message_ids.mapped("body"), ["Primero", "Segundo"])
+        self.assertEqual(len(same.partner_id), 1)
+        people = self.env["res.partner"].search([("pegote_instagram_user_id", "in", ("1789", "2000"))])
+        self.assertEqual(set(people.mapped("pegote_instagram_user_id")), {"1789", "2000"})
 
     def test_echo_other_object_and_photo_do_not_wake_the_assistant(self):
         self._accept(_notice(mid="eco", echo=True, text="Lo enviamos nosotros"))
@@ -249,6 +258,91 @@ class TestInstagramWebhook(PegoteCase):
         opened = self.env["pegote.conversacion"].with_user(self.agent).action_open_simulator()
         conversation = self.env["pegote.conversacion"].browse(opened["res_id"])
         self.assertEqual(conversation.channel, "simulator")
+        self.assertFalse(conversation.partner_id.pegote_instagram_user_id)
+
+
+@tagged("post_install", "-at_install", "pegote")
+class TestInstagramCustomer(PegoteCase):
+    """P4.4: el ID de Instagram une contacto, conversación y pedido."""
+
+    def test_the_id_links_the_contact_the_conversation_and_the_order(self):
+        self._accept(_notice(text="Hola"))
+        conversation = self.env["pegote.conversacion"].search([("instagram_user_id", "=", "1789")])
+        partner = conversation.partner_id
+        self.assertEqual(partner.pegote_instagram_user_id, "1789")
+        self.assertEqual(partner.name, "Cliente")
+        self.assertFalse(conversation.order_id)
+        partner.with_user(self.agent).read(["name", "pegote_instagram_user_id"])
+
+        asked = tools.call(conversation.env, "datos_cliente", {}, conversation)
+        self.assertEqual(asked["error"], "no_order")
+        saved = tools.call(conversation.env, "guardar_pedido", {"size": "small", "monigotes": 1}, conversation)
+        self.assertTrue(saved["ok"])
+        order = conversation.order_id
+        self.assertEqual(order.partner_id, partner)
+        self.assertEqual(order.pegote_channel, "instagram")
+        self.assertEqual(order.pegote_instagram_user_id, "1789")
+        self.assertEqual(self.env["res.partner"].search_count([("pegote_instagram_user_id", "=", "1789")]), 1)
+
+        asked = tools.call(conversation.env, "datos_cliente", {}, conversation)
+        self.assertIn("¿Cómo te llamas?", asked["message"])
+        named = tools.call(conversation.env, "datos_cliente", {"name": "Ana López"}, conversation)
+        self.assertIn("dirección de envío", named["message"])
+        self.assertEqual(partner.name, "Ana López")
+        self.assertEqual(partner.pegote_instagram_user_id, "1789")
+        self.assertEqual(order.partner_id, partner)
+
+        self._accept(_notice(mid="m-2", text="Sigo siendo yo"))
+        self.assertEqual(conversation.partner_id, partner)
+        self.assertEqual(self.env["pegote.conversacion"].search_count([("instagram_user_id", "=", "1789")]), 1)
+        self.assertEqual(self.env["res.partner"].search_count([("pegote_instagram_user_id", "=", "1789")]), 1)
+
+    def test_a_contact_already_on_the_conversation_keeps_the_name_and_takes_the_id(self):
+        known = self.env["res.partner"].create({"name": "Ana ya conocida"})
+        conversation = self.env["pegote.conversacion"].create(
+            {
+                "name": "Instagram 1789",
+                "channel": "instagram",
+                "instagram_user_id": "1789",
+                "partner_id": known.id,
+            }
+        )
+        self._accept(_notice())
+        self.assertEqual(conversation.partner_id, known)
+        self.assertEqual(known.name, "Ana ya conocida")
+        self.assertEqual(known.pegote_instagram_user_id, "1789")
+        self.assertEqual(self.env["res.partner"].search_count([("pegote_instagram_user_id", "=", "1789")]), 1)
+
+    def test_a_conversation_without_a_contact_receives_one(self):
+        conversation = self.env["pegote.conversacion"].create(
+            {"name": "Instagram 1789", "channel": "instagram", "instagram_user_id": "1789"}
+        )
+        self._accept(_notice())
+        self.assertEqual(conversation.partner_id.pegote_instagram_user_id, "1789")
+        self.assertEqual(conversation.partner_id.name, "Cliente")
+        self.assertEqual(self.env["res.partner"].search_count([("pegote_instagram_user_id", "=", "1789")]), 1)
+
+    def test_an_order_without_a_contact_uses_the_same_instagram_id(self):
+        conversation = self.env["pegote.conversacion"].create(
+            {"name": "Instagram 1789", "channel": "instagram", "instagram_user_id": "1789"}
+        )
+        saved = tools.call(conversation.env, "guardar_pedido", {"size": "small", "monigotes": 1}, conversation)
+        self.assertTrue(saved["ok"])
+        self.assertEqual(conversation.partner_id, conversation.order_id.partner_id)
+        self.assertEqual(conversation.partner_id.pegote_instagram_user_id, "1789")
+        self.assertEqual(conversation.order_id.pegote_channel, "instagram")
+
+    def test_the_same_instagram_id_cannot_belong_to_two_contacts(self):
+        self.env["res.partner"].create({"name": "Uno", "pegote_instagram_user_id": "ig-unico"})
+        with mute_logger("odoo.sql_db"), self.assertRaises(IntegrityError), self.env.cr.savepoint():
+            self.env["res.partner"].create({"name": "Dos", "pegote_instagram_user_id": "ig-unico"})
+            self.env.flush_all()
+
+    def _accept(self, payload):
+        raw = _raw(payload)
+        with patch.dict(os.environ, {instagram.APP_SECRET_ENV: SECRET, instagram.VERIFY_TOKEN_ENV: TOKEN}):
+            with patch("odoo.addons.pegote_art.models.pegote_conversacion.reply"):
+                instagram.accept(self.env, raw)
 
 
 @tagged("post_install", "-at_install", "pegote")
@@ -313,6 +407,8 @@ class TestInstagramWebhookHttp(HttpCase):
             env = api.Environment(cursor, SUPERUSER_ID, {})
             event = env["pegote.instagram.evento"].search([("mid", "=", "http-1")])
             self.assertEqual(len(event), 1)
+            self.assertEqual(event.conversation_id.partner_id.pegote_instagram_user_id, "3000")
+            self.assertFalse(event.conversation_id.order_id)
             self.assertEqual(event.conversation_id.message_ids.mapped("role"), ["customer"])
             env["pegote.instagram.evento"]._cron_pegote_instagram_reply()
             self.assertEqual(event.state, "done")

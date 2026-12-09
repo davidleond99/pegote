@@ -12,6 +12,7 @@ from . import (
     pegote_tematica,
     product_template,
     res_company,
+    res_partner,
     sale_order,
     sale_order_line,
 )

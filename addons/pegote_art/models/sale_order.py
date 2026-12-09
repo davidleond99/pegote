@@ -165,6 +165,7 @@ class SaleOrder(models.Model):
     pegote_channel = fields.Selection(
         ORDER_CHANNELS, string="Origen", required=True, default="manual", tracking=True, index=True
     )
+    pegote_instagram_user_id = fields.Char(related="partner_id.pegote_instagram_user_id", string="ID de Instagram")
     pegote_stage = fields.Selection(
         PEGOTE_STAGES,
         string="Etapa",

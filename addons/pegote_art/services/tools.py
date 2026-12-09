@@ -235,7 +235,11 @@ def _ensure_order(env, conversation):
         return conversation.order_id
     env = conversation.env
     if not conversation.partner_id:
-        conversation.partner_id = env["res.partner"].create({"name": conversation.name or env._("Cliente")})
+        sender_id = (conversation.instagram_user_id or "").strip()
+        if conversation.channel == "instagram" and sender_id:
+            conversation.partner_id = env["res.partner"]._pegote_for_instagram(sender_id)
+        else:
+            conversation.partner_id = env["res.partner"].create({"name": conversation.name or env._("Cliente")})
     channel = "instagram" if conversation.channel == "instagram" else "manual"
     order = env["sale.order"].create(
         {

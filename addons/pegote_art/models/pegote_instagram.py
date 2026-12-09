@@ -15,7 +15,8 @@ class PegoteInstagramEvento(models.Model):
 
     El webhook lo guarda y responde enseguida. La foto se descarga en esa
     misma petición, porque el enlace caduca (P4.3). El cron llama al asistente
-    después, fuera de la petición. El contacto se vincula más adelante (P4.4).
+    después, fuera de la petición. El ID de Instagram queda en el contacto
+    y en la conversación (P4.4). El pedido usa ese mismo contacto.
     """
 
     _name = "pegote.instagram.evento"
@@ -75,19 +76,35 @@ class PegoteInstagramEvento(models.Model):
             instagram.store_photos(self.env, event, item["media"])
 
     def _conversation_for(self, sender_id):
+        """La conversación de ese ID, unida a su contacto.
+
+        Si la conversación ya tenía un contacto sin ID, el ID se queda en ese
+        contacto. No se crea otro. Si el ID ya es de otra persona, no se lo quitamos.
+        """
         conversations = self.env["pegote.conversacion"].sudo()
         conversation = conversations.search(
             [("channel", "=", "instagram"), ("instagram_user_id", "=", sender_id)],
             order="id desc",
             limit=1,
         )
+        partners = self.env["res.partner"].sudo()
+        linked = partners.search([("pegote_instagram_user_id", "=", sender_id)], limit=1)
+        if conversation and conversation.partner_id:
+            current = conversation.partner_id
+            if not current.pegote_instagram_user_id and not linked:
+                current.write({"pegote_instagram_user_id": sender_id})
+            return conversation
+        partner = linked or partners._pegote_for_instagram(sender_id)
         if conversation:
+            if not conversation.partner_id:
+                conversation.partner_id = partner
             return conversation
         return conversations.create(
             {
                 "name": f"Instagram {sender_id}",
                 "channel": "instagram",
                 "instagram_user_id": sender_id,
+                "partner_id": partner.id,
             }
         )
 

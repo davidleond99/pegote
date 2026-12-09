@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_inherit_pegote" model="ir.ui.view">
+        <field name="name">res.partner.form.pegote</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <!-- base_vat mete el NIF en vat_vies_container. El ID va en su propia fila, detrás. -->
+            <xpath expr="//div[@name='vat_vies_container']" position="after">
+                <field name="pegote_instagram_user_id" readonly="1" invisible="not pegote_instagram_user_id"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

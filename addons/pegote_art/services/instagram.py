@@ -3,8 +3,8 @@
 Meta firma el cuerpo con el secreto de la app y puede entregar el mismo mensaje
 más de una vez. Aquí se comprueba la firma y se separan los mensajes. El texto
 se guarda y el cron llama al asistente cuando la petición ya ha respondido.
-La foto se descarga en esta misma petición: el enlace caduca. El contacto no
-se crea (P4.4).
+La foto se descarga en esta misma petición: el enlace caduca. El contacto
+se vincula por el ID de Instagram (P4.4).
 
 El secreto y el token de verificación van en el entorno, nunca en el repositorio
 ni en la base de datos.

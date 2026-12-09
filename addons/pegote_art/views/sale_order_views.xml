@@ -42,6 +42,7 @@
                         <field name="pegote_reserved_until" invisible="not pegote_reserved_until"/>
                         <field name="pegote_week_conflict" invisible="1"/>
                         <field name="pegote_channel"/>
+                        <field name="pegote_instagram_user_id" invisible="not pegote_instagram_user_id"/>
                         <field name="conversation_phase"/>
                     </group>
                 </group>
