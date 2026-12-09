@@ -6,6 +6,7 @@ from . import (
     test_customer,
     test_escalation,
     test_files,
+    test_inbox,
     test_instagram_send,
     test_instagram_webhook,
     test_invoice,

@@ -1,7 +1,7 @@
 {
     "name": "Pegote Art",
     "summary": "Pedidos, monigotes, cotizador, capacidad y asistente de Pegote Art",
-    "version": "19.0.1.24.0",
+    "version": "19.0.1.25.0",
     "category": "Sales",
     "author": "UAIOS",
     "license": "OEEL-1",
@@ -39,6 +39,7 @@
         "web.assets_backend": [
             "pegote_art/static/src/js/sidebar_roles.js",
             "pegote_art/static/src/scss/simulator.scss",
+            "pegote_art/static/src/scss/inbox.scss",
         ],
     },
     "post_init_hook": "post_init_hook",

@@ -1,8 +1,10 @@
+from datetime import timedelta
+
 from odoo import Command, api, fields, models
 from odoo.exceptions import UserError, ValidationError
-from odoo.tools import format_datetime
+from odoo.tools import format_date, format_datetime
 
-from ..services import escalation
+from ..services import escalation, instagram
 from ..services.engine import reply
 from ..services.prompt import TONES
 
@@ -15,9 +17,12 @@ CONVERSATION_CHANNELS = [
 MESSAGE_ROLES = [
     ("customer", "Cliente"),
     ("assistant", "Asistente"),
+    ("agent", "Equipo"),
 ]
 
 NEW_CONVERSATION_NAME = "Prueba nueva"
+# Motivo cuando una persona toma una conversación que el asistente aún llevaba.
+TAKEN_REASON = "La ha tomado una persona"
 
 
 class PegoteConversacion(models.Model):
@@ -49,7 +54,9 @@ class PegoteConversacion(models.Model):
     order_id = fields.Many2one("sale.order", string="Pedido", ondelete="set null", index=True, copy=False)
     handed_off = fields.Boolean(string="Pasada a una persona", default=False, copy=False)
     handoff_reason = fields.Text(string="Motivo del escalado", copy=False)
+    assignee_id = fields.Many2one("res.users", string="La atiende", copy=False, index=True)
     draft_body = fields.Char(string="Mensaje del cliente", copy=False)
+    reply_body = fields.Char(string="Respuesta", copy=False)
     message_ids = fields.One2many("pegote.mensaje", "conversation_id", string="Mensajes", copy=False)
     message_count = fields.Integer(string="Nº de mensajes", compute="_compute_message_count")
     scenario_ids = fields.Many2many("pegote.escenario", string="Escenarios", compute="_compute_scenario_ids")
@@ -63,6 +70,160 @@ class PegoteConversacion(models.Model):
     handoff_custom_size = fields.Boolean(compute="_compute_prompt_form")
     handoff_complaint = fields.Boolean(compute="_compute_prompt_form")
     handoff_full_week = fields.Boolean(compute="_compute_prompt_form")
+    # Bandeja (P4.6). La lista y el pedido se calculan al abrir la pantalla.
+    inbox_ids = fields.Many2many("pegote.conversacion", string="Bandeja", compute="_compute_inbox")
+    inbox_filter = fields.Selection(
+        [("needs", "Te necesitan"), ("all", "Todas")],
+        compute="_compute_inbox",
+    )
+    is_current = fields.Boolean(compute="_compute_is_current")
+    is_mine = fields.Boolean(compute="_compute_attendance")
+    can_reply = fields.Boolean(compute="_compute_attendance")
+    inbox_name = fields.Char(compute="_compute_inbox_card")
+    inbox_initial = fields.Char(compute="_compute_inbox_card")
+    inbox_preview = fields.Char(compute="_compute_inbox_card")
+    inbox_when = fields.Char(compute="_compute_inbox_card")
+    attendance_line = fields.Char(compute="_compute_attendance")
+    handoff_note = fields.Char(compute="_compute_attendance")
+    order_ref = fields.Char(compute="_compute_order_panel")
+    order_title = fields.Char(compute="_compute_order_panel")
+    order_detail = fields.Char(compute="_compute_order_panel")
+    order_stage_label = fields.Char(compute="_compute_order_panel")
+    order_stage_tone = fields.Char(compute="_compute_order_panel")
+    order_hold = fields.Char(compute="_compute_order_panel")
+    order_image = fields.Image(related="order_id.tematica_id.image_128", store=False)
+    currency_id = fields.Many2one(related="order_id.currency_id", store=False)
+    order_total = fields.Monetary(related="order_id.amount_total", currency_field="currency_id", store=False)
+
+    @api.depends_context("pegote_inbox")
+    def _compute_inbox(self):
+        mode = "all" if self.env.context.get("pegote_inbox") == "all" else "needs"
+        domain = [("channel", "=", "instagram")]
+        if mode == "needs":
+            domain.append(("handed_off", "=", True))
+        rows = self.search(domain, order="write_date desc, id desc", limit=100)
+        for conversation in self:
+            conversation.inbox_filter = mode
+            conversation.inbox_ids = rows
+
+    @api.depends_context("pegote_conversation_id")
+    def _compute_is_current(self):
+        current = self.env.context.get("pegote_conversation_id") or False
+        if isinstance(current, (list, tuple)):
+            current = current[0] if current else False
+        try:
+            current = int(current) if current else False
+        except (TypeError, ValueError):
+            current = False
+        for conversation in self:
+            conversation.is_current = bool(current) and conversation.id == current
+
+    @api.depends("partner_id.name", "name", "message_ids.body", "message_ids.create_date")
+    def _compute_inbox_card(self):
+        for conversation in self:
+            partner = conversation.partner_id
+            label = (partner.name or "").strip() if partner else ""
+            conversation.inbox_name = label or conversation.name or ""
+            conversation.inbox_initial = (conversation.inbox_name[:1] or "?").upper()
+            last = conversation.message_ids[-1:]
+            preview = (last.body or "").replace("\n", " ").strip()
+            conversation.inbox_preview = preview
+            conversation.inbox_when = conversation._short_when(last.create_date)
+
+    @api.depends("assignee_id", "handed_off", "handoff_reason", "instagram_customer_at")
+    @api.depends_context("uid")
+    def _compute_attendance(self):
+        user = self.env.user
+        taken = self.env._(TAKEN_REASON)
+        now = fields.Datetime.now()
+        for conversation in self:
+            conversation.is_mine = bool(conversation.assignee_id) and conversation.assignee_id == user
+            conversation.can_reply = bool(instagram.delivery_mode(conversation.instagram_customer_at, now, True))
+            if conversation.is_mine:
+                tail = self.env._("la estás atendiendo tú")
+            elif conversation.assignee_id:
+                tail = self.env._("la atiende %s", conversation.assignee_id.name)
+            elif conversation.handed_off:
+                tail = self.env._("te la ha pasado el asistente")
+            else:
+                tail = self.env._("la atiende el asistente")
+            conversation.attendance_line = self.env._("Instagram · %s", tail)
+            if not conversation.handed_off:
+                conversation.handoff_note = False
+            elif conversation.handoff_reason == taken:
+                conversation.handoff_note = self.env._("Has tomado la conversación")
+            else:
+                conversation.handoff_note = self.env._("El asistente te ha pasado la conversación")
+
+    @api.depends(
+        "order_id",
+        "order_id.name",
+        "order_id.tematica_id",
+        "order_id.pegote_size",
+        "order_id.pegote_frame",
+        "order_id.pegote_monigote_qty",
+        "order_id.semana_id",
+        "order_id.pegote_stage",
+        "order_id.pegote_reserved_until",
+    )
+    def _compute_order_panel(self):
+        for conversation in self:
+            order = conversation.order_id
+            if not order:
+                conversation.order_ref = False
+                conversation.order_title = False
+                conversation.order_detail = False
+                conversation.order_stage_label = False
+                conversation.order_stage_tone = False
+                conversation.order_hold = False
+                continue
+            conversation.order_ref = self.env._("Pedido %s", order.name)
+            conversation.order_title = conversation._order_title(order)
+            conversation.order_detail = conversation._order_detail(order)
+            stage = order._get_pegote_portal_stage()
+            conversation.order_stage_label = stage["label"]
+            conversation.order_stage_tone = stage["tone"]
+            until = order.pegote_reserved_until
+            if until and until >= fields.Datetime.now():
+                when = format_datetime(self.env, until, dt_format="EEEE HH:mm")
+                conversation.order_hold = self.env._("Reserva hasta el %s", when)
+            else:
+                conversation.order_hold = False
+
+    def _order_title(self, order):
+        size_name = ""
+        if order.pegote_size:
+            label = dict(order._fields["pegote_size"]._description_selection(order.env))[order.pegote_size]
+            size_name = label.partition(" (")[0]
+        title = " · ".join(part for part in (order.tematica_id.name, size_name) if part)
+        return title or order.name
+
+    def _order_detail(self, order):
+        parts = []
+        quantity = order.pegote_monigote_qty or 0
+        if quantity == 1:
+            parts.append(self.env._("1 monigote"))
+        elif quantity:
+            parts.append(self.env._("%(count)s monigotes", count=quantity))
+        if order.pegote_size or order.tematica_id or quantity:
+            parts.append(self.env._("con marco") if order.pegote_frame else self.env._("sin marco"))
+        week = order.semana_id
+        if week and week.date_start:
+            parts.append(self.env._("semana %s", week.date_start.isocalendar()[1]))
+        return " · ".join(parts)
+
+    def _short_when(self, when):
+        if not when:
+            return ""
+        now = fields.Datetime.context_timestamp(self, fields.Datetime.now())
+        local = fields.Datetime.context_timestamp(self, when)
+        if local.date() == now.date():
+            return local.strftime("%H:%M")
+        if local.date() == now.date() - timedelta(days=1):
+            return self.env._("Ayer")
+        if (now.date() - local.date()).days < 7:
+            return format_date(self.env, local.date(), date_format="EEE")
+        return format_date(self.env, local.date(), date_format="d MMM")
 
     @api.depends("message_ids")
     def _compute_message_count(self):
@@ -102,17 +263,27 @@ class PegoteConversacion(models.Model):
         El cliente arma el contexto del campo antes de conocer el registro, así que
         ``is_loaded`` llegaría apagado. Aquí el id sale del propio registro.
         """
+        if len(self) != 1:
+            return super().web_read(specification)
+        specification = dict(specification)
         scenario_spec = specification.get("scenario_ids")
-        if len(self) == 1 and scenario_spec and scenario_spec.get("fields"):
-            specification = {
-                **specification,
-                "scenario_ids": {
-                    **scenario_spec,
-                    "context": {
-                        **(scenario_spec.get("context") or {}),
-                        "pegote_scenario_id": self.scenario_id.id or False,
-                        "pegote_conversation_id": self.id,
-                    },
+        if scenario_spec and scenario_spec.get("fields"):
+            specification["scenario_ids"] = {
+                **scenario_spec,
+                "context": {
+                    **(scenario_spec.get("context") or {}),
+                    "pegote_scenario_id": self.scenario_id.id or False,
+                    "pegote_conversation_id": self.id,
+                },
+            }
+        inbox_spec = specification.get("inbox_ids")
+        if inbox_spec and inbox_spec.get("fields"):
+            specification["inbox_ids"] = {
+                **inbox_spec,
+                "context": {
+                    **(inbox_spec.get("context") or {}),
+                    "pegote_conversation_id": self.id,
+                    "pegote_inbox": self.env.context.get("pegote_inbox") or "needs",
                 },
             }
         return super().web_read(specification)
@@ -252,8 +423,143 @@ class PegoteConversacion(models.Model):
         return {"type": "ir.actions.client", "tag": "soft_reload"}
 
     def action_resume_assistant(self):
-        """Devuelve la conversación al asistente: vuelve a contestar él."""
-        self.write({"handed_off": False, "handoff_reason": False})
+        """Devuelve la conversación al asistente: vuelve a contestar él.
+
+        En Instagram, si el cliente se quedó esperando, le contesta ahora.
+        """
+        waiting = self.filtered(lambda conversation: conversation.channel == "instagram")
+        self.write({"handed_off": False, "handoff_reason": False, "assignee_id": False})
+        for conversation in waiting:
+            conversation._answer_pending_customer()
+        if len(self) == 1 and self.channel == "instagram":
+            return self._action_open_inbox("all")
+
+    @api.model
+    def action_open_inbox(self):
+        """Abre la bandeja: primero quien espera a una persona, si no la última."""
+        instagram_channel = [("channel", "=", "instagram")]
+        conversation = self.search([*instagram_channel, ("handed_off", "=", True)], limit=1)
+        mode = "needs"
+        if not conversation:
+            conversation = self.search(instagram_channel, limit=1)
+            mode = "all"
+        if not conversation:
+            return self.env["ir.actions.act_window"]._for_xml_id("pegote_art.action_pegote_inbox_empty")
+        return conversation._action_open_inbox(mode)
+
+    def action_open_in_inbox(self):
+        self.ensure_one()
+        return self._action_open_inbox(self._inbox_mode())
+
+    def action_show_needs(self):
+        self.ensure_one()
+        return self._action_open_inbox("needs")
+
+    def action_show_all(self):
+        self.ensure_one()
+        return self._action_open_inbox("all")
+
+    def action_take(self):
+        """La conversación pasa a quien la toma y el asistente deja de contestar."""
+        self.ensure_one()
+        if self.channel != "instagram":
+            raise UserError(self.env._("Solo se toma una conversación de Instagram."))
+        values = {"assignee_id": self.env.user.id, "handed_off": True}
+        if not (self.handoff_reason or "").strip():
+            values["handoff_reason"] = self.env._(TAKEN_REASON)
+        self.write(values)
+        self._finish_take_request()
+        return self._action_open_inbox("needs")
+
+    def action_reply(self):
+        """Guarda la respuesta de la persona y la manda a Instagram, si la ventana sigue abierta."""
+        self.ensure_one()
+        if self.channel != "instagram":
+            raise UserError(self.env._("Esta respuesta es para una conversación de Instagram."))
+        if not self.handed_off or self.assignee_id != self.env.user:
+            raise UserError(self.env._("Toma la conversación antes de responder."))
+        body = (self.reply_body or "").strip()
+        if not body:
+            raise UserError(self.env._("Escribe la respuesta antes de enviarla."))
+        if not instagram.delivery_mode(self.instagram_customer_at, fields.Datetime.now(), True):
+            raise UserError(
+                self.env._("Ya no se puede escribir por Instagram: han pasado más de 7 días desde su último mensaje.")
+            )
+        # Primero Meta: si lo rechaza, no queda un mensaje que el cliente no ha visto.
+        # Sin token (local) se guarda igual y no hay llamada.
+        if instagram.access_token():
+            sent = instagram.deliver(self.env, self, body, human=True)
+            if "text" not in sent:
+                raise UserError(self.env._("Instagram no ha aceptado el mensaje. No se ha enviado."))
+        self.env["pegote.mensaje"].create(
+            {
+                "conversation_id": self.id,
+                "role": "agent",
+                "body": body,
+                "user_id": self.env.user.id,
+            }
+        )
+        self.reply_body = False
+        return self._action_open_inbox(self._inbox_mode())
+
+    def action_open_order(self):
+        self.ensure_one()
+        if not self.order_id:
+            raise UserError(self.env._("Esta conversación todavía no tiene pedido."))
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.order_id.name,
+            "res_model": "sale.order",
+            "res_id": self.order_id.id,
+            "view_mode": "form",
+            "views": [(False, "form")],
+            "target": "current",
+        }
+
+    def _answer_pending_customer(self):
+        """Si lo último lo escribió el cliente, el asistente le contesta y se envía."""
+        self.ensure_one()
+        last = self.message_ids[-1:]
+        if not last or last.role != "customer":
+            return
+        before = set(self.message_ids.ids)
+        self.answer_customer()
+        fresh = self.message_ids.filtered(lambda message: message.id not in before and message.role == "assistant")
+        if fresh:
+            instagram.deliver(
+                self.env,
+                self,
+                fresh[-1].body,
+                with_table=not self.instagram_table_sent,
+            )
+
+    def _finish_take_request(self):
+        """Cierra el aviso «Tomar la conversación» del pedido: ya hay alguien."""
+        self.ensure_one()
+        order = self.order_id
+        if not order:
+            return
+        activity_type = self.env.ref("pegote_art.mail_activity_type_handoff")
+        pending = order.activity_ids.filtered(lambda activity: activity.activity_type_id == activity_type)
+        if pending:
+            pending.action_feedback(feedback=self.env._("Conversación tomada"))
+
+    def _inbox_mode(self):
+        return "all" if self.env.context.get("pegote_inbox") == "all" else "needs"
+
+    def _action_open_inbox(self, mode):
+        self.ensure_one()
+        view = self.env.ref("pegote_art.view_pegote_conversacion_inbox")
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Conversaciones"),
+            "res_model": self._name,
+            "res_id": self.id,
+            "view_mode": "form",
+            "views": [(view.id, "form")],
+            "target": "current",
+            "context": {"pegote_inbox": mode},
+        }
 
     def action_open_prompt(self):
         self.ensure_one()
@@ -291,14 +597,17 @@ class PegoteMensaje(models.Model):
             if message.body and not message.body.strip():
                 raise ValidationError(self.env._("El mensaje no puede estar vacío."))
 
-    @api.depends("role", "create_date")
+    @api.depends("role", "create_date", "user_id", "conversation_id.partner_id.name")
     def _compute_meta(self):
-        now = fields.Datetime.now()
         for message in self:
-            who = "Cliente" if message.role == "customer" else "Asistente"
-            created = message.create_date
-            if not created or (now - created).total_seconds() < 3600:
-                when = "ahora"
-            else:
-                when = format_datetime(self.env, created, dt_format="short")
-            message.meta = f"{who} · {when}"
+            message.meta = f"{message._who()} · {message.conversation_id._short_when(message.create_date)}"
+
+    def _who(self):
+        self.ensure_one()
+        if self.role == "agent":
+            return self.user_id.name or self.env._("Equipo")
+        if self.role == "assistant":
+            return self.env._("Asistente")
+        partner = self.conversation_id.partner_id
+        name = (partner.name or "").strip() if partner else ""
+        return name.split()[0] if name else self.env._("Cliente")

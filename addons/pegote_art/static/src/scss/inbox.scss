@@ -1,0 +1,283 @@
+// Bandeja (P4.6). Maqueta 3c · Conversaciones.
+// El kanban de Odoo se aplana: la lista, el hilo y el pedido son tres columnas.
+
+.o_form_view.o_pegote_inbox {
+    .o_form_sheet_bg { background: transparent; }
+
+    .o_form_sheet {
+        max-width: none;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+        background: transparent;
+    }
+
+    .pg-inbox {
+        display: grid;
+        grid-template-columns: 300px minmax(0, 1fr) 280px;
+        min-height: 720px;
+        background: var(--pg-lienzo);
+    }
+
+    .pg-inbox-list,
+    .pg-inbox-side {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .pg-inbox-list {
+        padding: 24px 12px;
+        border-right: 1px solid var(--pg-linea);
+    }
+
+    .pg-inbox-side {
+        padding: 24px 20px;
+        gap: 16px;
+        border-left: 1px solid var(--pg-linea);
+    }
+
+    .pg-inbox-heading { padding: 0 8px; }
+
+    .pg-inbox-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 0 8px;
+    }
+
+    .pg-inbox-filters .btn.pg-toggle {
+        --btn-bg: var(--pg-arena);
+        --btn-border-color: transparent;
+        --btn-color: var(--pg-tinta);
+        --btn-hover-bg: var(--pg-linea);
+        --btn-hover-border-color: transparent;
+        --btn-hover-color: var(--pg-tinta);
+        background: var(--pg-arena);
+        color: var(--pg-tinta);
+        border-color: transparent;
+        border-radius: var(--pg-r-pill);
+        font-size: 14px;
+        font-weight: 600;
+        padding: 8px 14px;
+
+        &.is-on,
+        &.is-on:hover {
+            --btn-bg: var(--pg-tinta);
+            --btn-color: var(--pg-lienzo);
+            --btn-hover-bg: var(--pg-tinta);
+            --btn-hover-color: var(--pg-lienzo);
+            background: var(--pg-tinta);
+            color: var(--pg-lienzo);
+            border-color: transparent;
+            font-weight: 700;
+        }
+    }
+
+    .pg-inbox-empty,
+    .pg-inbox-hint { margin: 0; padding: 0 8px 16px; }
+
+    .o_pegote_inbox_rows .o_kanban_renderer {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        --Kanban-gap: 8px;
+        padding: 0;
+        background: transparent;
+    }
+
+    .o_pegote_inbox_rows .o_kanban_record {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        &:hover, &:focus-within { outline: 0; }
+    }
+
+    .pg-inbox-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 10px;
+        border: 0;
+        border-radius: 12px;
+        background: transparent;
+        box-shadow: none;
+        color: var(--pg-tinta);
+        text-align: left;
+        --btn-bg: transparent;
+        --btn-border-color: transparent;
+        --btn-color: var(--pg-tinta);
+        --btn-hover-bg: transparent;
+        --btn-hover-border-color: transparent;
+        --btn-hover-color: var(--pg-tinta);
+
+        &.is-current { background: var(--pg-papel); }
+    }
+
+    .pg-inbox-main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .pg-inbox-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .pg-inbox-dot {
+        width: 7px;
+        height: 7px;
+        flex: none;
+        border-radius: 50%;
+        background: var(--pg-vino);
+    }
+
+    .pg-inbox-when {
+        margin-left: auto;
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--pg-piedra);
+    }
+
+    .pg-inbox-preview {
+        overflow: hidden;
+        font-size: 13px;
+        color: var(--pg-piedra);
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .pg-inbox-thread {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+    }
+
+    .pg-inbox-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 20px 24px;
+        border-bottom: 1px solid var(--pg-linea);
+
+        .btn { margin-left: auto; }
+    }
+
+    .pg-inbox-who {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .pg-inbox-name { font-weight: 800; }
+
+    .o_pegote_inbox_thread,
+    .o_pegote_inbox_thread .o_field_widget,
+    .o_pegote_inbox_thread .o_kanban_view,
+    .o_pegote_inbox_thread .o_kanban_renderer {
+        flex: 0 0 auto;
+        height: auto;
+        min-height: 0;
+    }
+
+    .o_pegote_inbox_thread .o_kanban_renderer {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+        --Kanban-gap: 16px;
+        padding: 24px;
+        background: transparent;
+    }
+
+    .o_pegote_inbox_thread .o_kanban_record {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        &:hover, &:focus-within { outline: 0; }
+    }
+
+    .pg-inbox-note {
+        align-self: center;
+        margin: 0 24px;
+        padding: 4px 12px;
+        border-radius: var(--pg-r-pill);
+        background: var(--pg-papel);
+        color: var(--pg-piedra);
+        font-size: 12px;
+    }
+
+    .pg-inbox-thread .pg-sim-composer,
+    .pg-inbox-thread .pg-inbox-hint {
+        margin-top: auto;
+    }
+
+    .pg-sim-composer {
+        padding: 16px 24px 24px;
+
+        .o_field_widget {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .o_field_widget .o_input { padding: 14px 16px; }
+    }
+
+    .pg-inbox-side .o_field_image {
+        width: 100%;
+
+        img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 12px;
+            background: var(--pg-arena);
+        }
+    }
+
+    .pg-inbox-order {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .pg-inbox-order .pg-lines { width: 100%; }
+
+    @media (max-width: 1100px) {
+        .pg-inbox { grid-template-columns: 1fr; }
+
+        .pg-inbox-list,
+        .pg-inbox-side { border: 0; }
+    }
+}
+
+// La maqueta no pone un título de registro encima de las tres columnas.
+// En Odoo 19 la cabecera va dentro del formulario, no como hermana de la acción.
+.o_form_view.o_pegote_inbox .o_control_panel {
+    // d-flex de Bootstrap pone display:flex !important; sin esto la cabecera sigue.
+    display: none !important;
+}
+
+// En estrecho, Odoo mueve el título del registro a la barra superior.
+.o_web_client:has(.o_pegote_inbox) .o_navbar_breadcrumbs {
+    display: none !important;
+}

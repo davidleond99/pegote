@@ -223,4 +223,161 @@
         <field name="state">code</field>
         <field name="code">action = model.action_open_simulator()</field>
     </record>
+
+    <!-- Bandeja (P4.6). Maqueta 3c · Conversaciones. El enlace de pago es el cobro (H2). -->
+    <record id="view_pegote_conversacion_inbox" model="ir.ui.view">
+        <field name="name">pegote.conversacion.inbox</field>
+        <field name="model">pegote.conversacion</field>
+        <field name="arch" type="xml">
+            <form string="Conversaciones" create="false" delete="false" class="o_pegote_inbox">
+                <sheet>
+                    <field name="inbox_filter" invisible="1"/>
+                    <field name="is_mine" invisible="1"/>
+                    <field name="can_reply" invisible="1"/>
+                    <field name="order_id" invisible="1"/>
+                    <field name="order_stage_tone" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                    <div class="pg-inbox">
+                        <div class="pg-inbox-list">
+                            <span class="pg-h3 pg-inbox-heading">Conversaciones</span>
+                            <div class="pg-inbox-filters">
+                                <button name="action_show_needs" type="object" string="Te necesitan"
+                                    class="pg-toggle is-on" invisible="inbox_filter != 'needs'"/>
+                                <button name="action_show_needs" type="object" string="Te necesitan"
+                                    class="pg-toggle" invisible="inbox_filter == 'needs'"/>
+                                <button name="action_show_all" type="object" string="Todas"
+                                    class="pg-toggle is-on" invisible="inbox_filter != 'all'"/>
+                                <button name="action_show_all" type="object" string="Todas"
+                                    class="pg-toggle" invisible="inbox_filter == 'all'"/>
+                            </div>
+                            <p class="pg-meta pg-inbox-empty" invisible="inbox_ids">No hay conversaciones en esta lista.</p>
+                            <field name="inbox_ids" mode="kanban" nolabel="1" readonly="1"
+                                context="{'pegote_inbox': inbox_filter, 'pegote_conversation_id': id}"
+                                class="o_pegote_inbox_rows">
+                                <kanban create="false" delete="false" can_open="0" records_draggable="0" groups_draggable="0">
+                                    <templates>
+                                        <t t-name="card">
+                                            <field name="is_current" invisible="1"/>
+                                            <field name="handed_off" invisible="1"/>
+                                            <button type="object" name="action_open_in_inbox"
+                                                t-attf-class="pg-inbox-row {{ record.is_current.raw_value ? 'is-current' : '' }}">
+                                                <span class="pg-avatar"><field name="inbox_initial"/></span>
+                                                <span class="pg-inbox-main">
+                                                    <span class="pg-inbox-title">
+                                                        <field name="inbox_name"/>
+                                                        <span t-if="record.handed_off.raw_value" class="pg-inbox-dot"/>
+                                                        <span class="pg-inbox-when"><field name="inbox_when"/></span>
+                                                    </span>
+                                                    <span class="pg-inbox-preview"><field name="inbox_preview"/></span>
+                                                </span>
+                                            </button>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                            </field>
+                        </div>
+                        <div class="pg-inbox-thread">
+                            <div class="pg-inbox-head">
+                                <span class="pg-avatar"><field name="inbox_initial" nolabel="1" readonly="1"/></span>
+                                <div class="pg-inbox-who">
+                                    <span class="pg-inbox-name"><field name="inbox_name" nolabel="1" readonly="1"/></span>
+                                    <field name="attendance_line" nolabel="1" readonly="1" class="pg-meta"/>
+                                </div>
+                                <button name="action_resume_assistant" type="object" string="Devolver al asistente"
+                                    class="pg-btn-ghost" invisible="not is_mine"/>
+                                <button name="action_take" type="object" string="Tomar"
+                                    class="pg-btn-dark" invisible="is_mine"/>
+                            </div>
+                            <p class="pg-meta pg-inbox-empty" invisible="message_ids">Todavía no hay mensajes.</p>
+                            <field name="message_ids" mode="kanban" nolabel="1" readonly="1"
+                                class="o_pegote_inbox_thread" invisible="not message_ids">
+                                <kanban create="false" delete="false" can_open="0" records_draggable="0" groups_draggable="0">
+                                    <field name="role"/>
+                                    <templates>
+                                        <t t-name="card">
+                                            <div t-attf-class="pg-bubble-row {{ record.role.raw_value == 'customer' ? '' : 'is-assistant' }}">
+                                                <div t-attf-class="pg-bubble {{ record.role.raw_value == 'customer' ? '' : 'pg-bubble-out' }}">
+                                                    <field name="body"/>
+                                                </div>
+                                                <span class="pg-bubble-meta"><field name="meta"/></span>
+                                            </div>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                            </field>
+                            <div class="pg-inbox-note" invisible="not handoff_note">
+                                <field name="handoff_note" nolabel="1" readonly="1"/>
+                            </div>
+                            <div class="pg-sim-composer" invisible="not is_mine or not can_reply">
+                                <field name="reply_body" nolabel="1" placeholder="Escribe tu respuesta…"/>
+                                <button name="action_reply" type="object" string="Enviar" class="pg-btn-dark"/>
+                            </div>
+                            <p class="pg-meta pg-inbox-hint" invisible="is_mine">Toma la conversación para responder.</p>
+                            <p class="pg-meta pg-inbox-hint" invisible="not is_mine or can_reply">Ya no se puede escribir por Instagram: han pasado más de 7 días.</p>
+                        </div>
+                        <div class="pg-inbox-side">
+                            <field name="order_image" widget="image" nolabel="1" readonly="1"
+                                invisible="not order_image"
+                                options="{'img_class': 'pg-inbox-photo', 'zoom': false, 'size': [0, 180]}"/>
+                            <p class="pg-meta" invisible="order_id">Todavía no hay pedido.</p>
+                            <div class="pg-inbox-order" invisible="not order_id">
+                                <field name="order_ref" nolabel="1" readonly="1" class="pg-meta"/>
+                                <field name="order_title" nolabel="1" readonly="1" class="pg-h4"/>
+                                <field name="order_detail" nolabel="1" readonly="1" class="pg-meta"/>
+                                <span class="pg-chip pg-chip-pay" invisible="order_stage_tone != 'pay'">
+                                    <field name="order_stage_label" nolabel="1" readonly="1"/>
+                                </span>
+                                <span class="pg-chip pg-chip-ok" invisible="order_stage_tone != 'ok'">
+                                    <field name="order_stage_label" nolabel="1" readonly="1"/>
+                                </span>
+                                <span class="pg-chip pg-chip-neutral" invisible="order_stage_tone != 'neutral'">
+                                    <field name="order_stage_label" nolabel="1" readonly="1"/>
+                                </span>
+                                <div class="pg-lines">
+                                    <div class="pg-lines-total">
+                                        <span>Total</span>
+                                        <field name="order_total" widget="monetary" nolabel="1" readonly="1"/>
+                                    </div>
+                                </div>
+                                <field name="order_hold" nolabel="1" readonly="1" class="pg-meta" invisible="not order_hold"/>
+                                <button name="action_open_order" type="object" string="Abrir pedido" class="pg-btn-ghost"/>
+                            </div>
+                        </div>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_pegote_conversacion_inbox_list" model="ir.ui.view">
+        <field name="name">pegote.conversacion.inbox.list</field>
+        <field name="model">pegote.conversacion</field>
+        <field name="arch" type="xml">
+            <list string="Conversaciones" create="false" delete="false">
+                <field name="inbox_name" string="Cliente"/>
+                <field name="inbox_preview" string="Último mensaje"/>
+                <field name="inbox_when" string="Cuándo"/>
+                <field name="handed_off" string="Espera a una persona"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_pegote_inbox_empty" model="ir.actions.act_window">
+        <field name="name">Conversaciones</field>
+        <field name="res_model">pegote.conversacion</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_pegote_conversacion_inbox_list"/>
+        <field name="domain">[('channel', '=', 'instagram')]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Todavía no hay conversaciones</p>
+            <p>Cuando alguien escriba por Instagram, la verás aquí.</p>
+        </field>
+    </record>
+
+    <record id="action_pegote_inbox_open" model="ir.actions.server">
+        <field name="name">Conversaciones</field>
+        <field name="model_id" ref="model_pegote_conversacion"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_inbox()</field>
+    </record>
 </odoo>

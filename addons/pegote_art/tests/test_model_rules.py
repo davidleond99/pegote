@@ -64,6 +64,8 @@ REQUIRED_FIELDS = {
         "order_id": False,
         "handed_off": False,
         "handoff_reason": False,
+        "assignee_id": False,
+        "reply_body": False,
     },
     "pegote.instagram.evento": {
         "mid": True,

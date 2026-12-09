@@ -5,6 +5,7 @@
         web_icon="pegote_art,static/description/icon.png"
         groups="group_pegote_agent"
         sequence="5">
+        <menuitem id="menu_pegote_inbox" name="Conversaciones" action="action_pegote_inbox_open" sequence="5"/>
         <menuitem id="menu_pegote_orders" name="Pedidos" action="action_pegote_orders" sequence="10"/>
         <menuitem id="menu_pegote_semana" name="Semanas" action="action_pegote_semana" sequence="20"/>
         <menuitem id="menu_pegote_simulator" name="Asistente" action="action_pegote_simulator_open" sequence="100"/>
