@@ -16,95 +16,19 @@
         <xpath expr="//h1/following-sibling::p[2]" position="replace"/>
     </template>
 
-    <!-- Cabecera y pie de portal, pago y páginas públicas (maqueta «Pegote Sistema Taller» 3b).
-         Se conserva la cabecera de Odoo (menú de usuario, cerrar sesión) y solo se cambia
-         el logo por el sello + «pegote» y se añaden los accesos de la maqueta. -->
+    <!-- Cabecera y pie de la página del pedido, pago y páginas públicas (maqueta «Pegote
+         Sistema Taller» 3b). El cliente no tiene cuenta (entra con el enlace del pedido): el
+         logo no lleva a ningún sitio y no hay «Iniciar sesión». -->
     <template id="frontend_layout" inherit_id="portal.frontend_layout">
         <xpath expr="//header//a[hasclass('navbar-brand')]" position="replace">
-            <a href="/my" class="navbar-brand pg-brand">
+            <span class="navbar-brand pg-brand">
                 <img class="pg-sello" src="/pegote_brand/static/img/logo.png" alt=""/>
                 <span class="pg-wordmark">pegote</span>
-            </a>
+            </span>
         </xpath>
-        <xpath expr="//header//ul[@id='top_menu']/t[1]" position="before">
-            <t t-if="request and not request.env.user._is_public()">
-                <t t-set="pg_path" t-value="request.httprequest.path"/>
-                <li class="nav-item d-none d-md-block">
-                    <a href="/my/orders" t-attf-class="nav-link #{'active' if pg_path in ('/my', '/my/home') or pg_path.startswith(('/my/orders', '/my/quotes')) else ''}">Mis pedidos</a>
-                </li>
-                <li class="nav-item d-none d-md-block">
-                    <a href="/my/invoices" t-attf-class="nav-link #{'active' if pg_path.startswith('/my/invoices') else ''}">Facturas</a>
-                </li>
-                <li class="nav-item d-none d-md-block">
-                    <a href="/my/account" t-attf-class="nav-link #{'active' if pg_path.startswith(('/my/account', '/my/address')) else ''}">Mis datos</a>
-                </li>
-            </t>
-        </xpath>
+        <xpath expr="//header//ul[@id='top_menu']/t[@t-call='portal.placeholder_user_sign_in']" position="replace"/>
         <xpath expr="//footer//span[hasclass('o_footer_copyright_name')]" position="replace">
             <span class="o_footer_copyright_name pg-footer">pegote · tu hobby, en lienzo. · Cuadros pintados a mano y personalizados · @pegote.art</span>
-        </xpath>
-    </template>
-
-    <!-- Título de página en las listas del portal (3b: el título va bajo la miga). -->
-    <template id="portal_searchbar" inherit_id="portal.portal_searchbar">
-        <xpath expr="//t[@t-if='breadcrumbs_searchbar']" position="inside">
-            <h1 t-if="title" class="pg-page-title w-100" t-out="title"/>
-        </xpath>
-    </template>
-
-    <!-- Mis datos y Direcciones: cabecera como el resto de páginas. -->
-    <template id="portal_my_details" inherit_id="portal.portal_my_details">
-        <xpath expr="//div[hasclass('o_customer_address_fill')]" position="before">
-            <header class="pg-page-head">
-                <h1 class="pg-title">Mis datos</h1>
-                <p class="pg-lead">Los usamos para la factura y el envío de tu Pegote.</p>
-            </header>
-        </xpath>
-    </template>
-
-    <template id="my_addresses" inherit_id="portal.my_addresses">
-        <xpath expr="//section[hasclass('o_portal_addresses')]" position="before">
-            <header class="pg-page-head">
-                <h1 class="pg-title">Direcciones</h1>
-            </header>
-        </xpath>
-    </template>
-
-    <!-- Etiquetas de las tarjetas de dirección: chip neutro, sin el turquesa de Odoo. -->
-    <template id="address_card" inherit_id="portal.address_card">
-        <xpath expr="//t[@t-set='badge_classes']" position="attributes">
-            <attribute name="t-value">'pg-chip pg-chip-neutral pg-chip-sm'</attribute>
-        </xpath>
-    </template>
-
-    <!-- Migas de pan con el vocabulario de Pegote («Mis pedidos», «Pedido S…»), no el de ventas. -->
-    <template id="portal_breadcrumbs" inherit_id="portal.portal_breadcrumbs">
-        <xpath expr="//li[contains(@t-if, 'my_details')]" position="replace">
-            <li t-if="page_name == 'my_details'" class="breadcrumb-item">Mis datos</li>
-            <li t-elif="page_name == 'address_form'" class="breadcrumb-item">Dirección</li>
-        </xpath>
-    </template>
-
-    <template id="portal_my_home_menu_sale" inherit_id="sale.portal_my_home_menu_sale">
-        <xpath expr="//li[@id='portal_breadcrumbs_sale']/a" position="replace">
-            <a t-if="sale_order" t-attf-href="/my/quotes?{{ keep_query() }}">Presupuestos</a>
-        </xpath>
-        <xpath expr="//li[@id='portal_breadcrumbs_sale']/t" position="replace">
-            <t t-else="">Presupuestos</t>
-        </xpath>
-        <xpath expr="//li[@id='portal_breadcrumbs_sale']/following-sibling::li[1]" position="replace">
-            <li t-elif="page_name == 'order' or sale_order and sale_order.state not in ('sent', 'cancel')"
-                t-attf-class="breadcrumb-item #{'active ' if not sale_order else ''}">
-                <a t-if="sale_order" t-attf-href="/my/orders?{{ keep_query() }}">Mis pedidos</a>
-                <t t-else="">Mis pedidos</t>
-            </li>
-        </xpath>
-        <xpath expr="//li[@id='portal_breadcrumbs_sale']/following-sibling::li[2]" position="replace">
-            <li t-if="sale_order" class="breadcrumb-item active">
-                <t t-if="sale_order.state in ('draft', 'sent')">Presupuesto</t>
-                <t t-else="">Pedido</t>
-                <t t-out="sale_order.name"/>
-            </li>
         </xpath>
     </template>
 </odoo>

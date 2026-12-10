@@ -15,7 +15,7 @@
         <xpath expr="//div[hasclass('o_brand_promotion')]" position="replace"/>
     </template>
 
-    <!-- Login, registro y restablecer contraseña (maqueta «Pegote Sistema Taller» 3b · Login):
+    <!-- Login del equipo y restablecer contraseña (maqueta «Pegote Sistema Taller» 3b · Login):
          foto de un cuadro a la izquierda y formulario con el sello a la derecha. Sustituye la
          tarjeta estándar entera, con su pie ("Manage Databases" y "Powered by Odoo"). -->
     <template id="login_layout" inherit_id="web.login_layout">
@@ -36,17 +36,12 @@
                         <span class="pg-wordmark">pegote</span>
                     </div>
                     <div class="pg-login-main">
-                        <t t-set="pg_login_path" t-value="request.httprequest.path if request else '/web/login'"/>
-                        <t t-set="pg_login_titles" t-value="{'/web/signup': 'Crea tu cuenta', '/web/reset_password': 'Recupera tu contraseña'}"/>
-                        <!-- pg_login_kind lo pone el controlador (controllers/home.py): «team» en /equipo. -->
-                        <t t-set="pg_team" t-value="pg_login_kind == 'team'"/>
-                        <h1 t-if="pg_team" class="pg-login-title">Entra al taller</h1>
-                        <h1 t-elif="pg_login_path in pg_login_titles" class="pg-login-title" t-out="pg_login_titles[pg_login_path]"/>
-                        <h1 t-else="" class="pg-display">tu hobby,<br/>en lienzo.</h1>
-                        <p t-if="pg_team" class="pg-login-lead">Acceso del equipo de Pegote.</p>
-                        <p t-elif="pg_login_path not in pg_login_titles" class="pg-login-lead">Entra para ver cómo va tu cuadro.</p>
+                        <t t-set="pg_login_path" t-value="request.httprequest.path if request else '/equipo'"/>
+                        <t t-set="pg_login_titles" t-value="{'/web/reset_password': 'Recupera tu contraseña'}"/>
+                        <!-- Solo entra el equipo (controllers/home.py): el cliente no tiene cuenta. -->
+                        <h1 class="pg-login-title" t-out="pg_login_titles.get(pg_login_path, 'Entra al taller')"/>
+                        <p t-if="pg_login_path not in pg_login_titles" class="pg-login-lead">Acceso del equipo de Pegote.</p>
                         <t t-out="0"/>
-                        <a t-if="pg_team" class="btn pg-btn-text" href="/web/login">¿Tienes un pedido? Entra como cliente</a>
                     </div>
                     <span class="pg-login-foot">@pegote.art</span>
                 </div>
@@ -54,13 +49,13 @@
         </xpath>
     </template>
 
-    <!-- El formulario envía al acceso desde el que se abrió (/web/login o /equipo):
-         web.login lo fija a /web/login en el atributo y en el onsubmit. -->
+    <!-- El formulario envía al acceso del equipo: web.login lo fija a /web/login en el
+         atributo y en el onsubmit, y /web/login ya solo redirige a /equipo. -->
     <template id="login" inherit_id="web.login">
         <xpath expr="//form[contains(@t-attf-class, 'oe_login_form')]" position="attributes">
-            <attribute name="t-attf-action">{{ pg_login_action or '/web/login' }}</attribute>
+            <attribute name="t-attf-action">/equipo</attribute>
             <attribute name="onsubmit"/>
-            <attribute name="t-attf-onsubmit">this.action = '{{ pg_login_action or '/web/login' }}' + location.hash</attribute>
+            <attribute name="t-attf-onsubmit">this.action = '/equipo' + location.hash</attribute>
         </xpath>
     </template>
 

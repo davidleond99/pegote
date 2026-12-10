@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Portal del cliente con los datos del encargo. Maqueta: design/Rediseño proyecto completo/
-         Pegote Sistema Taller.dc.html, sección 3b (Mis pedidos y Pedido). Los textos y estados
-         salen de sale_order.py (_get_pegote_portal_*); los estilos, de pegote_brand
-         (components.scss y frontend.scss). -->
+    <!-- Página del pedido que el cliente abre con su enlace (no tiene cuenta). Maqueta:
+         design/Rediseño proyecto completo/Pegote Sistema Taller.dc.html, sección 3b (Pedido).
+         Los textos y estados salen de sale_order.py (_get_pegote_portal_*); los estilos, de
+         pegote_brand (components.scss y frontend.scss). -->
 
     <!-- Chip de etapa: verde si está en marcha, ocre si falta el pago, neutro si no. -->
     <template id="portal_stage_tag" name="Pegote: etiqueta de etapa">
@@ -25,105 +25,6 @@
            t-att-href="pegote_invoice.get_portal_url(report_type='pdf', download=True)">Descargar factura</a>
     </template>
 
-    <!-- Fila de pedido (lista «Anteriores», /my/orders y /my/quotes). -->
-    <template id="portal_order_row" name="Pegote: fila de pedido">
-        <t t-set="pegote_card" t-value="order._get_pegote_portal_card()"/>
-        <a class="pg-row pg-order-row" t-att-href="order.get_portal_url()">
-            <t t-call="pegote_art.portal_order_photo">
-                <t t-set="photo_class" t-value="'pg-order-thumb'"/>
-            </t>
-            <span class="pg-row-main">
-                <span class="pg-row-title" t-out="pegote_card['title']"/>
-                <span class="pg-row-meta">
-                    <t t-out="order.name"/> · <span t-field="order.date_order" t-options="{'widget': 'date'}"/>
-                    <t t-if="order._get_pegote_week_number()"> · <t t-out="order._get_pegote_week_number()"/></t>
-                </span>
-            </span>
-            <span class="d-none d-md-inline"><t t-call="pegote_art.portal_stage_tag"/></span>
-            <span class="pg-order-amount" t-field="order.amount_total"/>
-            <span class="pg-row-action">Ver</span>
-        </a>
-    </template>
-
-    <template id="portal_order_rows" name="Pegote: lista de pedidos">
-        <div class="pg-order-rows">
-            <t t-foreach="pegote_order_rows" t-as="order">
-                <t t-call="pegote_art.portal_order_row"/>
-            </t>
-        </div>
-    </template>
-
-    <!-- 1b · Inicio del portal: saludo, pedido en curso en grande y anteriores en filas.
-         Las tarjetas estándar se ocultan (siguen cargando sus contadores) y sus accesos
-         pasan a la fila «Tu cuenta». -->
-    <template id="portal_my_home" inherit_id="portal.portal_my_home" name="Pegote: inicio del portal">
-        <xpath expr="//t[@t-set='my_details']" position="attributes">
-            <attribute name="t-value">False</attribute>
-        </xpath>
-        <xpath expr="//t[@t-set='my_details']" position="after">
-            <t t-set="no_breadcrumbs" t-value="True"/>
-        </xpath>
-        <xpath expr="//div[hasclass('o_portal_my_home')]" position="attributes">
-            <attribute name="class" add="d-none" separator=" "/>
-        </xpath>
-        <xpath expr="//div[hasclass('o_portal_my_home')]" position="before">
-            <div class="pg-portal-home">
-                <header class="pg-page-head">
-                    <p t-if="pegote_first_name" class="pg-eyebrow">Hola, <t t-out="pegote_first_name"/></p>
-                    <h1 class="pg-title">Mis pedidos</h1>
-                </header>
-                <t t-set="order" t-value="pegote_summary and pegote_summary['current']"/>
-                <article t-if="order" class="pg-card pg-current-order">
-                    <t t-set="pegote_card" t-value="order._get_pegote_portal_card()"/>
-                    <t t-call="pegote_art.portal_order_photo">
-                        <t t-set="photo_class" t-value="'pg-current-photo'"/>
-                    </t>
-                    <div class="pg-current-body">
-                        <div class="pg-current-meta">
-                            <span class="pg-meta"><t t-out="order.name"/> · <span t-field="order.date_order" t-options="{'widget': 'date'}"/></span>
-                            <t t-call="pegote_art.portal_stage_tag"/>
-                        </div>
-                        <div>
-                            <h2 class="pg-current-title" t-out="pegote_card['title']"/>
-                            <p t-if="pegote_card['details']" class="pg-current-details" t-out="pegote_card['details']"/>
-                        </div>
-                        <t t-set="pegote_steps" t-value="order._get_pegote_portal_steps()"/>
-                        <t t-if="pegote_steps" t-call="pegote_art.portal_steps"/>
-                        <p t-if="order._get_pegote_week_range()" class="pg-text mb-0">
-                            Lo pintamos la semana <strong t-out="order._get_pegote_week_range()"/>.
-                        </p>
-                        <div class="pg-current-actions">
-                            <a class="btn pg-btn-dark pg-btn-lg" t-att-href="order.get_portal_url()">Ver pedido</a>
-                            <t t-call="pegote_art.portal_invoice_button"/>
-                        </div>
-                    </div>
-                </article>
-                <p t-if="pegote_summary and pegote_summary['pending_amount']" class="pg-notice pg-home-notice">
-                    Tienes <t t-out="pegote_summary['pending_note']"/>:
-                    <span t-out="pegote_summary['pending_amount']"
-                          t-options="{'widget': 'monetary', 'display_currency': pegote_summary['currency']}"/>.
-                </p>
-                <section t-if="pegote_summary and pegote_summary['previous']" class="pg-previous">
-                    <h3 class="pg-h4" t-out="order and 'Anteriores' or 'Tus pedidos'"/>
-                    <t t-call="pegote_art.portal_order_rows">
-                        <t t-set="pegote_order_rows" t-value="pegote_summary['previous']"/>
-                    </t>
-                </section>
-                <p t-if="not pegote_orders" class="pg-empty">
-                    Aún no tienes pedidos. Escríbenos por Instagram a <a href="https://www.instagram.com/pegote.art/">@pegote.art</a> y te preparamos el presupuesto.
-                </p>
-                <nav class="pg-links" aria-label="Tu cuenta">
-                    <span class="pg-links-title">Tu cuenta</span>
-                    <a href="/my/quotes">Presupuestos</a>
-                    <a href="/my/invoices">Facturas</a>
-                    <a href="/my/account">Mis datos</a>
-                    <a href="/my/addresses">Direcciones</a>
-                    <a href="/my/security">Conexión y seguridad</a>
-                </nav>
-            </div>
-        </xpath>
-    </template>
-
     <!-- Pasos del encargo: barras de la maqueta con su texto debajo. -->
     <template id="portal_steps" name="Pegote: pasos del encargo">
         <ol class="pg-stepper" aria-label="Cómo va tu cuadro">
@@ -132,36 +33,6 @@
                 <t t-out="step['label']"/>
             </li>
         </ol>
-    </template>
-
-    <!-- 1b · Lista de pedidos (/my/orders): filas como «Anteriores». -->
-    <template id="portal_my_orders" inherit_id="sale.portal_my_orders" name="Pegote: mis pedidos">
-        <xpath expr="//t[@t-call='portal.portal_searchbar']/t[@t-set='title']" position="replace">
-            <t t-set="title">Mis pedidos</t>
-        </xpath>
-        <xpath expr="//div[@t-if='not orders']" position="replace">
-            <p t-if="not orders" class="pg-empty">Aún no tienes pedidos confirmados.</p>
-        </xpath>
-        <xpath expr="//t[@t-call='portal.portal_table']" position="replace">
-            <t t-if="orders" t-call="pegote_art.portal_order_rows">
-                <t t-set="pegote_order_rows" t-value="orders.sudo()"/>
-            </t>
-        </xpath>
-    </template>
-
-    <!-- Presupuestos (/my/quotes): mismas filas. -->
-    <template id="portal_my_quotations" inherit_id="sale.portal_my_quotations" name="Pegote: mis presupuestos">
-        <xpath expr="//t[@t-call='portal.portal_searchbar']/t[@t-set='title']" position="replace">
-            <t t-set="title">Presupuestos</t>
-        </xpath>
-        <xpath expr="//div[@t-if='not quotations']" position="replace">
-            <p t-if="not quotations" class="pg-empty">No tienes presupuestos pendientes.</p>
-        </xpath>
-        <xpath expr="//t[@t-call='portal.portal_table']" position="replace">
-            <t t-if="quotations" t-call="pegote_art.portal_order_rows">
-                <t t-set="pegote_order_rows" t-value="quotations.sudo()"/>
-            </t>
-        </xpath>
     </template>
 
     <!-- 1c · Pedido: titular, tarjeta del cuadro, pasos y semana en lugar del título

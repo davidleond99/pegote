@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- El cliente no tiene cuenta (decisión del 2026-12-10): sin registro público en /web/signup.
+         auth_signup lo abre (b2c) al instalarse; se cierra en cada actualización de pegote_brand. -->
+    <function model="ir.config_parameter" name="set_param" eval="('auth_signup.invitation_scope', 'b2b')"/>
+</odoo>

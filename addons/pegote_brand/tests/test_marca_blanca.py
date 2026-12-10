@@ -49,16 +49,10 @@ class TestMarcaBlanca(HttpCase, MockEmail):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.portal_user = new_test_user(
-            cls.env,
-            login="cliente_pegote",
-            password="cliente_pegote",
-            groups="base.group_portal",
-            name="Cliente Pegote",
-            email="cliente@example.com",
-            lang="es_ES",
+        # El cliente no tiene cuenta (decisión del 2026-12-10): es un contacto sin usuario.
+        cls.customer = cls.env["res.partner"].create(
+            {"name": "Cliente Pegote", "email": "cliente@example.com", "lang": "es_ES"}
         )
-        cls.customer = cls.portal_user.partner_id
         cls.agent = new_test_user(
             cls.env,
             login="agente_pegote",
@@ -117,40 +111,20 @@ class TestMarcaBlanca(HttpCase, MockEmail):
     # --- Páginas web -------------------------------------------------------------------
 
     def test_login_page(self):
-        page = self.get_page("/web/login")
-        self.assertNoOdoo(page, "/web/login")
+        page = self.get_page("/equipo")
+        self.assertNoOdoo(page, "/equipo")
         self.assertIn("<title>Pegote Art</title>", page)
         self.assertIn("/pegote_brand/static/img/favicon.ico", page)
-        # Sistema Taller (3b · Login): foto, sello con «pegote», lema y formulario.
+        # Sistema Taller (3b · Login): foto, sello con «pegote» y formulario del equipo.
         self.assertIn('class="pg-login"', page)
         self.assertIn('class="pg-sello"', page)
         self.assertIn("/pegote_brand/static/img/obras/escalada.png", page)
-        self.assertIn("en lienzo.", page)
-        self.assertIn("Entra para ver cómo va tu cuadro.", page)
-
-    def test_team_login_page(self):
-        page = self.get_page("/equipo")
-        self.assertNoOdoo(page, "/equipo")
-        self.assertIn('class="pg-login"', page)
         self.assertIn("Entra al taller", page)
 
     def test_reset_password_page(self):
         page = self.get_page("/web/reset_password")
         self.assertNoOdoo(page, "/web/reset_password")
         self.assertIn("Recupera tu contraseña", page)
-
-    def test_portal_pages(self):
-        self.authenticate("cliente_pegote", "cliente_pegote", session_extra={"context": {"lang": "es_ES"}})
-        urls = ("/my", "/my/home", "/my/orders", "/my/quotes", "/my/invoices", "/my/account", "/my/security")
-        for url in (*urls, "/my/addresses", "/my/address"):
-            page = self.get_page(url)
-            self.assertNoOdoo(page, url)
-            # Sistema Taller (3b): sello, accesos y pie de Pegote; menú de usuario intacto.
-            self.assertIn('class="pg-sello"', page, url)
-            self.assertIn('href="/my/orders"', page, url)
-            if "<footer" in page:  # /my/account no tiene pie
-                self.assertIn("Cuadros pintados a mano y personalizados", page, url)
-            self.assertIn("/web/session/logout", page, url)
 
     def test_quotation_portal_page(self):
         url = self.order.get_portal_url()
@@ -160,16 +134,13 @@ class TestMarcaBlanca(HttpCase, MockEmail):
         # Rediseño del portal: migas con el vocabulario de Pegote y nada del de ventas.
         self.assertNotIn("Pedido de venta", page)
         self.assertNotIn("Sales Order", page)
-
-    def test_portal_redesign_pieces(self):
-        """Piezas genéricas del rediseño del portal (las de negocio se prueban en pegote_art)."""
-        self.authenticate("cliente_pegote", "cliente_pegote", session_extra={"context": {"lang": "es_ES"}})
-        self.assertIn('<h1 class="pg-page-title w-100">', self.get_page("/my/invoices"))
-        self.assertIn("Mis datos", self.get_page("/my/account"))
-        addresses = self.get_page("/my/addresses")
-        self.assertIn("Direcciones", addresses)
-        self.assertIn("pg-chip pg-chip-neutral", addresses)
-        self.assertNotIn("text-bg-info", addresses)
+        # Sistema Taller (3b): sello y pie de Pegote.
+        self.assertIn('class="pg-sello"', page)
+        self.assertIn("Cuadros pintados a mano y personalizados", page)
+        # Sin cuenta del cliente: ni migas hacia «Mis pedidos» ni «Iniciar sesión».
+        self.assertNotIn('href="/my/home"', page)
+        self.assertNotIn('href="/my/orders"', page)
+        self.assertNotIn('href="/web/login', page)
 
     def test_neutral_avatar(self):
         """Avatar por defecto con inicial sobre Arena, sin el color aleatorio de Odoo."""
@@ -242,19 +213,17 @@ class TestMarcaBlanca(HttpCase, MockEmail):
         for subject, body in self._sent_bodies():
             self.assertNoOdoo(body, f"correo «{subject}»")
 
-    def test_portal_auth_emails(self):
+    def test_reset_password_email(self):
+        """Restablecer contraseña: ya solo lo recibe el equipo (el cliente no tiene cuenta)."""
         with self.mock_mail_gateway():
-            self.portal_user.with_context(create_user=True).action_reset_password()  # invitación al portal
-            self.portal_user.action_reset_password()  # restablecer contraseña
+            self.agent.action_reset_password()
         bodies = self._sent_bodies()
-        self.assertEqual(len(bodies), 2)
+        self.assertEqual(len(bodies), 1)
         for subject, body in bodies:
             self.assertNoOdoo(body, f"correo «{subject}»")
 
     def test_customer_mail_templates(self):
         records = {
-            "auth_signup.portal_set_password_email": self.portal_user,
-            "auth_signup.mail_template_user_signup_account_created": self.portal_user,
             "sale.email_template_edi_sale": self.order,
             "account.email_template_edi_invoice": self.invoice,
         }

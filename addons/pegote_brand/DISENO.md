@@ -178,9 +178,8 @@ Ejemplos (QWeb y OWL usan las mismas clases):
 | Maqueta | Ficheros |
 |---|---|
 | 3a Marca | `tokens.scss`, `primary_variables.scss`, `components.scss` |
-| 3b Login | `views/web_templates.xml` (`login_layout`), `frontend.scss` |
-| Login del equipo (`/equipo`, no está en la maqueta) | misma plantilla con `pg_login_kind == 'team'` («Entra al taller»), `controllers/home.py` |
-| 3b Mis pedidos y Pedido | `pegote_art/views/portal_templates.xml`, `frontend.scss` |
+| 3b Login (solo del equipo, en `/equipo`: «Entra al taller») | `views/web_templates.xml` (`login_layout`), `frontend.scss`, `controllers/home.py`. El cliente no tiene cuenta (decisión del 2026-12-10): no se usa el login de clientes ni «Mis pedidos» de la maqueta |
+| 3b Pedido (se abre con el enlace del pedido, con token) | `pegote_art/views/portal_templates.xml`, `frontend.scss` |
 | 3b Correo | `views/mail_templates.xml` |
 | 3b Factura PDF | `views/report_templates.xml`, `report.scss` |
 | Ficha de producción (no está en la maqueta) | `pegote_art/report/production_sheet_templates.xml`, `report.scss` (`.pg-prod-*`) |
