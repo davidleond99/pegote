@@ -1,4 +1,4 @@
-"""Dos accesos sobre la misma base de datos: clientes en /web/login y equipo en /equipo."""
+"""Un solo acceso, el del equipo, en /equipo. El cliente no tiene cuenta (decisión del 2026-12-10)."""
 
 from urllib.parse import parse_qs, urlparse
 
@@ -12,7 +12,8 @@ class TestLogin(HttpCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.team = new_test_user(cls.env, login="equipo_login", groups="base.group_user")
-        cls.client = new_test_user(cls.env, login="cliente_login", groups="base.group_portal")
+        # Odoo aún deja crear usuarios de portal (p. ej. «Conceder acceso al portal»): no entran.
+        cls.portal = new_test_user(cls.env, login="portal_login", groups="base.group_portal")
 
     def setUp(self):
         super().setUp()
@@ -38,41 +39,41 @@ class TestLogin(HttpCase):
         self.assertIn("Entra al taller", response.text)
         self.assertIn('action="/equipo"', response.text)
         self.assertNotIn("/web/signup", response.text)
-        self.assertIn('href="/web/login"', response.text)  # enlace al acceso de clientes
+        self.assertNotIn("Entra como cliente", response.text)
 
-    def test_client_page(self):
-        response = self.url_open("/web/login")
-        self.assertIn("tu hobby", response.text)
-        self.assertIn('action="/web/login"', response.text)
-        self.assertNotIn("Entra al taller", response.text)
+    def test_web_login_goes_to_team_login(self):
+        response = self.url_open("/web/login?redirect=/odoo/sales", allow_redirects=False)
+        self.assertEqual(response.status_code, 303)
+        location = urlparse(response.headers["Location"])
+        self.assertEqual(location.path, "/equipo")
+        self.assertEqual(parse_qs(location.query)["redirect"], ["/odoo/sales"])
+
+    def test_no_signup(self):
+        self.assertEqual(self.env["ir.config_parameter"].sudo().get_param("auth_signup.invitation_scope"), "b2b")
+        self.assertEqual(self.url_open("/web/signup", allow_redirects=False).status_code, 404)
 
     def test_no_passkeys(self):
-        for path in ("/web/login", "/equipo"):
-            text = self.url_open(path).text.lower()
-            self.assertNotIn("passkey", text, path)
-            self.assertNotIn("llave de acceso", text, path)
+        text = self.url_open("/equipo").text.lower()
+        self.assertNotIn("passkey", text)
+        self.assertNotIn("llave de acceso", text)
 
-    def test_team_logs_in_by_team_login(self):
+    def test_team_logs_in(self):
         response = self.login("/equipo", self.team)
         self.assertEqual(urlparse(response.url).path, "/odoo")
 
-    def test_client_logs_in_by_client_login(self):
-        response = self.login("/web/login", self.client)
-        self.assertEqual(urlparse(response.url).path, "/my")
-
-    def test_client_rejected_by_team_login(self):
-        response = self.login("/equipo", self.client)
-        self.assertEqual(urlparse(response.url).path, "/equipo")
-        self.assertIn("solo para el equipo", response.text)
-        self.assertLoggedOut()
-
-    def test_team_sent_to_team_login(self):
+    def test_team_logs_in_by_web_login_form(self):
+        """Un formulario antiguo que envía a /web/login sigue funcionando para el equipo."""
         response = self.login("/web/login", self.team)
-        url = urlparse(response.url)
-        self.assertEqual(url.path, "/equipo")
-        self.assertEqual(parse_qs(url.query)["login"], [self.team.login])
-        self.assertIn("Eres del equipo", response.text)
-        self.assertLoggedOut()
+        self.assertEqual(urlparse(response.url).path, "/odoo")
+
+    def test_portal_user_rejected(self):
+        for path in ("/equipo", "/web/login"):
+            with self.subTest(path=path):
+                self.authenticate(None, None)  # el rechazo anterior cerró la sesión (y su token CSRF)
+                response = self.login(path, self.portal)
+                self.assertEqual(urlparse(response.url).path, "/equipo")
+                self.assertIn("solo para el equipo", response.text)
+                self.assertLoggedOut()
 
     def test_backoffice_without_session_goes_to_team_login(self):
         response = self.url_open("/odoo/action-pegote_art.action_pegote_orders", allow_redirects=False)
@@ -80,6 +81,5 @@ class TestLogin(HttpCase):
         self.assertEqual(location.path, "/equipo")
         self.assertIn("action-pegote_art.action_pegote_orders", parse_qs(location.query)["redirect"][0])
 
-    def test_root_without_session_goes_to_client_login(self):
-        response = self.url_open("/", allow_redirects=False)
-        self.assertEqual(urlparse(response.headers["Location"]).path, "/web/login")
+    def test_root_without_session_goes_to_team_login(self):
+        self.assertEqual(urlparse(self.url_open("/").url).path, "/equipo")

@@ -1,4 +1,5 @@
 from datetime import date
+from urllib.parse import urlparse
 
 from odoo import Command
 from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
@@ -98,7 +99,7 @@ class TestPortalPresentation(TransactionCase):
 
 @tagged("post_install", "-at_install", "pegote")
 class TestPortalPages(HttpCase):
-    """Inicio (1b), listas y pedido (1c) del portal con los datos del encargo.
+    """El cliente no tiene cuenta (2026-12-10): abre su pedido (1c) con el enlace con token.
 
     La ausencia de «Odoo» en estas páginas la comprueba test_marca_blanca (pegote_brand).
     """
@@ -106,20 +107,14 @@ class TestPortalPages(HttpCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.portal_user = new_test_user(
-            cls.env,
-            login="cliente_portal_p05",
-            password="cliente_portal_p05",
-            groups="base.group_portal",
-            name="Lucía Portal",
-            lang="es_ES",
-        )
+        cls.customer = cls.env["res.partner"].create({"name": "Lucía Portal", "lang": "es_ES"})
+        cls.team = new_test_user(cls.env, login="equipo_portal_p05", groups="base.group_user")
         cls.tematica = cls.env["pegote.tematica"].create({"name": "Playa P0.5"})
         cls.week = cls.env["pegote.semana"].create({"date_start": date(2026, 12, 14)})
         cls.product = cls.env["product.product"].create({"name": "Lienzo Mediano", "list_price": 230.0})
         cls.order = cls.env["sale.order"].create(
             {
-                "partner_id": cls.portal_user.partner_id.id,
+                "partner_id": cls.customer.id,
                 "pegote_size": "medium",
                 "tematica_id": cls.tematica.id,
                 "semana_id": cls.week.id,
@@ -130,39 +125,17 @@ class TestPortalPages(HttpCase):
         )
         for stage in ("quote", "pending_payment", "confirmed"):
             cls.order.write({"pegote_stage": stage})
-        cls.draft = cls.env["sale.order"].create({"partner_id": cls.portal_user.partner_id.id})
 
     def setUp(self):
         super().setUp()
-        self.authenticate("cliente_portal_p05", "cliente_portal_p05", session_extra={"context": {"lang": "es_ES"}})
+        self.authenticate(None, None, session_extra={"context": {"lang": "es_ES"}})
 
-    def get_page(self, url):
+    def test_order_page_by_link(self):
+        url = self.order.get_portal_url()
+        self.assertIn("access_token=", url)
         response = self.url_open(url)
-        self.assertEqual(response.status_code, 200, url)
-        return response.text
-
-    def test_home(self):
-        page = self.get_page("/my")
-        self.assertIn('class="pg-portal-home"', page)
-        self.assertIn("Hola, Lucía", page)
-        # Tarjeta del pedido en curso (3b · Mis pedidos): título, medidas, chip y pasos.
-        self.assertIn("pg-current-order", page)
-        self.assertIn("Playa P0.5 · Mediano con marco", page)
-        self.assertIn("33×24 cm · Papá y Lucía", page)
-        self.assertIn('class="pg-chip pg-chip-ok"', page)
-        self.assertIn("pg-stepper", page)
-        self.assertIn("del 14 al 20 de diciembre", page)
-        self.assertNotIn(self.draft.name, page)  # los borradores no se enseñan al cliente
-        self.assertIn('href="/my/security"', page)  # accesos de las tarjetas estándar, en «Tu cuenta»
-
-    def test_orders_list(self):
-        page = self.get_page("/my/orders")
-        self.assertIn("Mis pedidos", page)
-        self.assertIn('class="pg-order-rows"', page)
-        self.assertIn("Playa P0.5 · Mediano con marco", page)
-
-    def test_order_page(self):
-        page = self.get_page(self.order.get_portal_url())
+        self.assertEqual(response.status_code, 200)
+        page = response.text
         self.assertIn("Tu cuadro está confirmado", page)
         self.assertIn("33×24 cm · Papá y Lucía", page)
         self.assertIn("Lo pintamos la semana del 14 al 20 de diciembre.", page)
@@ -170,3 +143,17 @@ class TestPortalPages(HttpCase):
         self.assertIn('aria-current="step"', page)
         self.assertIn("Escríbenos por Instagram", page)
         self.assertNotIn("Pedido de venta -", page)
+        # Sin cuenta: ni migas hacia «Mis pedidos» ni «Iniciar sesión».
+        self.assertNotIn("o_portal_submenu", page)
+        self.assertNotIn('href="/web/login', page)
+
+    def test_no_customer_pages_without_session(self):
+        for url in ("/my", "/my/orders", "/my/quotes", "/my/invoices", "/my/account", "/my/security"):
+            with self.subTest(url=url):
+                response = self.url_open(url)
+                self.assertEqual(urlparse(response.url).path, "/equipo", url)
+
+    def test_my_takes_team_to_backoffice(self):
+        self.authenticate("equipo_portal_p05", "equipo_portal_p05")
+        response = self.url_open("/my", allow_redirects=False)
+        self.assertEqual(urlparse(response.headers["Location"]).path, "/odoo")

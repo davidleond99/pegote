@@ -6,36 +6,22 @@ from odoo.http import request
 from odoo.addons.web.controllers.home import Home
 from odoo.addons.web.controllers.utils import ensure_db, is_user_internal
 
-CLIENT_LOGIN = "/web/login"
 TEAM_LOGIN = "/equipo"
 
-# Avisos al rechazar un acceso por el formulario equivocado (?pg_aviso=…).
+# Aviso al rechazar un acceso que no es del equipo (?pg_aviso=…).
 NOTICES = {
-    "solo_equipo": (
-        "error",
-        "Este acceso es solo para el equipo de Pegote. Si tienes un pedido, entra desde el acceso de clientes.",
-    ),
-    "usa_equipo": ("message", "Eres del equipo de Pegote: entra desde aquí."),
+    "solo_equipo": ("error", "Este acceso es solo para el equipo de Pegote."),
 }
 
 
 class PegoteHome(Home):
-    """Dos accesos sobre la misma base de datos.
+    """Un solo acceso, el del equipo, en ``/equipo``.
 
-    - Clientes (portal): ``/web/login``, el de siempre, al que llevan los enlaces y correos.
-    - Equipo (internos): ``/equipo``. El backoffice (``/odoo``) sin sesión lleva aquí.
-
-    Cada formulario solo admite su tipo de usuario: si no encaja, se cierra la sesión recién
-    abierta y se manda al acceso correcto con un aviso. La comprobación solo se hace cuando
-    el login viene de uno de los dos formularios (``request.pegote_login_kind``), no en el
-    resto de usos de ``_login_redirect`` (segundo factor, registro, cambio de usuario).
+    El cliente no tiene cuenta: paga y ve su presupuesto con el enlace (con token) que le
+    llega por Instagram o por correo. ``/web/login``, al que Odoo manda cuando hace falta
+    sesión, lleva a ``/equipo`` con los mismos parámetros. Solo entran usuarios internos: si
+    no lo es, se cierra la sesión recién abierta y se vuelve al acceso con un aviso.
     """
-
-    @http.route()
-    def index(self, s_action=None, db=None, **kw):
-        if not request.session.uid:
-            return request.redirect_query(CLIENT_LOGIN, query=request.params)
-        return super().index(s_action=s_action, db=db, **kw)
 
     @http.route()
     def web_client(self, s_action=None, **kw):
@@ -46,20 +32,16 @@ class PegoteHome(Home):
 
     @http.route()
     def web_login(self, redirect=None, **kw):
-        kind = getattr(request, "pegote_login_kind", None) or "client"
-        request.pegote_login_kind = kind
+        if request.httprequest.method == "GET" and not getattr(request, "pegote_team_login", False):
+            return request.redirect_query(TEAM_LOGIN, query=request.params, code=303)
         response = super().web_login(redirect=redirect, **kw)
         if not response.is_qweb:
             return response
-        qcontext = response.qcontext
-        qcontext["pg_login_kind"] = kind
-        qcontext["pg_login_action"] = TEAM_LOGIN if kind == "team" else CLIENT_LOGIN
-        if kind == "team":
-            qcontext["signup_enabled"] = False
+        response.qcontext["signup_enabled"] = False
         notice = NOTICES.get(request.params.get("pg_aviso"))
         if notice and request.httprequest.method == "GET":
             key, text = notice
-            qcontext[key] = text
+            response.qcontext[key] = text
         return response
 
     @http.route(TEAM_LOGIN, type="http", auth="none", readonly=False, sitemap=False)
@@ -67,23 +49,12 @@ class PegoteHome(Home):
         ensure_db()
         if request.httprequest.method == "GET" and request.session.uid and is_user_internal(request.session.uid):
             return request.redirect(redirect or "/odoo")
-        request.pegote_login_kind = "team"
+        request.pegote_team_login = True
         return self.web_login(redirect=redirect, **kw)
 
     def _login_redirect(self, uid, redirect=None):
-        kind = getattr(request, "pegote_login_kind", None)
-        if kind:
-            internal = is_user_internal(uid)
-            if kind == "team" and not internal:
-                return self._pegote_reject(TEAM_LOGIN, {"pg_aviso": "solo_equipo"})
-            if kind == "client" and internal:
-                query = {"pg_aviso": "usa_equipo", "login": request.params.get("login", "")}
-                if redirect:
-                    query["redirect"] = redirect
-                return self._pegote_reject(TEAM_LOGIN, query)
+        if not is_user_internal(uid):
+            # Deshace la sesión recién abierta (completa o a falta del segundo factor).
+            request.session.logout(keep_db=True)
+            return f"{TEAM_LOGIN}?{urlencode({'pg_aviso': 'solo_equipo'})}"
         return super()._login_redirect(uid, redirect=redirect)
-
-    def _pegote_reject(self, path, query):
-        """Deshace la sesión recién abierta (completa o a falta del segundo factor)."""
-        request.session.logout(keep_db=True)
-        return f"{path}?{urlencode(query)}"

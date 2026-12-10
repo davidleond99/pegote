@@ -1,11 +1,11 @@
-// Auditoría de contraste (WCAG 2.1 AA) de login, portal y backoffice contra pegote_dev.
+// Auditoría de contraste (WCAG 2.1 AA) de login, página del pedido y backoffice contra pegote_dev.
 // Calcula, para cada texto visible, su contraste con el fondo real (mezclando capas
 // semitransparentes) y lista lo que no llega a 4.5:1 (3:1 en texto grande).
 //
 // Uso: node scripts/audit_contrast.mjs [carpeta-salida]
 // Variables: PEGOTE_URL (http://localhost:8069), PLAYWRIGHT_MODULE (ruta al paquete
 // playwright si no está instalado en el proyecto), CHROME_PATH (Chromium de la caché).
-// Usuarios de scripts/reset_dev.sh + el cliente portal «cliente» de pegote_dev.
+// Usuarios de scripts/reset_dev.sh. El cliente no tiene cuenta: su pedido se abre con el enlace (token).
 import { createRequire } from "node:module";
 import fs from "node:fs";
 
@@ -135,7 +135,7 @@ async function session(browser, path, user, colorScheme = "light") {
         await page.fill("input[name=login]", user);
         await page.fill("input[name=password]", user);
         await page.click("button[type=submit]");
-        await page.waitForURL(/\/(odoo|my)/);
+        await page.waitForURL(/\/odoo/);
         await page.waitForTimeout(1500);
     }
     return page;
@@ -155,34 +155,32 @@ const click = (selector) => async (page) => {
 
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 
-// Sin sesión: los dos accesos y sus avisos.
+// Sin sesión: el acceso del equipo y su aviso.
 const anon = await session(browser);
 for (const [name, path] of [
-    ["login-clientes", "/web/login"],
     ["login-equipo", "/equipo"],
     ["login-equipo-aviso", "/equipo?pg_aviso=solo_equipo"],
-    ["login-equipo-mensaje", "/equipo?pg_aviso=usa_equipo"],
     ["recuperar-contrasena", "/web/reset_password"],
 ]) {
     await check(anon, name, go(path));
 }
 
-// Cliente (portal).
-const client = await session(browser, "/web/login", "cliente");
-for (const [name, path] of [
-    ["portal-inicio", "/my"],
-    ["portal-pedidos", "/my/orders"],
-    ["portal-facturas", "/my/invoices"],
-    ["portal-datos", "/my/account"],
-    ["portal-seguridad", "/my/security"],
-]) {
-    await check(client, name, go(path));
-}
-await check(client, "portal-pedido", async (page) => {
-    await go("/my/orders")(page);
-    await page.click("table a[href*='/my/orders/'], a[href*='/my/orders/']");
-    await ready(page);
+// Cliente: sin cuenta, abre su pedido con el enlace con token (lo pide el gestor por RPC).
+const linkSession = await session(browser, "/equipo", "gestor");
+const orderUrl = await linkSession.evaluate(async () => {
+    const call = async (method, args) => {
+        const response = await fetch("/web/dataset/call_kw", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", params: { model: "sale.order", method, args, kwargs: {} } }),
+        });
+        return (await response.json()).result;
+    };
+    const ids = await call("search", [[["state", "in", ["sent", "sale"]]]]);
+    return ids && ids.length ? call("get_portal_url", [ids.slice(0, 1)]) : null;
 });
+await linkSession.context().close();
+if (orderUrl) await check(anon, "pedido-por-enlace", go(orderUrl));
 
 // Equipo: gestor y agente.
 for (const user of ["gestor", "agente"]) {

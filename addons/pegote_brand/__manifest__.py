@@ -1,7 +1,7 @@
 {
     "name": "Pegote Brand",
     "summary": "Marca blanca de Pegote Art: portal, correos, PDF y backend",
-    "version": "19.0.1.9.0",
+    "version": "19.0.1.10.0",
     "category": "Hidden",
     "author": "UAIOS",
     "license": "OEEL-1",
@@ -22,6 +22,7 @@
         "views/report_templates.xml",
         "data/res_company_data.xml",
         "data/ir_config_parameter_data.xml",
+        "data/auth_signup_data.xml",
         "views/mail_templates.xml",
         "views/auth_totp_portal_templates.xml",
         "views/res_users_views.xml",

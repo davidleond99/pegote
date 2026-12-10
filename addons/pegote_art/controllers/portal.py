@@ -1,32 +1,19 @@
-from odoo.http import request
+from odoo.http import request, route
 
 from odoo.addons.sale.controllers.portal import CustomerPortal
 
 
 class PegoteCustomerPortal(CustomerPortal):
-    """Inicio del portal con los pedidos de Pegote (maqueta «Pegote Cliente» 1b)."""
+    """El cliente no tiene cuenta: solo abre su pedido o su factura con el enlace (token).
 
-    def _prepare_home_portal_values(self, counters):
-        values = super()._prepare_home_portal_values(counters)
-        # Sin contadores es la carga de /my; con ellos, la llamada JSON de las tarjetas estándar.
-        if not counters:
-            values.update(self._prepare_pegote_home_values())
-        return values
+    Decisión del cliente del 2026-12-10. Sin «Mis pedidos» ni las páginas de cuenta.
+    """
 
-    def _prepare_pegote_home_values(self):
-        partner = request.env.user.partner_id
-        SaleOrder = request.env["sale.order"]
-        if not SaleOrder.has_access("read"):
-            return {"pegote_orders": SaleOrder, "pegote_summary": False}
-        # Presupuestos enviados y pedidos confirmados, como en /my/quotes y /my/orders.
-        domain = [
-            ("partner_id", "child_of", [partner.commercial_partner_id.id]),
-            ("state", "in", ["sent", "sale"]),
-        ]
-        # La búsqueda respeta las reglas del portal; sudo solo para leer temática y semana.
-        orders = SaleOrder.search(domain, order="date_order desc").sudo()
-        return {
-            "pegote_orders": orders,
-            "pegote_summary": SaleOrder.sudo()._get_pegote_portal_summary(orders) if orders else False,
-            "pegote_first_name": (partner.name or "").split(" ")[0],
-        }
+    @route()
+    def home(self, **kw):
+        # Solo el equipo tiene sesión: su inicio es el backoffice.
+        return request.redirect("/odoo")
+
+    def _get_page_view_values(self, document, access_token, values, session_history, no_breadcrumbs, **kwargs):
+        # Odoo fuerza las migas con token para invitar a registrarse; aquí no hay cuenta a la que ir.
+        return super()._get_page_view_values(document, access_token, values, session_history, True, **kwargs)
