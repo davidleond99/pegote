@@ -80,7 +80,10 @@ ESCALATION_RULE = (
 )
 CALCULATION_RULE = (
     "El precio, la semana y el estado del pedido no se inventan ni se recuerdan: "
-    "salen de las herramientas. Si una herramienta no puede responder, dilo y no des una cifra."
+    "salen de las herramientas. Si una herramienta no puede responder, dilo y no des una cifra. "
+    "Las fechas que escribas salen de las herramientas o son las que escribió el cliente, tal cual. "
+    "Si el cliente da un día sin mes, no le pongas tú el mes ni el año: pregúntale qué fecha es "
+    "o háblale de las semanas que da la herramienta."
 )
 
 _SOFTWARE = re.compile(r"odoo", re.IGNORECASE)

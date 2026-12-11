@@ -15,8 +15,8 @@ class TestPortalPresentation(TransactionCase):
         cls.env = cls.env(context=dict(cls.env.context, lang="es_ES"))
         cls.customer = cls.env["res.partner"].create({"name": "Lucía Portal"})
         cls.tematica = cls.env["pegote.tematica"].create({"name": "Playa P0.5"})
-        cls.week = cls.env["pegote.semana"].create({"date_start": date(2026, 12, 14)})
-        cls.week_across = cls.env["pegote.semana"].create({"date_start": date(2026, 12, 28)})
+        cls.week = cls.env["pegote.semana"].create({"date_start": date(2054, 12, 14)})
+        cls.week_across = cls.env["pegote.semana"].create({"date_start": date(2054, 12, 28)})
 
     def _order(self, stages=(), **values):
         order = self.env["sale.order"].create({"partner_id": self.customer.id, **values})
@@ -110,7 +110,7 @@ class TestPortalPages(HttpCase):
         cls.customer = cls.env["res.partner"].create({"name": "Lucía Portal", "lang": "es_ES"})
         cls.team = new_test_user(cls.env, login="equipo_portal_p05", groups="base.group_user")
         cls.tematica = cls.env["pegote.tematica"].create({"name": "Playa P0.5"})
-        cls.week = cls.env["pegote.semana"].create({"date_start": date(2026, 12, 14)})
+        cls.week = cls.env["pegote.semana"].create({"date_start": date(2054, 12, 14)})
         cls.product = cls.env["product.product"].create({"name": "Lienzo Mediano", "list_price": 230.0})
         cls.order = cls.env["sale.order"].create(
             {

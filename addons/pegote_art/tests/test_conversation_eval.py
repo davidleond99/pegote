@@ -95,9 +95,12 @@ class TestConversationEval(PegoteCase):
                     {"conversation_id": conversation.id, "role": "assistant", "body": result.text}
                 )
             used += [step["name"] for step in result.trace]
-            transcript.append({"cliente": line, "asistente": result.text, "herramientas": result.trace})
+            turn = {"cliente": line, "asistente": result.text, "herramientas": result.trace}
             if result.failure:
                 problems.append(f"el asistente falló ({result.failure})")
+                # Lo que escribió el modelo y no pasó la comprobación: va en el motivo del escalado.
+                turn["rechazada"] = conversation.handoff_reason
+            transcript.append(turn)
         replies = [turn["asistente"] for turn in transcript]
         problems += self._check(scenario, conversation, replies, used)
         _logger.info(

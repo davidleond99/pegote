@@ -233,7 +233,7 @@ class TestModelRules(TransactionCase):
         cls.tematica = cls.env["pegote.tematica"].create(
             {"name": "Pádel P1.7", "element_ids": [Command.create({"name": "Pala"})]}
         )
-        cls.semana = cls.env["pegote.semana"].create({"date_start": date(2027, 5, 3), "capacity": 1000})
+        cls.semana = cls.env["pegote.semana"].create({"date_start": date(2055, 5, 3), "capacity": 1000})
         cls.order = cls._new_order(
             user_id=cls.agent.id,
             tematica_id=cls.tematica.id,
@@ -289,8 +289,8 @@ class TestModelRules(TransactionCase):
     def _valid_values(self, model):
         """Valores mínimos válidos para crear un registro de cada modelo."""
         if model == "pegote.espera":
-            week = self.env["pegote.semana"].search([("date_start", "=", date(2027, 5, 17))])
-            week = week or self.env["pegote.semana"].create({"date_start": date(2027, 5, 17)})
+            week = self.env["pegote.semana"].search([("date_start", "=", date(2055, 5, 17))])
+            week = week or self.env["pegote.semana"].create({"date_start": date(2055, 5, 17)})
             return {"semana_id": week.id, "order_id": self.order.id}
         if model == "pegote.mensaje":
             return {"conversation_id": self.records["pegote.conversacion"].id, "role": "customer", "body": "Hola"}
@@ -320,7 +320,7 @@ class TestModelRules(TransactionCase):
             "pegote.monigote": {"order_id": self.order.id},
             "pegote.tematica": {"name": "Golf P1.7"},
             "pegote.tematica.elemento": {"name": "Hoyo"},
-            "pegote.semana": {"date_start": date(2027, 5, 10)},
+            "pegote.semana": {"date_start": date(2055, 5, 10)},
             "pegote.conversacion": {"name": "Otra prueba P1.7"},
             "pegote.escenario": {"name": "Otro escenario P1.7"},
             "pegote.prompt": {
