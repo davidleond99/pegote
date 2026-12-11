@@ -27,7 +27,14 @@ class TestMonigoteConversation(PegoteCase):
         return (
             self.env["ir.attachment"]
             .with_user(conversation.env.user)
-            .create({"name": name, "datas": base64.b64encode(b"png")})
+            .create(
+                {
+                    "name": name,
+                    "datas": base64.b64encode(b"png"),
+                    "res_model": "pegote.conversacion",
+                    "res_id": conversation.id,
+                }
+            )
         )
 
     def _fill(self, conversation, monigote_id, name, clothing="Camiseta roja", accessories=None, notes=None):

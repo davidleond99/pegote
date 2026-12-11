@@ -391,7 +391,11 @@ def _guardar_pedido(env, arguments, conversation):
     return payload
 
 
-def _photos(env, photo_ids, monigote):
+def _photos(env, photo_ids, monigote, conversation):
+    """Fotos para el monigote: solo las que mandó el cliente en esta conversación o ya son suyas.
+
+    Un número de adjunto cualquiera no vale: podría ser el de otro cliente.
+    """
     if isinstance(photo_ids, bool) or not isinstance(photo_ids, list):
         raise ToolError("invalid", env._("Las fotos tienen que ser una lista."))
     if not all(isinstance(photo_id, int) and not isinstance(photo_id, bool) for photo_id in photo_ids):
@@ -399,12 +403,29 @@ def _photos(env, photo_ids, monigote):
     photos = env["ir.attachment"].browse(photo_ids).exists()
     if len(photos) != len(set(photo_ids)):
         raise ToolError("not_found", env._("Alguna foto no existe."))
-    taken = photos.filtered(
-        lambda photo, current=monigote: photo.res_model == current._name and photo.res_id and photo.res_id != current.id
-    )
-    if taken:
-        raise ToolError("not_found", env._("Alguna foto ya pertenece a otro monigote."))
+    if photos - monigote.photo_ids - _conversation_photos(env, conversation):
+        raise ToolError("not_found", env._("Alguna foto no es de esta conversación."))
     return photos
+
+
+def _conversation_photos(env, conversation):
+    """Adjuntos que llegaron en esta conversación: los avisos de Instagram y los de la propia conversación."""
+    events = env["pegote.instagram.evento"].sudo().search([("conversation_id", "=", conversation.id)])
+    return (
+        env["ir.attachment"]
+        .sudo()
+        .search(
+            [
+                "|",
+                "&",
+                ("res_model", "=", "pegote.conversacion"),
+                ("res_id", "=", conversation.id),
+                "&",
+                ("res_model", "=", "pegote.instagram.evento"),
+                ("res_id", "in", events.ids),
+            ]
+        )
+    )
 
 
 def _guardar_monigote(env, arguments, conversation):
@@ -427,7 +448,7 @@ def _guardar_monigote(env, arguments, conversation):
             raise ToolError("invalid", env._("El monigote necesita un nombre."))
         monigote = env["pegote.monigote"].create({"order_id": order.id, **vals})
     if "photo_ids" in arguments:
-        photos = _photos(env, arguments["photo_ids"], monigote)
+        photos = _photos(env, arguments["photo_ids"], monigote, conversation)
         monigote.photo_ids = photos
     return {
         "ok": True,
