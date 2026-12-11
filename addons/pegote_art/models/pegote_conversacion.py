@@ -54,6 +54,7 @@ class PegoteConversacion(models.Model):
     order_id = fields.Many2one("sale.order", string="Pedido", ondelete="set null", index=True, copy=False)
     handed_off = fields.Boolean(string="Pasada a una persona", default=False, copy=False)
     handoff_reason = fields.Text(string="Motivo del escalado", copy=False)
+    guard_strikes = fields.Integer(string="Mensajes bloqueados", default=0, copy=False)
     assignee_id = fields.Many2one("res.users", string="La atiende", copy=False, index=True)
     draft_body = fields.Char(string="Mensaje del cliente", copy=False)
     reply_body = fields.Char(string="Respuesta", copy=False)
@@ -428,7 +429,7 @@ class PegoteConversacion(models.Model):
         En Instagram, si el cliente se quedó esperando, le contesta ahora.
         """
         waiting = self.filtered(lambda conversation: conversation.channel == "instagram")
-        self.write({"handed_off": False, "handoff_reason": False, "assignee_id": False})
+        self.write({"handed_off": False, "handoff_reason": False, "assignee_id": False, "guard_strikes": 0})
         for conversation in waiting:
             conversation._answer_pending_customer()
         if len(self) == 1 and self.channel == "instagram":
@@ -587,6 +588,8 @@ class PegoteMensaje(models.Model):
     conversation_id = fields.Many2one("pegote.conversacion", required=True, ondelete="cascade", index=True)
     role = fields.Selection(MESSAGE_ROLES, string="Quién", required=True)
     body = fields.Text(string="Mensaje", required=True)
+    # El filtro no lo dejó pasar: no se le enseña al asistente (``services.guard``).
+    blocked = fields.Boolean(string="Bloqueado", default=False, copy=False)
     user_id = fields.Many2one("res.users", string="Escrito por", index=True)
     meta = fields.Char(compute="_compute_meta")
 

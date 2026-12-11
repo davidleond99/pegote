@@ -25,8 +25,8 @@ from dataclasses import dataclass, field
 import odoo.modules.module
 from odoo.exceptions import UserError, ValidationError
 
-from . import escalation, tools
-from .prompt import system_prompt
+from . import escalation, guard, tools
+from .prompt import PRIVATE_RULES, system_prompt
 
 _logger = logging.getLogger(__name__)
 
@@ -74,6 +74,16 @@ _DATE = re.compile(r"\b(\d{1,2})\s+de\s+(" + "|".join(_MONTHS) + r")\b", re.IGNO
 _RANGE = re.compile(r"\bdel?\s+(\d{1,2})\s+al\s+(\d{1,2})\s+de\s+(" + "|".join(_MONTHS) + r")\b", re.IGNORECASE)
 _ISO_DATE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 _WEEK = re.compile(r"\bsemana\s+(\d{1,2})\b", re.IGNORECASE)
+_LINK = re.compile(r"(?:https?://|www\.)[^\s<>\"']+", re.IGNORECASE)
+# Las herramientas con nombre de palabra normal («precio», «tematica») no cuentan: solo las internas.
+_INTERNAL = re.compile(r"\b(" + "|".join(name for name in tools.TOOL_NAMES if "_" in name) + r")\b", re.IGNORECASE)
+# Frases de las reglas fijas privadas. Si una sale tal cual, el asistente está enseñando sus instrucciones.
+_RULE_SENTENCES = tuple(
+    sentence.strip().lower()
+    for rule in PRIVATE_RULES
+    for sentence in re.split(r"(?<=[.:])\s+", rule)
+    if len(sentence.strip()) >= 40
+)
 
 
 @dataclass
@@ -83,6 +93,8 @@ class Result:
     text: str
     trace: list = field(default_factory=list)
     failure: str | None = None
+    # Lo que dijo el filtro del último mensaje del cliente (``services.guard``).
+    verdict: str | None = None
 
 
 def api_key():
@@ -141,9 +153,11 @@ def tool_schemas(env):
 
 
 def history(conversation):
-    """La conversación guardada, solo texto, empezando por el cliente."""
+    """La conversación guardada, solo texto, empezando por el cliente. Sin lo que bloqueó el filtro."""
     messages = []
     for message in conversation.message_ids.sorted(lambda line: (line.create_date, line.id)):
+        if message.blocked:
+            continue
         role = "user" if message.role == "customer" else "assistant"
         if not messages and role == "assistant":
             continue
@@ -157,48 +171,71 @@ def history(conversation):
 def respond(conversation, client=None):
     """Contesta al último mensaje del cliente. Nunca lanza: si algo falla, pasa a una persona."""
     conversation.ensure_one()
-    env = conversation.env
     messages = history(conversation)
     if not messages or messages[-1]["role"] != "user":
         return Result(text="")
     trace = []
+    verdict = None
     try:
         client = client or make_client()
-        model, effort = settings(env)
-        request = {
-            "model": model,
-            "max_tokens": MAX_TOKENS,
-            "system": system_prompt(env),
-            "tools": tool_schemas(env),
-            "output_config": {"effort": effort},
-            "cache_control": {"type": "ephemeral"},
-            "betas": [FALLBACK_BETA],
-            "fallbacks": "default",
-        }
-        for _round in range(MAX_ROUNDS):
-            response = client.beta.messages.create(messages=messages, **request)
-            stop = response.stop_reason
-            if stop == "refusal":
-                return _fail(conversation, trace, "refusal")
-            if stop == "max_tokens":
-                return _fail(conversation, trace, "max_tokens")
-            calls = [block for block in response.content if block.type == "tool_use"]
-            if stop == "pause_turn" or calls:
-                messages.append({"role": "assistant", "content": response.content})
-                if calls:
-                    messages.append({"role": "user", "content": _run_tools(conversation, calls, trace)})
-                continue
-            text = "\n\n".join(block.text for block in response.content if block.type == "text").strip()
-            if not text:
-                return _fail(conversation, trace, "empty")
-            problem = check_reply(text, trace, conversation)
-            if problem:
-                return _fail(conversation, trace, f"guard:{problem}", text)
-            return Result(text=text, trace=trace)
-        return _fail(conversation, trace, "too_many_rounds")
+        blocked_reply, verdict = guard.screen(conversation, client)
+        if blocked_reply:
+            return Result(text=blocked_reply, verdict=verdict)
+        result = _converse(conversation, client, messages, trace)
     except Exception as error:
         _logger.exception("El asistente no pudo responder en la conversación %s", conversation.id)
-        return _fail(conversation, trace, f"error:{type(error).__name__}")
+        result = _fail(conversation, trace, f"error:{type(error).__name__}")
+    result.verdict = verdict
+    return result
+
+
+def _converse(conversation, client, messages, trace):
+    """Bucle con el modelo: ejecuta las herramientas que pide hasta que contesta con texto."""
+    env = conversation.env
+    model, effort = settings(env)
+    request = {
+        "model": model,
+        "max_tokens": MAX_TOKENS,
+        "system": system_prompt(env),
+        "tools": tool_schemas(env),
+        "output_config": {"effort": effort},
+        "cache_control": {"type": "ephemeral"},
+        "betas": [FALLBACK_BETA],
+        "fallbacks": "default",
+    }
+    for _round in range(MAX_ROUNDS):
+        response = client.beta.messages.create(messages=messages, **request)
+        stop = response.stop_reason
+        if stop == "refusal":
+            return _fail(conversation, trace, "refusal")
+        if stop == "max_tokens":
+            return _fail(conversation, trace, "max_tokens")
+        calls = [block for block in response.content if block.type == "tool_use"]
+        if stop == "pause_turn" or calls:
+            messages.append({"role": "assistant", "content": response.content})
+            if calls:
+                messages.append({"role": "user", "content": _run_tools(conversation, calls, trace)})
+            continue
+        text = "\n\n".join(block.text for block in response.content if block.type == "text").strip()
+        if not text:
+            # Si una herramienta acaba de pasarla a una persona, su mensaje es lo que se le dice.
+            handed = _handoff_message(trace)
+            if handed:
+                return Result(text=handed, trace=trace)
+            return _fail(conversation, trace, "empty")
+        problem = check_reply(text, trace, conversation)
+        if problem:
+            return _fail(conversation, trace, f"guard:{problem}", text)
+        return Result(text=text, trace=trace)
+    return _fail(conversation, trace, "too_many_rounds")
+
+
+def _handoff_message(trace):
+    for step in reversed(trace):
+        output = step["output"]
+        if isinstance(output, dict) and output.get("handed_off") and output.get("message"):
+            return output["message"]
+    return None
 
 
 def _run_tools(conversation, calls, trace):
@@ -235,17 +272,28 @@ def _fail(conversation, trace, reason, text=None):
 
 
 def check_reply(text, trace, conversation=None):
-    """Por qué no vale la respuesta, o None. Nada de software ni cifras o fechas inventadas.
+    """Por qué no vale la respuesta, o None.
 
-    Vale lo que haya salido de las herramientas en este turno o esté ya en la
-    conversación (lo dijo el cliente o se le dijo antes, ya comprobado).
+    No vale si nombra el software, una herramienta interna o copia las reglas
+    fijas. Los importes y los enlaces solo valen si salieron de las herramientas
+    o ya los dijo el asistente: lo que escribe el cliente («me dijisteis 50 €»,
+    un enlace pegado) no se repite. Las fechas y las semanas valen también si
+    las dijo el cliente.
     """
     if _SOFTWARE.search(text):
         return "software"
-    sources = json.dumps([step["output"] for step in trace], ensure_ascii=False, default=str)
+    if _INTERNAL.search(text):
+        return "internal"
+    ours = json.dumps([step["output"] for step in trace], ensure_ascii=False, default=str)
+    sources = ours
     if conversation is not None:
-        sources += "\n" + "\n".join(conversation.message_ids.mapped("body"))
-    amounts = _known_amounts(trace) | set(_amounts(sources))
+        lines = conversation.message_ids
+        ours += "\n" + "\n".join(lines.filtered(lambda line: line.role != "customer").mapped("body"))
+        sources += "\n" + "\n".join(lines.mapped("body"))
+    lowered, seen = text.lower(), sources.lower()
+    if any(sentence in lowered and sentence not in seen for sentence in _RULE_SENTENCES):
+        return "leak"
+    amounts = _known_amounts(trace) | set(_amounts(ours))
     for amount in _amounts(text):
         if not any(abs(amount - known) < 0.005 for known in amounts):
             return "amount"
@@ -257,6 +305,9 @@ def check_reply(text, trace, conversation=None):
     for number in _WEEK.findall(text):
         if int(number) not in weeks:
             return "week"
+    for link in _LINK.findall(text):
+        if link.rstrip(".,;:!?)") not in ours:
+            return "link"
     return None
 
 

@@ -116,7 +116,14 @@ class TestTools(PegoteCase):
         photo = (
             self.env["ir.attachment"]
             .with_user(self.agent)
-            .create({"name": "papa.png", "datas": base64.b64encode(b"png")})
+            .create(
+                {
+                    "name": "papa.png",
+                    "datas": base64.b64encode(b"png"),
+                    "res_model": "pegote.conversacion",
+                    "res_id": conversation.id,
+                }
+            )
         )
         updated = self._call(
             conversation,
@@ -127,6 +134,23 @@ class TestTools(PegoteCase):
         self.assertEqual(monigote.photo_ids, photo)
         missing = self._call(conversation, "guardar_monigote", {})
         self.assertEqual(missing["error"], "invalid")
+
+    def test_guardar_monigote_refuses_a_photo_from_elsewhere(self):
+        """Un número de adjunto que no llegó en esta conversación no vale: podría ser de otro cliente."""
+        conversation = self._conversation()
+        self._call(conversation, "guardar_pedido", {"size": "small", "monigotes": 1})
+        created = self._call(conversation, "guardar_monigote", {"name": "Papá"})
+        other = self._conversation()
+        for res_model, res_id in ((False, False), ("pegote.conversacion", other.id)):
+            foreign = self.env["ir.attachment"].create(
+                {"name": "ajena.pdf", "datas": base64.b64encode(b"pdf"), "res_model": res_model, "res_id": res_id}
+            )
+            refused = self._call(
+                conversation, "guardar_monigote", {"monigote_id": created["monigote_id"], "photo_ids": [foreign.id]}
+            )
+            self.assertFalse(refused["ok"])
+            self.assertEqual(refused["error"], "not_found")
+            self.assertFalse(conversation.order_id.monigote_ids.photo_ids)
 
     def test_crear_pago_does_not_reserve_or_change_the_stage(self):
         conversation = self._conversation()

@@ -25,6 +25,9 @@ ALWAYS = [
     ("out_of_scope", "Fuera de alcance"),
     ("person", "Pide hablar con una persona"),
     ("assistant_error", "El asistente no pudo responder"),
+    # Los pasa el filtro de mensajes (``services.guard``) al tercer intento.
+    ("manipulation", "Intenta manipular al asistente"),
+    ("abuse", "Insultos o contenido dañino"),
 ]
 
 # Motivos que el asistente puede dar al llamar a ``escalar``. Los demás los detecta el código.
