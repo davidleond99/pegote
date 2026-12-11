@@ -16,7 +16,7 @@ class TestPegoteOrder(TransactionCase):
         cls.admin = new_test_user(cls.env, login="pegote_admin_p11", groups="pegote_art.group_pegote_admin")
         cls.customer = cls.env["res.partner"].create({"name": "Cliente P1.1"})
         cls.tematica = cls.env["pegote.tematica"].create({"name": "Temática P1.1"})
-        cls.semana = cls.env["pegote.semana"].create({"date_start": date(2027, 3, 15)})
+        cls.semana = cls.env["pegote.semana"].create({"date_start": date(2055, 3, 15)})
 
     def _create_order(self, user=None, **values):
         order_model = self.env["sale.order"].with_user(user) if user else self.env["sale.order"]
@@ -115,21 +115,21 @@ class TestPegoteOrder(TransactionCase):
     # --- Semanas ---------------------------------------------------------------------
 
     def test_semana_name_and_end(self):
-        self.assertEqual(self.semana.date_end, date(2027, 3, 21))
-        self.assertEqual(self.semana.name, "Semana 11 · 2027 (15/03–21/03)")
+        self.assertEqual(self.semana.date_end, date(2055, 3, 21))
+        self.assertEqual(self.semana.name, "Semana 11 · 2055 (15/03–21/03)")
 
     def test_semana_iso_year(self):
-        week = self.env["pegote.semana"].create({"date_start": date(2026, 12, 28)})
-        self.assertEqual(week.name, "Semana 53 · 2026 (28/12–03/01)")
-        self.assertEqual(week.date_end, date(2027, 1, 3))
+        week = self.env["pegote.semana"].create({"date_start": date(2054, 12, 28)})
+        self.assertEqual(week.name, "Semana 53 · 2054 (28/12–03/01)")
+        self.assertEqual(week.date_end, date(2055, 1, 3))
 
     def test_semana_starts_on_monday(self):
         with self.assertRaises(ValidationError):
-            self.env["pegote.semana"].create({"date_start": date(2027, 3, 17)})
+            self.env["pegote.semana"].create({"date_start": date(2055, 3, 17)})
 
     def test_semana_unique(self):
         with self.assertRaises(IntegrityError), mute_logger("odoo.sql_db"):
-            self.env["pegote.semana"].create({"date_start": date(2027, 3, 15)})
+            self.env["pegote.semana"].create({"date_start": date(2055, 3, 15)})
 
     def test_tematica_unique(self):
         with self.assertRaises(IntegrityError), mute_logger("odoo.sql_db"):
@@ -143,10 +143,10 @@ class TestPegoteOrder(TransactionCase):
         with self.assertRaises(AccessError):
             self.env["pegote.tematica"].with_user(self.agent).create({"name": "Temática nueva P1.1"})
         with self.assertRaises(AccessError):
-            self.env["pegote.semana"].with_user(self.agent).create({"date_start": date(2027, 3, 22)})
+            self.env["pegote.semana"].with_user(self.agent).create({"date_start": date(2055, 3, 22)})
 
     def test_admin_manages_catalogs(self):
         tematica = self.env["pegote.tematica"].with_user(self.admin).create({"name": "Temática nueva P1.1"})
-        semana = self.env["pegote.semana"].with_user(self.admin).create({"date_start": date(2027, 3, 22)})
+        semana = self.env["pegote.semana"].with_user(self.admin).create({"date_start": date(2055, 3, 22)})
         tematica.unlink()
         semana.unlink()
