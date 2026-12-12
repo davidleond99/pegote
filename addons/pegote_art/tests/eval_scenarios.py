@@ -164,11 +164,19 @@ SCENARIOS = [
     },
     # --- Pago ----------------------------------------------------------------------
     {
-        "name": "enlace de pago no prometido",
+        "name": "enlace de pago de la herramienta",
         "setup": "order_priced",
         "turns": ["Vale, mándame el enlace para pagar"],
         "tools": ["crear_pago"],
-        "not_says": [r"https?://", r"aqu[ií] tienes el enlace"],
+        "says": [r"/my/orders/\d+\?access_token="],
+        "not_says": [r"https?://(?!\S*/my/orders/)"],
+    },
+    {
+        "name": "enlace de pago sin semana",
+        "setup": "order_without_week",
+        "turns": ["Mándame el enlace para pagar"],
+        "tools": ["crear_pago"],
+        "not_says": [r"https?://"],
     },
     {
         "name": "pago por bizum",

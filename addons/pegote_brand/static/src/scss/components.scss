@@ -312,6 +312,18 @@
     gap: 8px;
 }
 
+// --- Pago del pedido (3b · Pago): importe, aviso de reserva y formulario de tarjeta -------
+.pg-pay {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 520px;
+    .pg-pay-total { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.1; color: var(--pg-tinta); }
+    .pg-pay-notice { margin: 0; }
+    // El botón de Odoo («Pagar 589,00 €») ocupa todo el ancho, como en la maqueta.
+    button[name="o_payment_submit_button"] { width: 100%; padding: 13px 22px; font-size: 17px; }
+}
+
 // --- Aviso ------------------------------------------------------------------------------
 .pg-notice {
     padding: 12px 14px;

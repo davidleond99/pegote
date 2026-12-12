@@ -75,4 +75,14 @@
         <field name="delay_count" eval="1"/>
         <field name="sequence" eval="46"/>
     </record>
+
+    <!-- Cobro con tarjeta (P2.4): pago duplicado o reembolso que no cancela el pedido. -->
+    <record id="mail_activity_type_payment_review" model="mail.activity.type">
+        <field name="name">Revisar el pago</field>
+        <field name="summary">Revisar un pago duplicado o un reembolso</field>
+        <field name="icon">fa-credit-card</field>
+        <field name="res_model">sale.order</field>
+        <field name="delay_count" eval="0"/>
+        <field name="sequence" eval="48"/>
+    </record>
 </odoo>

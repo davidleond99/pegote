@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Correo de pedido confirmado al pagar (maqueta 3b · Correo). Lo elige
+         sale.order._get_confirmation_template; la cabecera con el sello, el fondo Papel y el pie
+         los pone el layout de pegote_brand. Textos y líneas: sale.order._get_pegote_mail_values.
+         Estilos en línea con los valores de los tokens (el correo no lee variables CSS). -->
+    <record id="mail_template_order_confirmed" model="mail.template">
+        <field name="name">Pegote: pedido confirmado</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="subject">Tu cuadro está confirmado · Pedido {{ object.name }}</field>
+        <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="partner_to" eval="False"/>
+        <field name="use_default_to" eval="True"/>
+        <field name="lang">{{ object.partner_id.lang }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="description">Se envía al cliente cuando su pago confirma el pedido</field>
+        <field name="body_html" type="html">
+<div style="font-family:Nunito,Arial,sans-serif;color:#2b2622;">
+    <t t-set="pegote_mail" t-value="object._get_pegote_mail_values()"/>
+    <p style="margin:0 0 16px 0;font-size:14px;color:#7a6f66;">Pedido <t t-out="object.name or ''">S00009</t></p>
+    <h2 style="margin:0 0 16px 0;font-size:30px;font-weight:800;line-height:1.15;letter-spacing:-0.01em;color:#2b2622;">
+        <t t-out="pegote_mail['greeting']">¡Gracias, Lucía!</t><br/><t t-out="pegote_mail['title']">Tu cuadro está confirmado</t>
+    </h2>
+    <p style="margin:0 0 20px 0;font-size:16px;line-height:1.55;" t-out="pegote_mail['text']">Hemos recibido el pago.</p>
+    <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:15px;color:#2b2622;">
+        <tr t-foreach="pegote_mail['lines']" t-as="pegote_line">
+            <td style="padding:10px 0;border-top:1px solid #e3d9cc;" t-out="pegote_line['label']">Lienzo Mediano 33×24 cm</td>
+            <td style="padding:10px 0;border-top:1px solid #e3d9cc;text-align:right;white-space:nowrap;" t-out="pegote_line['amount']">230 €</td>
+        </tr>
+        <tr>
+            <td style="padding:12px 0;border-top:1px solid #e3d9cc;font-weight:800;font-size:17px;">Total</td>
+            <td style="padding:12px 0;border-top:1px solid #e3d9cc;font-weight:800;font-size:17px;text-align:right;white-space:nowrap;" t-out="pegote_mail['total']">300 €</td>
+        </tr>
+    </table>
+</div>
+        </field>
+    </record>
+</odoo>

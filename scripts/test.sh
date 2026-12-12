@@ -6,6 +6,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 TAGS="${1:-/pegote_art,/pegote_brand}"
+# Sin claves de Stripe: los tests simulan la pasarela y no dependen de la cuenta (igual que en CI).
+NO_STRIPE=(-e PEGOTE_STRIPE_SECRET_KEY= -e PEGOTE_STRIPE_PUBLISHABLE_KEY= -e PEGOTE_STRIPE_WEBHOOK_SECRET=)
 DB="pegote_test_$(date +%s)"
 LOG="$(mktemp -t pegote-test.XXXXXX)"
 
@@ -15,12 +17,12 @@ cleanup() {
 trap cleanup EXIT
 
 docker compose up -d db >/dev/null
-docker compose run --rm -T odoo -c /etc/odoo/odoo.conf -d "$DB" \
+docker compose run --rm -T "${NO_STRIPE[@]}" odoo -c /etc/odoo/odoo.conf -d "$DB" \
   -i pegote_art,pegote_brand --stop-after-init --without-demo=all --log-level=warn
 scripts/modules.sh prune "$DB"
 
 set +e
-docker compose run --rm -T odoo \
+docker compose run --rm -T "${NO_STRIPE[@]}" odoo \
   -c /etc/odoo/odoo.conf -d "$DB" \
   -u pegote_art,pegote_brand \
   --test-enable --test-tags "$TAGS" \

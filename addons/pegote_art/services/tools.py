@@ -4,8 +4,9 @@ Las llama el modelo, no al revés: aquí no hay cliente de IA. Cada una devuelve
 datos que ya calculan el cotizador, la capacidad o el pedido. No redactan la
 respuesta y no inventan un precio, una semana ni un enlace de pago.
 
-Stripe sigue aplazado, así que ``crear_pago`` comprueba si el pedido podría
-cobrarse y no reserva la semana ni cambia la etapa. El prompt publicado
+``crear_pago`` (H2) prepara el enlace de pago: pasa el pedido a «Pendiente de
+pago», que reserva la semana, y devuelve el enlace del pedido, donde el cliente
+paga con tarjeta. Si al pedido le falta algo, dice qué. El prompt publicado
 (P3.4) dice cuándo llamarlas; ``reply()`` todavía no llama al modelo.
 ``tematica`` (P3.5) decide si se sigue o si se explica y se escala.
 ``monigotes`` (P3.6) pide cada personaje por separado y el resumen que confirma
@@ -17,6 +18,7 @@ alcance, una medida especial, una semana llena o una temática nueva.
 """
 
 from odoo import fields
+from odoo.exceptions import UserError
 
 from . import capacity, customer, escalation, monigotes, pricing, status, themes
 
@@ -37,7 +39,8 @@ TOOL_NAMES = (
 _MAX_WEEKS = 8
 _MONIGOTE_FIELDS = ("name", "hair_color", "hair_type", "clothing", "accessories", "notes")
 _ORDER_FIELDS = {"size", "monigotes", "frame", "tematica", "semana_id"}
-# Etapas en las que todavía se puede preparar un cobro. El enlace en sí es Stripe (aplazado).
+# Etapas en las que se puede preparar un cobro. En «Pendiente de pago» con la semana aún
+# reservada, el enlace ya está enviado y se devuelve el mismo.
 _PAYABLE_STAGES = {"inquiry", "quote"}
 
 
@@ -142,7 +145,10 @@ def definitions(env):
         },
         {
             "name": "crear_pago",
-            "description": "Comprueba si el pedido puede cobrarse. No crea un enlace ni reserva la semana.",
+            "description": (
+                "Prepara el enlace de pago del pedido y reserva su semana. Devuelve el enlace (url), "
+                "el importe y hasta cuándo está reservada la semana. Si falta algo, dice qué."
+            ),
             "parameters": {},
             "required": [],
         },
@@ -482,14 +488,30 @@ def _payment_gaps(order):
 def _crear_pago(env, arguments, conversation):
     _reject_unknown(env, arguments, set())
     order = _order(env, conversation)
-    missing = _payment_gaps(order)
+    if not (order.pegote_stage == "pending_payment" and order.pegote_has_reservation):
+        missing = _payment_gaps(order)
+        if missing:
+            return {
+                "ok": False,
+                "error": "payment_unavailable",
+                "ready": False,
+                "missing": missing,
+                "stage": order.pegote_stage,
+                "message": env._("Todavía no se puede preparar el enlace de pago."),
+            }
+        try:
+            with env.cr.savepoint():
+                order.action_pegote_payment_link()
+        except UserError as error:
+            raise ToolError("payment_unavailable", str(error)) from error
     return {
-        "ok": False,
-        "error": "payment_unavailable",
-        "ready": not missing,
-        "missing": missing,
+        "ok": True,
+        "url": order.pegote_payment_url,
+        "amount": order.amount_total,
+        "currency": order.currency_id.name,
+        "reserved_until": fields.Datetime.to_string(order.pegote_reserved_until),
+        "week": order.semana_id.name,
         "stage": order.pegote_stage,
-        "message": env._("El enlace de pago todavía no está disponible."),
     }
 
 

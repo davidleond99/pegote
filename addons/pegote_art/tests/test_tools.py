@@ -152,7 +152,7 @@ class TestTools(PegoteCase):
             self.assertEqual(refused["error"], "not_found")
             self.assertFalse(conversation.order_id.monigote_ids.photo_ids)
 
-    def test_crear_pago_does_not_reserve_or_change_the_stage(self):
+    def test_crear_pago_reserves_the_week_and_returns_the_order_link(self):
         conversation = self._conversation()
         self._call(conversation, "guardar_pedido", {})
         order = conversation.order_id
@@ -163,18 +163,36 @@ class TestTools(PegoteCase):
         self.assertIn("week", early["missing"])
         self.assertIn("price", early["missing"])
         self.assertNotIn("url", early)
+        self.assertEqual(order.pegote_stage, "inquiry")
         self._call(
             conversation,
             "guardar_pedido",
             {"size": "medium", "monigotes": 1, "frame": False, "semana_id": self.week.id},
         )
         ready = self._call(conversation, "crear_pago")
-        self.assertFalse(ready["ok"])
-        self.assertTrue(ready["ready"])
-        self.assertFalse(ready["missing"])
-        self.assertEqual(order.pegote_stage, "inquiry")
-        self.assertFalse(order.pegote_reserved_until)
-        self.assertEqual(order.amount_total, table_price("medium", 1, False))
+        self.assertTrue(ready["ok"])
+        self.assertEqual(order.pegote_stage, "pending_payment")
+        self.assertTrue(order.pegote_has_reservation)
+        self.assertTrue(order._has_to_be_paid())
+        self.assertIn(f"/my/orders/{order.id}?access_token={order.access_token}", ready["url"])
+        self.assertEqual(ready["amount"], table_price("medium", 1, False))
+        self.assertEqual(ready["week"], self.week.name)
+        again = self._call(conversation, "crear_pago")
+        self.assertEqual(again["url"], ready["url"], "Con la reserva vigente, el mismo enlace.")
+        self.assertEqual(again["reserved_until"], ready["reserved_until"])
+
+    def test_crear_pago_does_not_reserve_a_full_week(self):
+        conversation = self._conversation()
+        self._call(
+            conversation,
+            "guardar_pedido",
+            {"size": "medium", "monigotes": 1, "frame": False, "semana_id": self.week.id},
+        )
+        self.week.capacity = 0
+        result = self._call(conversation, "crear_pago")
+        self.assertFalse(result["ok"])
+        self.assertIn("room", result["missing"])
+        self.assertEqual(conversation.order_id.pegote_stage, "inquiry")
 
     def test_escalar_hands_off_once_and_estado_reads_the_order(self):
         conversation = self._conversation()

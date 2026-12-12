@@ -33,6 +33,11 @@ services:
       PEGOTE_META_APP_SECRET: ${PEGOTE_META_APP_SECRET:-}
       PEGOTE_META_VERIFY_TOKEN: ${PEGOTE_META_VERIFY_TOKEN:-}
       PEGOTE_META_ACCESS_TOKEN: ${PEGOTE_META_ACCESS_TOKEN:-}
+      # Stripe (P2.1), solo claves de pruebas. Vacías, el proveedor no se activa y no se cobra.
+      # La publicable admite el nombre antiguo STRIPE_SECRET_KEY_PK.
+      PEGOTE_STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      PEGOTE_STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-${STRIPE_SECRET_KEY_PK:-}}
+      PEGOTE_STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
     volumes:
       - ./vendor/odoo:/opt/odoo:ro
       - ./addons:/mnt/extra-addons:ro

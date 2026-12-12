@@ -130,6 +130,7 @@ Solo fotos reales de los cuadros, a color, en vertical **3:4** y con radio 12
 | `.pg-bubble` (`.pg-bubble-out`) | Burbuja de conversación. Va dentro de `.pg-bubble-row` (`.is-assistant` a la derecha) con `.pg-bubble-meta` debajo. Entre burbujas, ≥ 8 px |
 | `.pg-sim` (`.pg-sim-head`, `.pg-sim-composer`) | Panel «Pruébalo» del simulador: título, chips y compositor en fila |
 | `.pg-notice` | Aviso ocre (reserva, pago pendiente) |
+| `.pg-pay` (+ `.pg-pay-total`, `.pg-pay-notice`) | Pago del pedido (3b · Pago): importe en 32/800, aviso de reserva en `.pg-notice` y el formulario de tarjeta de Odoo con el botón Vino a todo el ancho |
 
 Ejemplos (QWeb y OWL usan las mismas clases):
 
@@ -168,6 +169,15 @@ Ejemplos (QWeb y OWL usan las mismas clases):
 - **Correo:** fondo Papel, cuerpo Lienzo r20, sello 40 px, botón Vino r12, pie «pegote · tu
   hobby, en lienzo.» / «Escríbenos en Instagram: @pegote.art». Estilos en línea con los
   valores de los tokens; Nunito con Arial de respaldo.
+- **Correo de pedido confirmado** (3b · Correo, `pegote_art.mail_template_order_confirmed`):
+  «Pedido S000…» en Piedra, saludo y título en 30/800, texto de la semana y tabla de líneas con
+  filas de 1 px en Línea y el total en 800. Los textos salen de `sale.order._get_pegote_mail_values()`;
+  el botón del pedido lo pone la maqueta de correo de `pegote_brand`.
+- **Formulario de tarjeta (Stripe):** va en un iframe y no le llega el CSS. Se le pasa el aspecto
+  con la Appearance API desde los tokens `--pg-*` (`pegote_art/static/src/js/stripe_appearance.js`):
+  campos Lienzo con borde Línea y radio 12, foco solo con borde Tinta, error en `--pg-need`.
+  Sin Link de Stripe. Nunito solo con https (Stripe no carga fuentes por http): en local se ve la
+  fuente de sistema.
 - **PDF:** `external_layout_pegote` + `report.scss`: sello 56 px, datos de empresa en Piedra,
   tablas con filas de 1 px en Línea, caja de cliente y total en Papel.
 - **Ficha de producción** (no está en la maqueta; mismo PDF): resumen del encargo en cajas
@@ -180,7 +190,8 @@ Ejemplos (QWeb y OWL usan las mismas clases):
 | 3a Marca | `tokens.scss`, `primary_variables.scss`, `components.scss` |
 | 3b Login (solo del equipo, en `/equipo`: «Entra al taller») | `views/web_templates.xml` (`login_layout`), `frontend.scss`, `controllers/home.py`. El cliente no tiene cuenta (decisión del 2026-12-10): no se usa el login de clientes ni «Mis pedidos» de la maqueta |
 | 3b Pedido (se abre con el enlace del pedido, con token) | `pegote_art/views/portal_templates.xml`, `frontend.scss` |
-| 3b Correo | `views/mail_templates.xml` |
+| 3b Pago | `pegote_art/views/portal_templates.xml` (`portal_payment`, dentro de la página del pedido en «Pendiente de pago»; sin el modal de Odoo), `.pg-pay` en `components.scss`. El desglose es la tabla de líneas del pedido; el formulario de tarjeta es el de Stripe |
+| 3b Correo | `views/mail_templates.xml` (maqueta común); confirmación del pedido: `pegote_art/data/mail_template_data.xml` |
 | 3b Factura PDF | `views/report_templates.xml`, `report.scss` |
 | Ficha de producción (no está en la maqueta) | `pegote_art/report/production_sheet_templates.xml`, `report.scss` (`.pg-prod-*`) |
 | 3c Backoffice | `static/src/webclient/sidebar/*`, `backend.scss`, `pegote_art/views/*.xml` |
@@ -193,4 +204,3 @@ Ejemplos (QWeb y OWL usan las mismas clases):
 
 - Fotos originales de los cuadros en alta resolución (las temáticas aún no tienen foto).
 - Logo del sello en vectorial o en mayor resolución (ahora 320 × 320).
-- Página de pago (3b · Pago) en P2.2.
