@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="pegote_art.SimulatorScenarios">
+        <div class="o_pegote_sim_scenarios">
+            <t t-foreach="scenarios" t-as="scenario" t-key="scenario.id">
+                <button type="button" t-attf-class="btn pg-toggle {{ isLoaded(scenario) ? 'is-on' : '' }}"
+                    t-att-disabled="sim.busy" t-on-click="() => this.play(scenario)" t-esc="scenario.name"/>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="pegote_art.SimulatorComposer">
+        <div class="o_pegote_sim_composer">
+            <div t-if="sim.pendingText or sim.typing" class="o_pegote_sim_pending" aria-live="polite">
+                <div t-if="sim.pendingText" class="pg-bubble-row">
+                    <div class="pg-bubble" t-esc="sim.pendingText"/>
+                </div>
+                <div t-if="sim.typing" class="pg-bubble-row is-assistant">
+                    <div class="pg-bubble pg-bubble-out pg-typing" role="status">
+                        <span class="pg-typing-dots" aria-hidden="true"><i/><i/><i/></span>
+                        <span>Escribiendo…</span>
+                    </div>
+                </div>
+            </div>
+            <div class="pg-sim-composer">
+                <input type="text" class="o_input" t-ref="input" t-model="state.text" t-on-keydown="onKeydown"
+                    placeholder="Escribe como si fueras un cliente…" aria-label="Mensaje del cliente"/>
+                <button type="button" class="btn pg-btn-dark" t-att-disabled="sim.busy or !state.text.trim()"
+                    t-on-click="send">Enviar</button>
+            </div>
+        </div>
+    </t>
+</templates>

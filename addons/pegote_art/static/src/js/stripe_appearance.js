@@ -20,7 +20,7 @@ function token(name) {
     return getComputedStyle(document.documentElement).getPropertyValue(`--pg-${name}`).trim();
 }
 
-/** Aspecto Taller: campos Lienzo con borde Línea y radio 12, foco solo con borde Tinta. */
+/** Aspecto Taller: campos blancos con borde Línea y radio 12, foco solo con borde Tinta. */
 export function pegoteAppearance() {
     const tinta = token("tinta");
     const linea = token("linea");
@@ -29,7 +29,7 @@ export function pegoteAppearance() {
         theme: "stripe",
         variables: {
             colorPrimary: tinta,
-            colorBackground: token("lienzo"),
+            colorBackground: token("hundido"),
             colorText: tinta,
             colorTextSecondary: token("piedra"),
             colorTextPlaceholder: token("piedra"),

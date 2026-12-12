@@ -106,9 +106,14 @@ class TestLlm(PegoteCase):
         for tool in first["tools"]:
             self.assertEqual(tool["input_schema"]["type"], "object")
             self.assertFalse(tool["input_schema"]["additionalProperties"])
-        self.assertEqual(first["messages"], [{"role": "user", "content": "¿Cuánto cuesta un mediano con 2 monigotes?"}])
-        self.assertEqual(second["messages"][1]["role"], "assistant")
-        tool_result = second["messages"][2]["content"][0]
+        self.assertEqual(
+            first["messages"][0], {"role": "user", "content": "¿Cuánto cuesta un mediano con 2 monigotes?"}
+        )
+        # Tras el cliente, el estado del pedido como mensaje de sistema (las disculpas de las capturas de Alberto).
+        self.assertEqual(first["messages"][1]["role"], "system")
+        self.assertIn("no hay pedido", first["messages"][1]["content"])
+        self.assertEqual(second["messages"][2]["role"], "assistant")
+        tool_result = second["messages"][3]["content"][0]
         self.assertEqual(tool_result["type"], "tool_result")
         self.assertEqual(tool_result["tool_use_id"], "toolu_1")
         self.assertFalse(conversation.handed_off)

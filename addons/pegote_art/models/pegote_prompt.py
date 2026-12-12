@@ -2,14 +2,7 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
 from ..services import escalation
-from ..services.prompt import (
-    DEFAULT_SIGNATURE,
-    KNOWLEDGE_KINDS,
-    TONES,
-    assemble,
-    knowledge_snapshot,
-    reject_customer_text,
-)
+from ..services.prompt import DEFAULT_SIGNATURE, assemble, knowledge_snapshot, reject_customer_text
 
 
 class PegotePrompt(models.Model):
@@ -22,7 +15,6 @@ class PegotePrompt(models.Model):
     _description = "Prompt del asistente"
 
     name = fields.Char(string="Nombre", required=True, default="Asistente")
-    tone = fields.Selection(TONES, string="Tono", required=True, default="close")
     signature = fields.Char(string="Firma", required=True, default=DEFAULT_SIGNATURE, translate=True)
     instructions = fields.Text(string="Cómo se presenta", required=True, translate=True)
     knowledge_ids = fields.One2many("pegote.conocimiento", "prompt_id", string="Conocimiento")
@@ -45,11 +37,9 @@ class PegotePrompt(models.Model):
 
     @api.depends(
         "published_version_id",
-        "tone",
         "signature",
         "instructions",
         "knowledge_ids.name",
-        "knowledge_ids.kind",
         "knowledge_ids.body",
         "knowledge_ids.sequence",
         "knowledge_ids.active",
@@ -98,8 +88,7 @@ class PegotePrompt(models.Model):
             return True
         articles = self.with_context(active_test=False).knowledge_ids
         return (
-            version.tone != self.tone
-            or (version.signature or "") != (self.signature or "")
+            (version.signature or "") != (self.signature or "")
             or (version.instructions or "") != (self.instructions or "")
             or list(version.knowledge_snapshot or []) != knowledge_snapshot(articles)
         )
@@ -115,7 +104,6 @@ class PegotePrompt(models.Model):
             {
                 "prompt_id": self.id,
                 "number": number,
-                "tone": self.tone,
                 "signature": self.signature,
                 "instructions": self.instructions,
                 "knowledge_snapshot": knowledge_snapshot(articles),
@@ -140,12 +128,11 @@ class PegotePrompt(models.Model):
         used = self.env["pegote.conocimiento"]
         for index, row in enumerate(snapshot or [], start=1):
             match = next(
-                (article for article in existing if article.kind == row["kind"] and article.name == row["name"]),
+                (article for article in existing if article.name == row["name"]),
                 None,
             )
             values = {
                 "name": row["name"],
-                "kind": row["kind"],
                 "body": row["body"],
                 "sequence": row.get("sequence") or index * 10,
                 "active": True,
@@ -156,13 +143,6 @@ class PegotePrompt(models.Model):
             else:
                 used |= self.env["pegote.conocimiento"].create({**values, "prompt_id": self.id})
         (existing - used).write({"active": False})
-
-    def set_tone(self, tone):
-        self.ensure_one()
-        self._check_editor()
-        if tone not in dict(TONES):
-            raise UserError(self.env._("Ese tono no existe."))
-        self.tone = tone
 
     def set_bot_active(self, active):
         """Enciende o apaga el asistente para todas las conversaciones."""
@@ -178,10 +158,6 @@ class PegotePrompt(models.Model):
         if not fname:
             raise UserError(self.env._("Ese caso no existe."))
         self[fname] = not self[fname]
-
-    def action_set_tone(self):
-        self.set_tone(self.env.context.get("pegote_tone"))
-        return {"type": "ir.actions.client", "tag": "soft_reload"}
 
     def action_publish(self):
         self._publish()
@@ -212,7 +188,7 @@ class PegotePrompt(models.Model):
 
 
 class PegoteConocimiento(models.Model):
-    """Un bloque de lo que el asistente puede contar: qué es un Pegote, una pregunta, los tamaños o el estilo."""
+    """Un bloque de texto libre del asistente: lo que cuenta, cómo habla o cuándo pasa la conversación."""
 
     _name = "pegote.conocimiento"
     _description = "Conocimiento del asistente"
@@ -221,7 +197,6 @@ class PegoteConocimiento(models.Model):
     prompt_id = fields.Many2one("pegote.prompt", required=True, ondelete="cascade", index=True)
     sequence = fields.Integer(default=10)
     name = fields.Char(string="Título", required=True, translate=True)
-    kind = fields.Selection(KNOWLEDGE_KINDS, string="Tipo", required=True, default="faq")
     body = fields.Text(string="Texto", required=True, translate=True)
     active = fields.Boolean(default=True)
 
@@ -244,7 +219,6 @@ class PegotePromptVersion(models.Model):
 
     prompt_id = fields.Many2one("pegote.prompt", string="Asistente", required=True, ondelete="restrict", index=True)
     number = fields.Integer(string="Número", required=True)
-    tone = fields.Selection(TONES, string="Tono", required=True)
     signature = fields.Char(string="Firma", required=True)
     instructions = fields.Text(string="Cómo se presenta", required=True)
     knowledge_snapshot = fields.Json(string="Conocimiento", required=True)
@@ -268,6 +242,6 @@ class PegotePromptVersion(models.Model):
         self.ensure_one()
         prompt = self.prompt_id
         prompt._check_editor()
-        prompt.write({"tone": self.tone, "signature": self.signature, "instructions": self.instructions})
+        prompt.write({"signature": self.signature, "instructions": self.instructions})
         prompt._restore_knowledge(self.knowledge_snapshot or [])
         return prompt.action_open_form()

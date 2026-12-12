@@ -1,7 +1,7 @@
 from odoo.addons.web.controllers.webmanifest import WebManifest
 
-# Papel del sistema Taller (tokens.scss: --pg-papel), igual que la barra del backend.
-BRAND_COLOR = "#f5efe6"
+# Fondo blanco del sistema Taller (tokens.scss: --pg-fondo), igual que la barra del backend.
+BRAND_COLOR = "#ffffff"
 ICON_SIZES = ("192x192", "512x512")
 
 

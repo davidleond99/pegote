@@ -6,7 +6,6 @@ from odoo.tools import format_date, format_datetime
 
 from ..services import escalation, instagram
 from ..services.engine import reply
-from ..services.prompt import TONES
 
 # El simulador es un canal ficticio. Instagram entra por el webhook (P4.2) y usa la misma puerta.
 CONVERSATION_CHANNELS = [
@@ -60,8 +59,6 @@ class PegoteConversacion(models.Model):
     reply_body = fields.Char(string="Respuesta", copy=False)
     message_ids = fields.One2many("pegote.mensaje", "conversation_id", string="Mensajes", copy=False)
     message_count = fields.Integer(string="Nº de mensajes", compute="_compute_message_count")
-    scenario_ids = fields.Many2many("pegote.escenario", string="Escenarios", compute="_compute_scenario_ids")
-    prompt_tone = fields.Selection(TONES, string="Tono", compute="_compute_prompt_form", inverse="_inverse_prompt_tone")
     prompt_signature = fields.Char(string="Firma", compute="_compute_prompt_form", inverse="_inverse_prompt_signature")
     prompt_version_label = fields.Char(compute="_compute_prompt_form")
     # Escalado y pausa (P3.9): reflejo del asistente para pintar la columna de la maqueta 3c.
@@ -231,26 +228,14 @@ class PegoteConversacion(models.Model):
         for conversation in self:
             conversation.message_count = len(conversation.message_ids)
 
-    def _compute_scenario_ids(self):
-        scenarios = self.env["pegote.escenario"].search([], limit=100)
-        for conversation in self:
-            conversation.scenario_ids = scenarios
-
     def _compute_prompt_form(self):
         prompt = self.env["pegote.prompt"]._current()
         for conversation in self:
-            conversation.prompt_tone = prompt.tone
             conversation.prompt_signature = prompt.signature
             conversation.prompt_version_label = prompt.version_label
             conversation.bot_active = prompt.bot_active
             for fname in escalation.CASE_FIELDS.values():
                 conversation[fname] = prompt[fname]
-
-    def _inverse_prompt_tone(self):
-        prompt = self.env["pegote.prompt"]._current()
-        for conversation in self:
-            if conversation.prompt_tone and conversation.prompt_tone != prompt.tone:
-                prompt.tone = conversation.prompt_tone
 
     def _inverse_prompt_signature(self):
         prompt = self.env["pegote.prompt"]._current()
@@ -259,24 +244,10 @@ class PegoteConversacion(models.Model):
                 prompt.signature = conversation.prompt_signature
 
     def web_read(self, specification):
-        """Marca el escenario abierto en la primera lectura, sin esperar a un segundo cálculo.
-
-        El cliente arma el contexto del campo antes de conocer el registro, así que
-        ``is_loaded`` llegaría apagado. Aquí el id sale del propio registro.
-        """
+        """La bandeja necesita saber qué conversación está abierta y qué filtro usa."""
         if len(self) != 1:
             return super().web_read(specification)
         specification = dict(specification)
-        scenario_spec = specification.get("scenario_ids")
-        if scenario_spec and scenario_spec.get("fields"):
-            specification["scenario_ids"] = {
-                **scenario_spec,
-                "context": {
-                    **(scenario_spec.get("context") or {}),
-                    "pegote_scenario_id": self.scenario_id.id or False,
-                    "pegote_conversation_id": self.id,
-                },
-            }
         inbox_spec = specification.get("inbox_ids")
         if inbox_spec and inbox_spec.get("fields"):
             specification["inbox_ids"] = {
@@ -329,11 +300,29 @@ class PegoteConversacion(models.Model):
     def action_open_scenarios(self):
         return self.env["ir.actions.act_window"]._for_xml_id("pegote_art.action_pegote_escenario")
 
-    def action_send(self):
-        """Envía el borrador como cliente y guarda la respuesta del motor."""
+    def send_simulator_text(self, text):
+        """Compositor del simulador, paso 1: guarda el mensaje sin esperar al motor.
+
+        Va separado de la respuesta para que el mensaje se vea al momento y,
+        mientras tanto, el asistente aparezca escribiendo.
+        """
         self.ensure_one()
-        self.post_customer_text(self.draft_body)
-        self.draft_body = False
+        self._check_simulator()
+        self.store_customer_text(text)
+        return True
+
+    def answer_simulator(self):
+        """Compositor del simulador, paso 2: responde el motor al último mensaje del cliente."""
+        self.ensure_one()
+        self._check_simulator()
+        if self.message_ids[-1:].role != "customer":
+            return False
+        self.answer_customer()
+        return True
+
+    def _check_simulator(self):
+        if self.channel != "simulator":
+            raise UserError(self.env._("Esto solo se puede hacer en una prueba del asistente."))
 
     def post_customer_text(self, text):
         """Guarda lo que escribe el cliente y responde el motor.
@@ -404,12 +393,6 @@ class PegoteConversacion(models.Model):
                 ],
             }
         )
-
-    def action_set_prompt_tone(self):
-        """Tono del asistente (P3.4). Lo guarda el administrador; no publica una versión."""
-        self.ensure_one()
-        self.env["pegote.prompt"]._current().set_tone(self.env.context.get("pegote_tone"))
-        return {"type": "ir.actions.client", "tag": "soft_reload"}
 
     def action_set_bot_active(self):
         """Asistente activo (P3.9): lo cambia el administrador para todas las conversaciones."""

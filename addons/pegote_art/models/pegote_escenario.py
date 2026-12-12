@@ -15,32 +15,29 @@ class PegoteEscenario(models.Model):
     sequence = fields.Integer(default=10)
     active = fields.Boolean(default=True)
     line_ids = fields.One2many("pegote.escenario.linea", "escenario_id", string="Mensajes del cliente", copy=True)
-    is_loaded = fields.Boolean(compute="_compute_is_loaded")
-
-    @api.depends_context("pegote_scenario_id")
-    def _compute_is_loaded(self):
-        current = self.env.context.get("pegote_scenario_id") or False
-        if isinstance(current, (list, tuple)):
-            current = current[0] if current else False
-        if current:
-            try:
-                current = int(current)
-            except (TypeError, ValueError):
-                current = False
-        for scenario in self:
-            scenario.is_loaded = bool(current) and scenario.id == current
 
     def action_play(self):
         """Pasa cada frase del cliente por la misma puerta que el formulario."""
         self.ensure_one()
-        lines = self.line_ids
+        start = self.start_play(self.env.context.get("pegote_conversation_id"))
+        conversation = self.env["pegote.conversacion"].browse(start["conversation_id"])
+        for line in start["lines"]:
+            conversation.post_customer_text(line)
+        return conversation._action_open()
+
+    def start_play(self, conversation_id=False):
+        """Prepara la prueba y devuelve sus frases. El simulador las envía de una en una.
+
+        Así cada frase se ve al momento y el asistente aparece escribiendo, en vez
+        de esperar a todas las respuestas con la pantalla parada.
+        """
+        self.ensure_one()
+        lines = self.line_ids.mapped("body")
         if not lines:
             raise UserError(self.env._("Este escenario no tiene mensajes del cliente."))
-        conversation = self._conversation_for_play()
+        conversation = self.with_context(pegote_conversation_id=conversation_id)._conversation_for_play()
         conversation.write({"name": self.name, "scenario_id": self.id, "draft_body": False})
-        for line in lines:
-            conversation.post_customer_text(line.body)
-        return conversation._action_open()
+        return {"conversation_id": conversation.id, "lines": lines}
 
     def _conversation_for_play(self):
         """Reutiliza la prueba abierta si sigue vacía. Si ya tiene mensajes, abre otra."""

@@ -69,7 +69,10 @@ def definitions(env):
         },
         {
             "name": "disponibilidad",
-            "description": "Próximas semanas con hueco, de la más cercana a la más lejana.",
+            "description": (
+                "Próximas semanas con hueco, de la más cercana a la más lejana. "
+                "Al cliente se le propone la primera (suggested_week_id); las demás, solo si no le va bien."
+            ),
             "parameters": {"limit": {"type": "integer"}},
             "required": [],
         },
@@ -156,7 +159,8 @@ def definitions(env):
             "name": "escalar",
             "description": (
                 "Pasa la conversación a una persona y deja el motivo: una queja (complaint), "
-                "algo que no hacemos (out_of_scope) o que el cliente pide hablar con una persona (person). "
+                "algo que no hacemos (out_of_scope), que el cliente pide hablar con una persona (person) "
+                "o uno de los casos que el conocimiento dice que se pasan (knowledge). "
                 "Si el caso no se pasa, sigue tú."
             ),
             "parameters": {
@@ -245,7 +249,8 @@ def _ensure_order(env, conversation):
         if conversation.channel == "instagram" and sender_id:
             conversation.partner_id = env["res.partner"]._pegote_for_instagram(sender_id)
         else:
-            conversation.partner_id = env["res.partner"].create({"name": conversation.name or env._("Cliente")})
+            # Hasta que dé su nombre. No el de la prueba: «Precio» saldría como autor de sus mensajes.
+            conversation.partner_id = env["res.partner"].create({"name": env._("Cliente")})
     channel = "instagram" if conversation.channel == "instagram" else "manual"
     order = env["sale.order"].create(
         {
@@ -304,6 +309,57 @@ def _quote_payload(order):
     }
 
 
+_CUSTOMER_LABELS = {
+    "name": "nombre",
+    "street": "dirección",
+    "zip": "código postal",
+    "city": "ciudad",
+    "phone": "teléfono",
+    "vat": "DNI",
+}
+
+
+def _week_number(week):
+    """«semana 51», sin fechas: las fechas solo las da la herramienta en el turno."""
+    return f"semana {week.date_start.isocalendar()[1]}" if week and week.date_start else None
+
+
+def order_state(conversation):
+    """Lo que hay guardado ahora en el pedido de la conversación, para el asistente.
+
+    Va en cada turno porque el historial solo lleva el texto: sin esto, el modelo no
+    ve que ya llamó a las herramientas y cree que dijo «guardado» sin guardar. Sin
+    importes ni fechas: esos los da siempre la herramienta en el turno.
+    """
+    conversation.ensure_one()
+    order = conversation.order_id
+    if not order:
+        return "Todavía no hay nada guardado: no hay pedido."
+    env = conversation.env
+    sizes = dict(order._fields["pegote_size"]._description_selection(env))
+    theme = order.tematica_id.name
+    lines = [
+        f"Tamaño: {sizes.get(order.pegote_size) or 'sin elegir'}",
+        f"Monigotes: {order.pegote_monigote_qty}",
+        f"Marco: {'sí' if order.pegote_frame else 'no, o sin decidir'}",
+        f"Temática: {theme or 'sin elegir'}",
+        f"Semana: {_week_number(order.semana_id) or 'sin elegir'}",
+    ]
+    figures = monigotes.status(order)
+    if figures["confirmed"]:
+        lines.append("Fichas de los monigotes: completas y confirmadas por el cliente")
+    elif figures["complete"]:
+        lines.append("Fichas de los monigotes: completas, falta que el cliente confirme el resumen")
+    else:
+        lines.append("Fichas de los monigotes: a medias")
+    absent = customer.missing(order)
+    if absent:
+        lines.append("Datos del cliente que faltan: " + ", ".join(_CUSTOMER_LABELS[key] for key in absent))
+    else:
+        lines.append("Datos del cliente: completos")
+    return "\n".join(f"- {line}" for line in lines)
+
+
 def _precio(env, arguments, conversation):
     _reject_unknown(env, arguments, {"size", "monigotes", "frame"})
     if "size" not in arguments:
@@ -342,7 +398,15 @@ def _disponibilidad(env, arguments, conversation):
                 "free": capacity.free_count(week),
             }
         )
-    return {"ok": True, "weeks": weeks}
+    payload = {"ok": True, "weeks": weeks}
+    if weeks:
+        # Alberto (2026-12-12): se propone la primera libre; ¿para qué va a elegir una más tarde?
+        payload["suggested_week_id"] = weeks[0]["id"]
+        payload["note"] = env._(
+            "Propón al cliente solo la primera semana (la más próxima con hueco) y pregúntale si le va bien. "
+            "Enséñale las demás solo si esa no le encaja."
+        )
+    return payload
 
 
 def _guardar_pedido(env, arguments, conversation):

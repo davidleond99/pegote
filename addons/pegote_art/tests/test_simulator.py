@@ -75,15 +75,37 @@ class TestSimulator(PegoteCase):
             self.env["pegote.mensaje"].create({"conversation_id": conversation.id, "role": "customer", "body": "  "})
             self.env.flush_all()
 
-    def test_composer_sends_and_clears(self):
-        conversation = self._conversation(draft_body="  ¿Tenéis hueco?  ")
-        conversation.action_send()
-        self.assertFalse(conversation.draft_body)
+    def test_composer_stores_first_and_answers_after(self):
+        conversation = self._conversation()
+        self.assertTrue(conversation.send_simulator_text("  ¿Tenéis hueco?  "))
+        self.assertEqual(conversation.message_ids.mapped("role"), ["customer"])
         self.assertEqual(self._customer_lines(conversation), ["¿Tenéis hueco?"])
-        self.assertEqual(
-            conversation.message_ids.filtered(lambda message: message.role == "assistant").body,
-            engine.PENDING_REPLY,
-        )
+        self.assertTrue(conversation.answer_simulator())
+        self.assertEqual(conversation.message_ids.mapped("role"), ["customer", "assistant"])
+        self.assertEqual(conversation.message_ids[-1].body, engine.PENDING_REPLY)
+
+    def test_composer_does_not_answer_twice(self):
+        conversation = self._conversation()
+        conversation.send_simulator_text("Hola")
+        conversation.answer_simulator()
+        self.assertFalse(conversation.answer_simulator())
+        self.assertEqual(conversation.message_count, 2)
+
+    def test_composer_only_works_in_the_simulator(self):
+        conversation = self._conversation()
+        conversation.sudo().channel = "instagram"
+        with self.assertRaises(UserError):
+            conversation.send_simulator_text("Hola")
+        with self.assertRaises(UserError):
+            conversation.answer_simulator()
+        self.assertFalse(conversation.message_ids)
+
+    def test_start_play_returns_lines_without_answering(self):
+        conversation = self._conversation()
+        start = self.precio.with_user(self.agent).start_play(conversation.id)
+        self.assertEqual(start, {"conversation_id": conversation.id, "lines": [PRECIO_LINE]})
+        self.assertEqual(conversation.scenario_id, self.precio)
+        self.assertFalse(conversation.message_ids)
 
     def test_play_reuses_the_open_empty_conversation(self):
         conversation = self._conversation(name="Prueba nueva")
@@ -140,20 +162,6 @@ class TestSimulator(PegoteCase):
         with self.assertRaises(IntegrityError), mute_logger("odoo.sql_db"):
             self.env["pegote.escenario"].create({"name": "Repetido P3.2"})
 
-    def test_loaded_flag_follows_the_open_scenario(self):
-        other = self.env.ref("pegote_art.escenario_queja")
-        flagged = (self.precio | other).with_context(pegote_scenario_id=self.precio.id)
-        self.assertTrue(flagged.filtered(lambda scenario: scenario == self.precio).is_loaded)
-        self.assertFalse(flagged.filtered(lambda scenario: scenario == other).is_loaded)
-        self.assertFalse(self.precio.with_context(pegote_scenario_id=False).is_loaded)
-
-    def test_first_read_marks_the_open_scenario(self):
-        conversation = self._conversation()
-        self.precio.with_context(pegote_conversation_id=conversation.id).action_play()
-        values = conversation.web_read({"scenario_ids": {"fields": {"name": {}, "is_loaded": {}}}})[0]
-        loaded = [row["id"] for row in values["scenario_ids"] if row["is_loaded"]]
-        self.assertEqual(loaded, [self.precio.id])
-
     def test_menu_opens_the_simulator_for_the_team(self):
         menu = self.env.ref("pegote_art.menu_pegote_simulator")
         self.assertEqual(menu.with_context(lang="es_ES").name, "Asistente")
@@ -164,6 +172,6 @@ class TestSimulator(PegoteCase):
         self.assertEqual(conversation.channel, "simulator")
         views = conversation.with_user(self.agent).get_views([(False, "form")])["views"]["form"]["arch"]
         self.assertIn("Escribe como si fueras un cliente", views)
-        self.assertIn("action_send", views)
-        self.assertIn("action_play", views)
+        self.assertIn("pegote_sim_composer", views)
+        self.assertIn("pegote_sim_scenarios", views)
         self.assertNotIn("Odoo", views)

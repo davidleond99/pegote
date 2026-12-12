@@ -1,16 +1,16 @@
 // Simulador (P3.2). Las burbujas y el panel son .pg-*; aquí solo se adapta el kanban de Odoo.
 
 .o_form_view.o_pegote_simulator {
-    .o_pegote_sim_thread,
-    .o_pegote_sim_scenarios {
-        .o_kanban_record {
-            width: auto;
-            margin: 0;
-            padding: 0;
-            background: transparent;
-            border-radius: 0;
-            &:hover, &:focus-within { outline: 0; }
-        }
+    // Los «fantasmas» del kanban miden 0 pero suman el hueco entre burbujas: dejaban un blanco al final.
+    .o_pegote_sim_thread .o_kanban_ghost { display: none; }
+
+    .o_pegote_sim_thread .o_kanban_record {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        border-radius: 0;
+        &:hover, &:focus-within { outline: 0; }
     }
 
     .o_pegote_sim_thread .o_kanban_renderer {
@@ -19,36 +19,45 @@
         align-items: stretch;
         gap: 12px;
         --Kanban-gap: 12px;
+        min-height: 0;
         padding: 16px;
-        background: var(--pg-lienzo);
+        background: var(--pg-hundido);
         border-radius: var(--pg-r-control);
-        .o_kanban_record { width: 100%; }
     }
 
-    .o_pegote_sim_scenarios .o_kanban_renderer {
+    // Chips de escenario (widget pegote_sim_scenarios).
+    .pg-sim-head .o_widget_pegote_sim_scenarios { flex: 1; min-width: 0; }
+    .o_pegote_sim_scenarios {
         display: flex;
-        flex-direction: row;
         flex-wrap: wrap;
         align-items: center;
         gap: 8px;
-        --Kanban-gap: 8px;
-        padding: 0;
-        background: transparent;
     }
 
-    .o_pegote_scenario.is-loaded .pg-toggle,
-    .o_pegote_scenario.is-loaded .pg-toggle:hover {
-        background: var(--pg-tinta);
-        color: var(--pg-lienzo);
-        font-weight: 700;
+    // Lo que se acaba de enviar y «Escribiendo…», mientras llega al hilo (widget pegote_sim_composer).
+    .o_pegote_sim_composer {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
     }
-
-    .pg-sim-head .o_pegote_sim_scenarios { flex: 1; min-width: 0; }
-
-    .o_pegote_sim_thread .o_kanban_renderer { min-height: 0; }
-
-    .pg-sim .pg-sim-composer .o_field_widget .o_input {
+    .o_pegote_sim_pending {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 16px;
+        background: var(--pg-hundido);
+        border-radius: var(--pg-r-control);
+    }
+    // Campo propio del widget (no es un campo de Odoo): misma caja que los de las fichas.
+    .pg-sim-composer .o_input {
+        flex: 1;
+        min-width: 0;
         padding: 14px 16px;
+        border: 1px solid var(--pg-linea);
+        border-radius: var(--pg-r-control);
+        background-color: var(--pg-white);
+        &:hover { border-color: var(--pg-ghost-border); }
+        &:focus { border-color: var(--pg-tinta); outline: 0; box-shadow: none; }
     }
 }
 
@@ -84,7 +93,8 @@
         gap: 8px;
     }
 
-    .pg-sim-choices .btn.pg-toggle {
+    .pg-sim-choices .btn.pg-toggle,
+    .o_pegote_sim_scenarios .btn.pg-toggle {
         --btn-bg: var(--pg-arena);
         --btn-border-color: transparent;
         --btn-color: var(--pg-tinta);
@@ -93,11 +103,11 @@
         --btn-hover-color: var(--pg-tinta);
         background: var(--pg-arena);
         color: var(--pg-tinta);
-        border-color: transparent;
+        border: 1px solid transparent;
         border-radius: var(--pg-r-pill);
         font-size: 14px;
         font-weight: 600;
-        padding: 8px 14px;
+        padding: 7px 13px;
 
         // .pg-toggle pinta el fondo a mano: la variable del botón no basta.
         &.is-on,
@@ -122,7 +132,7 @@
         gap: 14px;
         padding: 16px;
         border-radius: var(--pg-r-row);
-        background: var(--pg-papel);
+        background: var(--pg-superficie);
     }
 
     .pg-sim-switch-text {

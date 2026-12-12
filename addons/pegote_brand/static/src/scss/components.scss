@@ -134,7 +134,7 @@
     }
 }
 
-// Interruptor (maqueta 3c · «Asistente activo»): pastilla 46×28 con bolita Lienzo.
+// Interruptor (maqueta 3c · «Asistente activo»): pastilla 46×28 con bolita blanca.
 // Encendido en Tinta con la bolita a la derecha; apagado en Arena, a la izquierda.
 // Va en un <button> vacío: la bolita es ::after. Foco de teclado: contorno Tinta separado.
 .pg-switch,
@@ -162,7 +162,7 @@
         width: 22px;
         height: 22px;
         border-radius: 50%;
-        background: var(--pg-lienzo);
+        background: var(--pg-white);
     }
     &:hover { background: var(--pg-linea); }
     &:focus-visible { outline: 2px solid var(--pg-tinta); outline-offset: 2px; box-shadow: none; }
@@ -177,17 +177,18 @@
 }
 
 // --- Superficies ------------------------------------------------------------------------
-// Profundidad con Papel sobre Lienzo (y al revés), nunca con sombras.
-.pg-card { background: var(--pg-lienzo); border-radius: var(--pg-r-card); padding: 24px; }
-.pg-panel { background: var(--pg-lienzo); border-radius: var(--pg-r-panel); padding: 24px; }
-.pg-box { background: var(--pg-papel); border-radius: var(--pg-r-row); padding: 16px; }
+// Crema sobre blanco: superficies en Papel sobre el fondo blanco y lo de dentro en blanco.
+// Profundidad con el fondo, nunca con sombras (ver DISENO.md → «Fondos»).
+.pg-card { background: var(--pg-superficie); border-radius: var(--pg-r-card); padding: 24px; }
+.pg-panel { background: var(--pg-superficie); border-radius: var(--pg-r-panel); padding: 24px; }
+.pg-box { background: var(--pg-superficie); border-radius: var(--pg-r-row); padding: 16px; }
 .pg-row {
     display: flex;
     align-items: center;
     gap: 14px;
     padding: 12px 14px;
     border-radius: var(--pg-r-row);
-    background: var(--pg-papel);
+    background: var(--pg-superficie);
     color: var(--pg-tinta);
     text-decoration: none;
     .pg-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -196,7 +197,7 @@
     .pg-row-action { font-size: 14px; font-weight: 700; color: var(--pg-piedra); }
     &:hover { color: var(--pg-tinta); .pg-row-action { color: var(--pg-tinta); } }
 }
-.pg-card .pg-row, .pg-panel .pg-row { background: var(--pg-papel); }
+.pg-card .pg-row, .pg-panel .pg-row, .pg-box .pg-row { background: var(--pg-hundido); }
 
 // --- Avatar: inicial sobre Arena, circular ---------------------------------------------
 .pg-avatar {
@@ -253,7 +254,7 @@
     gap: 4px;
     padding: 20px;
     border-radius: var(--pg-r-card);
-    background: var(--pg-papel);
+    background: var(--pg-superficie);
     .pg-kpi-label { font-size: 14px; color: var(--pg-piedra); }
     .pg-kpi-value { @include pg-heading; font-size: 34px; color: var(--pg-tinta); }
     .pg-kpi-note { @include pg-meta; }
@@ -276,7 +277,7 @@
     line-height: 1.45;
     overflow-wrap: break-word;
     white-space: pre-wrap;
-    background: var(--pg-papel);
+    background: var(--pg-superficie);
     color: var(--pg-tinta);
     border-radius: 16px 16px 16px 4px;
     &.pg-bubble-out {
@@ -295,6 +296,31 @@
     &.is-assistant { align-items: flex-end; }
 }
 .pg-bubble-meta { @include pg-meta; }
+// «Escribiendo…»: burbuja del asistente mientras contesta. Tres puntos que laten; quietos si
+// el sistema pide menos movimiento. Va dentro de .pg-bubble (con .pg-bubble-out si es el asistente).
+.pg-typing {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    .pg-typing-dots { display: inline-flex; gap: 4px; }
+    .pg-typing-dots i {
+        width: 6px;
+        height: 6px;
+        border-radius: var(--pg-r-pill);
+        background: currentColor;
+        opacity: 0.35;
+        animation: pg-typing 1.2s infinite ease-in-out;
+        &:nth-child(2) { animation-delay: 0.2s; }
+        &:nth-child(3) { animation-delay: 0.4s; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .pg-typing-dots i { animation: none; opacity: 0.6; }
+    }
+}
+@keyframes pg-typing {
+    0%, 80%, 100% { opacity: 0.35; }
+    40% { opacity: 1; }
+}
 .pg-sim {
     display: flex;
     flex-direction: column;

@@ -9,8 +9,8 @@ al modelo.
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import tagged
 
-from odoo.addons.pegote_art.services import engine
-from odoo.addons.pegote_art.services.prompt import DEFAULT_SIGNATURE, system_prompt
+from odoo.addons.pegote_art.services import engine, escalation
+from odoo.addons.pegote_art.services.prompt import DEFAULT_SIGNATURE, HANDOFF_ARTICLE, system_prompt
 
 from .common import PegoteCase
 
@@ -49,8 +49,9 @@ class TestPrompt(PegoteCase):
 
     def test_seed_is_what_the_step_asks(self):
         articles = self.prompt.knowledge_ids
-        self.assertEqual(set(articles.mapped("kind")), {"what", "faq", "sizes", "style"})
-        self.assertGreaterEqual(len(articles.filtered(lambda article: article.kind == "faq")), 1)
+        # Tono y casos extra de escalado, en texto libre (Alberto, 2026-12-12).
+        self.assertIn("Tono y estilo", articles.mapped("name"))
+        self.assertIn(HANDOFF_ARTICLE, articles.mapped("name"))
         text = "\n".join(articles.mapped("name") + articles.mapped("body"))
         self.assertIn("monigote", text.lower())
         self.assertIn("figurativ", text)
@@ -95,13 +96,25 @@ class TestPrompt(PegoteCase):
         self.assertNotIn("sin publicar", self.prompt.version_label)
         self.assertEqual(self.prompt.published_version_id.user_id, self.admin)
 
-    def test_tone_is_published_with_the_version(self):
-        self.prompt.with_user(self.admin).set_tone("neutral")
-        self.assertNotIn("sobrio", system_prompt(self.env))
+    def test_tone_is_free_text_published_with_the_version(self):
+        tone = self.env.ref("pegote_art.conocimiento_tono")
+        tone.with_user(self.admin).body = "Habla con calma y un punto de humor."
+        self.assertNotIn("punto de humor", system_prompt(self.env))
         self.prompt.with_user(self.admin).action_publish()
-        self.assertIn("sobrio", system_prompt(self.env))
+        self.assertIn("punto de humor", system_prompt(self.env))
+
+    def test_extra_handoff_cases_are_written_in_knowledge(self):
+        self.prompt.with_user(self.admin).action_publish()
+        published = system_prompt(self.env)
+        self.assertIn(HANDOFF_ARTICLE, published)
+        self.assertIn("motivo knowledge", published)
+        self.assertIn("knowledge", escalation.TOOL_REASONS)
+        self.assertTrue(escalation.enabled(self.env, "knowledge"))
+
+    def test_publishing_needs_some_knowledge(self):
+        self.prompt.knowledge_ids.write({"active": False})
         with self.assertRaises(UserError):
-            self.prompt.set_tone("gracioso")
+            self.prompt.with_user(self.admin).action_publish()
 
     def test_restore_puts_the_draft_back_and_keeps_the_published_one(self):
         first = self.prompt.published_version_id
@@ -116,10 +129,11 @@ class TestPrompt(PegoteCase):
         self.assertIn("pintado a mano", system_prompt(self.env))
         self.assertNotIn("versión dos", system_prompt(self.env))
 
-    def test_missing_style_limit_cannot_be_published(self):
+    def test_style_limit_is_fixed_even_without_its_article(self):
+        # Ya no hay tipos obligatorios: el límite de estilo lo pone siempre la regla fija.
         self.env.ref("pegote_art.conocimiento_estilo").with_user(self.admin).active = False
-        with self.assertRaises(UserError):
-            self.prompt.with_user(self.admin).action_publish()
+        self.prompt.with_user(self.admin).action_publish()
+        self.assertIn("fondos figurativos", system_prompt(self.env))
 
     def test_software_and_prices_cannot_be_saved(self):
         with self.assertRaises(ValidationError):
@@ -157,17 +171,17 @@ class TestPrompt(PegoteCase):
         self.assertNotIn("Publicar versión", arch)
         self.assertIn("Escribe como si fueras un cliente", arch)
 
-    def test_admin_screen_shows_tone_signature_and_knowledge(self):
+    def test_admin_screen_shows_signature_and_knowledge(self):
         arch = self._arch(self.admin)
         for snippet in (
             "Respuestas automáticas en Instagram",
-            "Cercano",
-            "Neutro",
+            "Otros casos, el tono y lo que sabe",
             "Firma",
             "Conocimiento",
             "Publicar versión",
         ):
             self.assertIn(snippet, arch)
+        self.assertNotIn("Cercano", arch)
         self.assertNotIn("Odoo", arch)
         prompt_arch = self.prompt.with_user(self.admin).get_views([(False, "form")])["views"]["form"]["arch"]
         self.assertIn("Cómo se presenta", prompt_arch)

@@ -12,22 +12,8 @@ from odoo.exceptions import UserError, ValidationError
 
 from . import tools
 
-TONES = [
-    ("close", "Cercano"),
-    ("neutral", "Neutro"),
-]
-
-TONE_GUIDANCE = {
-    "close": "Tutea. Frases cortas y cercanas, como en Instagram. Sin jerga.",
-    "neutral": "Tutea. Frases cortas y un tono más sobrio. Sin jerga.",
-}
-
-KNOWLEDGE_KINDS = [
-    ("what", "Qué es un Pegote"),
-    ("faq", "Pregunta habitual"),
-    ("sizes", "Tamaños"),
-    ("style", "Límites del estilo"),
-]
+# Título del artículo de conocimiento con los casos que el equipo añade a «Te pasa la conversación cuando…».
+HANDOFF_ARTICLE = "Pásala también cuando…"
 
 DEFAULT_SIGNATURE = "Un abrazo, el equipo de pegote"
 
@@ -80,6 +66,7 @@ FORMAT_RULE = (
 ESCALATION_RULE = (
     "Si el cliente se queja, pide algo que no hacemos o quiere hablar con una persona, "
     "llama a escalar con el motivo y dile el mensaje que devuelve. "
+    f"Si se da uno de los casos del conocimiento «{HANDOFF_ARTICLE}», llama a escalar con el motivo knowledge. "
     "Si escalar responde que ese caso no se pasa, sigue tú. "
     "Cuando una herramienta pasa la conversación a una persona, dile al cliente su mensaje y no sigas tú. "
     "No prometas cuándo le escribirán."
@@ -151,26 +138,24 @@ def knowledge_snapshot(articles):
     """Artículos activos, en orden, para guardarlos dentro de una versión."""
     visible = articles.filtered(lambda article: article.active)
     ordered = visible.sorted(key=lambda article: (article.sequence, article.id))
-    return [
-        {"name": article.name, "kind": article.kind, "body": article.body, "sequence": article.sequence}
-        for article in ordered
-    ]
+    return [{"name": article.name, "body": article.body, "sequence": article.sequence} for article in ordered]
 
 
 def assemble(prompt):
-    """Prompt completo del borrador. Falla si falta un bloque o se cuela un precio."""
+    """Prompt completo del borrador. Falla si no hay conocimiento.
+
+    El tono, los casos extra de escalado y lo demás son texto libre del conocimiento
+    (Alberto, 2026-12-12): el equipo los escribe como quiera, sin botones.
+    """
     prompt.ensure_one()
     env = prompt.env
     articles = prompt.with_context(active_test=False).knowledge_ids
-    present = set(articles.filtered("active").mapped("kind"))
-    missing = [label for code, label in KNOWLEDGE_KINDS if code not in present]
-    if missing:
-        raise UserError(env._("Falta conocimiento: %(kinds)s.", kinds=", ".join(missing)))
+    if not articles.filtered("active"):
+        raise UserError(env._("El asistente necesita al menos un bloque de conocimiento."))
 
     signature = (prompt.signature or "").strip()
     parts = [
         (prompt.instructions or "").strip(),
-        TONE_GUIDANCE[prompt.tone],
         f"Cuando te despidas, cierra con esta firma y no la repitas en cada mensaje: {signature}",
         "Conocimiento:",
     ]

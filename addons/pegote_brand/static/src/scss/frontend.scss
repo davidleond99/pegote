@@ -1,12 +1,12 @@
 // Página del pedido (enlace con token), pago y login del equipo: maqueta «Pegote Sistema Taller», sección 3b.
-// Papel de fondo, tarjetas en Lienzo, Nunito, esquinas suaves y bordes de 1px.
+// Fondo blanco (pedido por Alberto el 2026-12-10), tarjetas en Papel, Nunito, esquinas suaves y bordes de 1px.
 body {
     font-family: var(--pg-font);
-    background: var(--pg-papel);
+    background: var(--pg-fondo);
     color: var(--pg-tinta);
 }
 #wrapwrap {
-    background: var(--pg-papel);
+    background: var(--pg-fondo);
     h1, h2, h3, h4, h5 { @include pg-heading; }
     a:not(.btn):not(.nav-link):not(.dropdown-item):not(.pg-row):not(.pg-brand) {
         color: var(--pg-tinta);
@@ -21,7 +21,7 @@ body {
 
 // --- Cabecera y pie ---------------------------------------------------------------------
 header .navbar {
-    background: var(--pg-papel) !important;
+    background: var(--pg-fondo) !important;
     border: 0;
     box-shadow: none;
     padding: 20px 48px;
@@ -34,14 +34,14 @@ header .navbar {
     @media (max-width: 767.98px) { padding: 16px 20px; }
 }
 .o_footer {
-    background: var(--pg-papel) !important;
+    background: var(--pg-fondo) !important;
     border-top: 1px solid var(--pg-linea);
     .o_footer_copyright { font-size: 13px; color: var(--pg-piedra); }
     .js_language_selector .dropdown-toggle, .o_language_selector a { color: var(--pg-piedra); }
 }
 
 // --- Login del equipo y restablecer contraseña (3b · Login) -------------------------------
-body.pg-login-body { background: var(--pg-papel); }
+body.pg-login-body { background: var(--pg-fondo); }
 .pg-login {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -74,7 +74,7 @@ body.pg-login-body { background: var(--pg-papel); }
         .form-control {
             font-size: 16px;
             padding: 14px 16px;
-            background: var(--pg-lienzo);
+            background: var(--pg-hundido);
             border: 1px solid var(--pg-linea);
             // Esta regla pesa más que la de components.scss: el foco se repite aquí (solo borde Tinta).
             &:focus, &:focus-visible { border-color: var(--pg-tinta); outline: 0; box-shadow: none; }
@@ -157,7 +157,7 @@ body.pg-login-body { background: var(--pg-papel); }
         > tbody > tr > * { --table-bg-state: transparent; --table-accent-bg: transparent; }
     }
     .o_portal_my_doc_table {
-        background: var(--pg-lienzo);
+        background: var(--pg-superficie);
         border-radius: var(--pg-r-card);
         overflow: hidden;
         tr.table-light > *, tr.active > * { background: transparent; }
@@ -169,11 +169,11 @@ body.pg-login-body { background: var(--pg-papel); }
         border-bottom: 1px solid var(--pg-linea);
         background: transparent;
     }
-    .card { background: var(--pg-lienzo); border: 0; }
+    .card { background: var(--pg-superficie); border: 0; }
 
-    // Lateral de pedidos y facturas: importe grande en una tarjeta Lienzo.
+    // Lateral de pedidos y facturas: importe grande en una tarjeta Papel.
     .o_portal_sidebar {
-        .card { background: var(--pg-lienzo); border: 0; border-radius: var(--pg-r-panel); }
+        .card { background: var(--pg-superficie); border: 0; border-radius: var(--pg-r-panel); }
         .o_portal_sidebar_content { background: transparent; }
         .nav-link { color: var(--pg-piedra); padding-left: 0; &:hover, &.active { color: var(--pg-tinta); } }
         h2 { @include pg-heading; }
@@ -187,7 +187,7 @@ body.pg-login-body { background: var(--pg-papel); }
 
     // Direcciones.
     .o_address_card {
-        background: var(--pg-lienzo);
+        background: var(--pg-superficie);
         border: 1px solid transparent;
         border-radius: var(--pg-r-card);
         &.border-primary { border-color: var(--pg-tinta) !important; }
@@ -204,9 +204,9 @@ body.pg-login-body { background: var(--pg-papel); }
     #sale_order_communication h3 { margin-bottom: 16px; }
 }
 .o_portal_wrap {
-    // Campos: Lienzo con borde Línea, radio 12.
+    // Campos: blancos con borde Línea, radio 12.
     .form-control, .form-select, .input-group-text {
-        background-color: var(--pg-lienzo);
+        background-color: var(--pg-hundido);
         border: 1px solid var(--pg-linea);
     }
     label, .form-label { font-size: 14px; font-weight: 600; }

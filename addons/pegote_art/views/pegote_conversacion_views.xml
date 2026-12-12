@@ -22,7 +22,6 @@
                     <field name="scenario_id" invisible="1"/>
                     <div class="pg-sim-layout">
                     <div class="pg-sim-settings" groups="pegote_art.group_pegote_admin">
-                        <field name="prompt_tone" invisible="1"/>
                         <field name="bot_active" invisible="1"/>
                         <field name="handoff_payment" invisible="1"/>
                         <field name="handoff_new_theme" invisible="1"/>
@@ -63,19 +62,7 @@
                                 <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'full_week'}"
                                     string="Semana llena" class="pg-toggle" invisible="handoff_full_week"/>
                             </div>
-                        </div>
-                        <div class="pg-sim-block">
-                            <span class="pg-sim-label">Tono</span>
-                            <div class="pg-sim-choices">
-                                <button name="action_set_prompt_tone" type="object" context="{'pegote_tone': 'close'}"
-                                    string="Cercano" class="pg-toggle is-on" invisible="prompt_tone != 'close'"/>
-                                <button name="action_set_prompt_tone" type="object" context="{'pegote_tone': 'close'}"
-                                    string="Cercano" class="pg-toggle" invisible="prompt_tone == 'close'"/>
-                                <button name="action_set_prompt_tone" type="object" context="{'pegote_tone': 'neutral'}"
-                                    string="Neutro" class="pg-toggle is-on" invisible="prompt_tone != 'neutral'"/>
-                                <button name="action_set_prompt_tone" type="object" context="{'pegote_tone': 'neutral'}"
-                                    string="Neutro" class="pg-toggle" invisible="prompt_tone == 'neutral'"/>
-                            </div>
+                            <span class="pg-meta">Otros casos, el tono y lo que sabe se escriben con tus palabras en Conocimiento.</span>
                         </div>
                         <div class="pg-sim-block">
                             <span class="pg-sim-label">Firma</span>
@@ -92,22 +79,7 @@
                     <div class="pg-box pg-sim">
                         <div class="pg-sim-head">
                             <span class="pg-h4">Pruébalo</span>
-                            <field name="scenario_ids" mode="kanban" nolabel="1" readonly="1"
-                                context="{'pegote_conversation_id': id, 'pegote_scenario_id': scenario_id}"
-                                class="o_pegote_sim_scenarios">
-                                <kanban create="false" delete="false" can_open="0" records_draggable="0" groups_draggable="0">
-                                    <templates>
-                                        <t t-name="card">
-                                            <field name="is_loaded" invisible="1"/>
-                                            <div t-attf-class="o_pegote_scenario {{ record.is_loaded.raw_value ? 'is-loaded' : '' }}">
-                                                <button type="object" name="action_play" class="pg-toggle">
-                                                    <field name="name"/>
-                                                </button>
-                                            </div>
-                                        </t>
-                                    </templates>
-                                </kanban>
-                            </field>
+                            <widget name="pegote_sim_scenarios"/>
                         </div>
                         <field name="handed_off" invisible="1"/>
                         <div class="pg-notice pg-sim-paused" invisible="not handed_off">
@@ -136,10 +108,7 @@
                                 </templates>
                             </kanban>
                         </field>
-                        <div class="pg-sim-composer">
-                            <field name="draft_body" nolabel="1" placeholder="Escribe como si fueras un cliente…"/>
-                            <button name="action_send" type="object" string="Enviar" class="pg-btn-dark"/>
-                        </div>
+                        <widget name="pegote_sim_composer"/>
                     </div>
                     </div>
                 </sheet>

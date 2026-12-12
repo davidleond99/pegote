@@ -6,7 +6,7 @@
          los tokens (tokens.scss). -->
     <template id="mail_notification_layout" inherit_id="mail.mail_notification_layout">
         <xpath expr="//body" position="attributes">
-            <attribute name="style">font-family:Nunito,Arial,sans-serif; color:#2b2622; background-color:#f5efe6; padding:24px;</attribute>
+            <attribute name="style">font-family:Nunito,Arial,sans-serif; color:#2b2622; background-color:#ffffff; padding:24px;</attribute>
         </xpath>
         <xpath expr="//body/div[1]" position="before">
             <div id="pegote_mail_header" style="max-width:900px;padding:0 0 20px 0;">
@@ -38,12 +38,12 @@
             </td>
         </xpath>
         <xpath expr="(//table)[1]" position="attributes">
-            <attribute name="style">padding:32px 0; background-color:#f5efe6; font-family:Nunito,Arial,sans-serif; color:#2b2622; width:100%; border-collapse:separate;</attribute>
+            <attribute name="style">padding:32px 0; background-color:#ffffff; font-family:Nunito,Arial,sans-serif; color:#2b2622; width:100%; border-collapse:separate;</attribute>
         </xpath>
         <xpath expr="(//table)[2]" position="attributes">
-            <attribute name="style">padding:36px; background-color:#fbf8f3; color:#2b2622; border-collapse:separate; border-radius:20px;</attribute>
+            <attribute name="style">padding:36px; background-color:#f5efe6; color:#2b2622; border-collapse:separate; border-radius:20px;</attribute>
         </xpath>
-        <!-- Cabecera sobre el Lienzo del cuerpo (sin el blanco de Odoo) y referencia en Tinta. -->
+        <!-- Cabecera sobre la tarjeta Papel del cuerpo (sin el fondo propio de Odoo) y referencia en Tinta. -->
         <xpath expr="(//table)[3]" position="attributes">
             <attribute name="style">background-color:transparent; padding:0 0 12px 0; border-collapse:separate;</attribute>
         </xpath>

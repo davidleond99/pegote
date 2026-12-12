@@ -10,9 +10,11 @@ cliente recibe un texto fijo y la conversación pasa a una persona.
 La clave va en la variable de entorno ``PEGOTE_CLAUDE_API_KEY`` (nunca en el
 repositorio ni en la base de datos). Sin clave no se llama al modelo.
 
-Historial: en cada turno se reenvía solo el texto de los mensajes guardados.
-Dentro de un turno, la respuesta del modelo vuelve tal cual entre herramienta y
-herramienta (así lo exige el razonamiento del modelo).
+Historial: en cada turno se reenvía solo el texto de los mensajes guardados,
+más un mensaje de sistema con lo que hay guardado en el pedido (``tools.order_state``),
+para que el modelo no crea que no guardó lo que sí guardó. Dentro de un turno, la
+respuesta del modelo vuelve tal cual entre herramienta y herramienta (así lo exige
+el razonamiento del modelo).
 """
 
 import datetime
@@ -189,9 +191,19 @@ def respond(conversation, client=None):
     return result
 
 
+STATE_NOTE = (
+    "Estado del pedido ahora mismo, leído del sistema (no lo escribe el cliente):\n{state}\n\n"
+    "Lo que aparece aquí ya está guardado de verdad, aunque en tus mensajes anteriores no se vea "
+    "la herramienta que lo guardó. No te disculpes por mensajes anteriores ni digas que algo no se "
+    "había guardado. Si algo falta aquí, guárdalo con su herramienta. No le copies esta lista al cliente."
+)
+
+
 def _converse(conversation, client, messages, trace):
     """Bucle con el modelo: ejecuta las herramientas que pide hasta que contesta con texto."""
     env = conversation.env
+    # Mensaje de sistema tras el último del cliente: no rompe la caché del prompt ni del historial.
+    messages = [*messages, {"role": "system", "content": STATE_NOTE.format(state=tools.order_state(conversation))}]
     model, effort = settings(env)
     request = {
         "model": model,

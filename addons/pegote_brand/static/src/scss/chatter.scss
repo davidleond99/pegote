@@ -10,13 +10,13 @@
     background: transparent !important;
 }
 .o-mail-Composer-inputContainer {
-    background: var(--pg-lienzo) !important;
+    background: var(--pg-hundido) !important;
     border: 1px solid var(--pg-linea) !important;
     border-radius: var(--pg-r-control) !important;
 }
-// Burbujas como en la maqueta (3c · Conversaciones): Lienzo sobre Papel, esquina de origen.
+// Burbujas como en la maqueta (3c · Conversaciones): Papel sobre el fondo blanco, esquina de origen.
 .o-mail-Message-bubble {
-    background: var(--pg-lienzo) !important;
+    background: var(--pg-superficie) !important;
     border: 0 !important;
     border-radius: 16px 16px 16px 4px !important;
 }

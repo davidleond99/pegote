@@ -24,6 +24,8 @@ ALWAYS = [
     ("figurative", "Fondo figurativo"),
     ("out_of_scope", "Fuera de alcance"),
     ("person", "Pide hablar con una persona"),
+    # Casos que el equipo escribe en el conocimiento («Pásala también cuando…»).
+    ("knowledge", "Lo dice el conocimiento"),
     ("assistant_error", "El asistente no pudo responder"),
     # Los pasa el filtro de mensajes (``services.guard``) al tercer intento.
     ("manipulation", "Intenta manipular al asistente"),
@@ -31,7 +33,7 @@ ALWAYS = [
 ]
 
 # Motivos que el asistente puede dar al llamar a ``escalar``. Los demás los detecta el código.
-TOOL_REASONS = ("complaint", "out_of_scope", "person")
+TOOL_REASONS = ("complaint", "out_of_scope", "person", "knowledge")
 
 HANDOFF_MESSAGE = "Se lo paso a una persona del equipo, que te escribe por aquí en cuanto pueda."
 

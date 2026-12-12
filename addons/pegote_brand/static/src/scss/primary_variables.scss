@@ -6,6 +6,7 @@ $o-pegote-vino: #a3161f;
 $o-pegote-tinta: #2b2622;
 $o-pegote-papel: #f5efe6;
 $o-pegote-lienzo: #fbf8f3;
+$o-pegote-fondo: #fff;  // --pg-fondo (Alberto, 2026-12-10: fondo blanco)
 
 $o-community-color: $o-pegote-vino !default;
 $o-enterprise-color: $o-pegote-vino !default;
@@ -50,8 +51,8 @@ $o-main-text-color: $o-pegote-tinta !default;
 // Texto atenuado (text-muted, fechas del chatter…): Piedra opaca. Odoo usa gray-700 con
 // transparencia, que sobre Papel no llega a 4.5:1.
 $o-main-color-muted: $o-gray-700 !default;
-$o-webclient-background-color: $o-pegote-papel !default;
-$o-view-background-color: $o-pegote-lienzo !default;
+$o-webclient-background-color: $o-pegote-fondo !default;
+$o-view-background-color: $o-pegote-fondo !default;
 
 // Campos con foco (buscador, form-control, selects): borde Tinta, nunca vino.
 // Odoo lo deriva del primario en bootstrap_overridden.scss.
@@ -64,7 +65,7 @@ $o-border-radius: 12px !default;
 $o-border-radius-sm: 8px !default;
 $o-border-radius-lg: 16px !default;
 
-// Barra superior del backend (web_enterprise/.../navbar.variables.scss): Papel, como la barra lateral.
-$o-navbar-background: $o-pegote-papel !default;
+// Barra superior del backend (web_enterprise/.../navbar.variables.scss): blanca, como la barra lateral.
+$o-navbar-background: $o-pegote-fondo !default;
 $o-navbar-entry-color: $o-pegote-tinta !default;
 $o-navbar-brand-color: $o-pegote-tinta !default;

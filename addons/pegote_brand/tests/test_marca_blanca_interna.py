@@ -112,14 +112,14 @@ class TestMarcaBlancaInterna(HttpCase):
         self.assertIn("<title>Pegote Art</title>", page)
         self.assertIn("/pegote_brand/static/img/favicon.ico", page)
         self.assertIn("/pegote_brand/static/img/icon-ios.png", page)
-        self.assertIn('content="#f5efe6"', page)
+        self.assertIn('content="#ffffff"', page)
         self.assertNotIn("odoo-icon", page)
         self.assertNotIn("#714B67", page)
 
     def test_webmanifest(self):
         manifest = self.url_open("/web/manifest.webmanifest").json()
         self.assertEqual(manifest["name"], "Pegote Art")
-        self.assertEqual(manifest["theme_color"], "#f5efe6")
+        self.assertEqual(manifest["theme_color"], "#ffffff")
         self.assertTrue(manifest["icons"])
         for icon in manifest["icons"]:
             self.assertTrue(icon["src"].startswith("/pegote_brand/static/img/"), icon)

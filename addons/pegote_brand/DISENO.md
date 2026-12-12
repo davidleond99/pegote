@@ -32,8 +32,8 @@ pantalla**. El color lo ponen las fotos de los cuadros.
 
 | Token | Hex | Uso |
 |---|---|---|
-| `--pg-papel` | `#f5efe6` | fondo general |
-| `--pg-lienzo` | `#fbf8f3` | superficies, tarjetas, campos del portal |
+| `--pg-papel` | `#f5efe6` | tarjetas y paneles (vía `--pg-superficie`) |
+| `--pg-lienzo` | `#fbf8f3` | texto claro sobre Tinta; ya no se usa como fondo |
 | `--pg-arena` | `#ebe2d6` | rellenos, avatares, chips sin seleccionar |
 | `--pg-linea` | `#e3d9cc` | bordes y separadores de 1 px |
 | `--pg-piedra` | `#6e635a` | texto secundario, etiquetas |
@@ -43,13 +43,29 @@ pantalla**. El color lo ponen las fotos de los cuadros.
 | `--pg-muted` | `#5d544c` | párrafo atenuado, navegación inactiva |
 | `--pg-ghost-border` | `#d9cdbd` | borde del botón con borde |
 | `--pg-reserved` | `#c9b9a4` | reservado sin pagar (barras de capacidad) |
-| `--pg-white` | `#fff` | texto sobre Vino, campos del backoffice |
+| `--pg-white` | `#fff` | fondo de página y campos (vía `--pg-fondo` / `--pg-hundido`), texto sobre Vino |
 
 **Contraste:** todo texto cumple WCAG AA (4,5:1; 3:1 en texto grande). Piedra es `#6e635a`
 (la maqueta trae `#7a6f66`, que sobre Papel da 4,28:1). Odoo usa `gray-600`/`gray-700` y el
 texto atenuado como color de texto: en `primary_variables.scss` van a Piedra o más oscuro, y los
 colores de estado de Odoo y Bootstrap (`text-danger`…) se mapean a los de Pegote. Para comprobar
 una pantalla nueva: `node scripts/audit_contrast.mjs` (añádela a la lista del script).
+
+### Fondos: crema sobre blanco
+
+Alberto pidió el 2026-12-10 «invertir el color»: página en blanco y la crema solo para tarjetas
+y paneles, como la factura PDF. **Se aparta de la maqueta**, que sigue mandando en estructura,
+textos y componentes; solo cambian los fondos. Para fondos se usan **solo** estos tres tokens
+(nunca `--pg-papel` ni `--pg-lienzo` directamente; lo vigila `tests/test_assets.py`):
+
+| Token | Valor | Para qué |
+|---|---|---|
+| `--pg-fondo` | blanco | página, marco, barra lateral, panel principal del backoffice (con borde Línea), cabecera y pie del portal, login |
+| `--pg-superficie` | Papel | `.pg-card`, `.pg-panel`, `.pg-box`, `.pg-kpi`, `.pg-row`, columnas y tarjetas del tablero sin agrupar, burbuja del cliente, desplegables, hover y activo de la barra lateral y de las listas |
+| `--pg-hundido` | blanco | lo que va dentro de una superficie: campos, hilo del simulador, tarjetas dentro de una columna del tablero, filas dentro de una tarjeta |
+
+Regla de traducción: fondo de página → `fondo`; tarjeta o panel → `superficie`; lo de dentro →
+`hundido`. Blanco sobre blanco se separa con borde Línea de 1 px, nunca con sombra.
 
 **Siempre en claro:** no hay modo oscuro. `models/ir_http.py` y `static/src/js/color_scheme.js` ignoran el modo del navegador y el del usuario. El CSS oscuro de Odoo sigue compilando (lo vigila `tests/test_assets.py`), pero no se usa.
 
@@ -80,7 +96,7 @@ Mixins SCSS: `pg-heading` (títulos) y `pg-meta` (notas).
   tarjetas · **20** paneles · **10** navegación · **999** chips (`--pg-r-*`).
 - Espaciado en múltiplos de 4: 4 · 8 · 12 · 16 · 24 · 32 · 48.
 - Bordes de 1 px en Línea; nunca líneas gruesas.
-- **Sin sombras** dentro de la interfaz: la profundidad es Papel sobre Lienzo (o al revés).
+- **Sin sombras** dentro de la interfaz: la profundidad es Papel sobre blanco (ver «Fondos»).
 
 ### Huecos, campos y foco (reglas que Odoo rompe si no se cuidan)
 
@@ -89,7 +105,7 @@ Mixins SCSS: `pg-heading` (títulos) y `pg-meta` (notas).
   borde hay que poner el hueco. Tablero: `.o_kanban_record` lleva `margin-bottom: 8px` en
   columnas y `--Kanban-gap: 8px` sin agrupar (`backend.scss`).
 - **Campos con caja y aire interior**: borde 1 px Línea, radio 12, fondo blanco en el
-  backoffice (Lienzo en el portal) y relleno de al menos **6 × 12 px** (14 × 16 en el portal).
+  backoffice y en el portal y relleno de al menos **6 × 12 px** (14 × 16 en el portal).
   Nunca texto pegado al borde ni el subrayado de Odoo con radio. Las fichas lo tienen en
   `backend.scss` (`.o_form_view .o_field_widget .o_input`); un campo nuevo fuera de una ficha
   usa `.form-control`.
@@ -119,8 +135,8 @@ Solo fotos reales de los cuadros, a color, en vertical **3:4** y con radio 12
 | `.pg-btn-lg` | Botón grande del portal (13 × 22) |
 | `.pg-chip.pg-chip-ok/-pay/-need/-neutral` | Etiqueta de estado (`.pg-chip-sm` para 12 px) |
 | `.pg-toggle` (+ `.active`) | Chip seleccionable: filtros, pestañas, opciones |
-| `.pg-switch` (+ `.is-on`) | Interruptor 46×28: encendido Tinta, apagado Arena; bolita Lienzo. En un `<button>` vacío con `aria-label`; foco de teclado con contorno Tinta separado 2 px |
-| `.pg-card` · `.pg-panel` · `.pg-box` | Tarjeta Lienzo r16 · panel r20 · caja Papel r14 |
+| `.pg-switch` (+ `.is-on`) | Interruptor 46×28: encendido Tinta, apagado Arena; bolita blanca. En un `<button>` vacío con `aria-label`; foco de teclado con contorno Tinta separado 2 px |
+| `.pg-card` · `.pg-panel` · `.pg-box` | Tarjeta Papel r16 · panel Papel r20 · caja Papel r14 (filas dentro, en blanco) |
 | `.pg-row` (+ `.pg-row-main/-title/-meta/-action`) | Fila de lista Papel r14 |
 | `.pg-avatar` | Inicial en círculo Arena |
 | `.pg-photo` (`.pg-photo-empty`) | Foto 3:4 del cuadro |
@@ -129,6 +145,7 @@ Solo fotos reales de los cuadros, a color, en vertical **3:4** y con radio 12
 | `.pg-lines` (+ `.pg-lines-total`) | Desglose de importes |
 | `.pg-bubble` (`.pg-bubble-out`) | Burbuja de conversación. Va dentro de `.pg-bubble-row` (`.is-assistant` a la derecha) con `.pg-bubble-meta` debajo. Entre burbujas, ≥ 8 px |
 | `.pg-sim` (`.pg-sim-head`, `.pg-sim-composer`) | Panel «Pruébalo» del simulador: título, chips y compositor en fila |
+| `.pg-typing` (`.pg-typing-dots`) | «Escribiendo…» del asistente: va dentro de `.pg-bubble`; tres puntos que laten (quietos con `prefers-reduced-motion`) |
 | `.pg-notice` | Aviso ocre (reserva, pago pendiente) |
 | `.pg-pay` (+ `.pg-pay-total`, `.pg-pay-notice`) | Pago del pedido (3b · Pago): importe en 32/800, aviso de reserva en `.pg-notice` y el formulario de tarjeta de Odoo con el botón Vino a todo el ancho |
 
@@ -158,12 +175,12 @@ Ejemplos (QWeb y OWL usan las mismas clases):
 - Barra lateral propia (`static/src/webclient/sidebar`): sello + «pegote», menús de la app
   actual (los de Odoo, con sus permisos), «Aplicaciones» si hay más de una y el usuario con su
   rol al pie. Los roles los registra cada módulo en `pegote_brand.sidebar_roles`.
-- El contenido va en un panel Lienzo r16; la barra superior de Odoo se queda con el systray.
+- El contenido va en un panel blanco r16 con borde Línea; la barra superior de Odoo se queda con el systray.
 - Barra superior (`static/src/js/systray.js`): solo **Actividades** y el **menú de usuario** (y
   depuración, que Odoo solo pone en modo desarrollador). Fuera el chat interno de Odoo, el nombre
   de la empresa, el anuncio de Studio y el estado de presencia («En línea»). Iconos en Tinta,
   contador como en la barra lateral (número 12/800 en Vino, sin círculo), avatar redondo sin punto
-  de presencia y desplegables en panel Lienzo r16 con borde Línea, sin sombra.
+  de presencia y desplegables en panel Papel r16 con borde Línea, sin sombra.
 - **Estados vacíos**: lista o tablero sin registros → sello de Pegote a 96 px (sin recolorear),
   título 24/800 Tinta y ayuda 15 Piedra. Las vistas siguen usando `o_view_nocontent_smiling_face`
   (también `_neutral_face` y `_empty_folder`); el sello lo pone `backend.scss`.
@@ -174,7 +191,7 @@ Ejemplos (QWeb y OWL usan las mismas clases):
 
 ## Correo y PDF
 
-- **Correo:** fondo Papel, cuerpo Lienzo r20, sello 40 px, botón Vino r12, pie «pegote · tu
+- **Correo:** fondo blanco, cuerpo Papel r20, sello 40 px, botón Vino r12, pie «pegote · tu
   hobby, en lienzo.» / «Escríbenos en Instagram: @pegote.art». Estilos en línea con los
   valores de los tokens; Nunito con Arial de respaldo.
 - **Correo de pedido confirmado** (3b · Correo, `pegote_art.mail_template_order_confirmed`):
@@ -183,7 +200,7 @@ Ejemplos (QWeb y OWL usan las mismas clases):
   el botón del pedido lo pone la maqueta de correo de `pegote_brand`.
 - **Formulario de tarjeta (Stripe):** va en un iframe y no le llega el CSS. Se le pasa el aspecto
   con la Appearance API desde los tokens `--pg-*` (`pegote_art/static/src/js/stripe_appearance.js`):
-  campos Lienzo con borde Línea y radio 12, foco solo con borde Tinta, error en `--pg-need`.
+  campos blancos (`--pg-hundido`) con borde Línea y radio 12, foco solo con borde Tinta, error en `--pg-need`.
   Sin Link de Stripe. Nunito solo con https (Stripe no carga fuentes por http): en local se ve la
   fuente de sistema.
 - **PDF:** `external_layout_pegote` + `report.scss`: sello 56 px, datos de empresa en Piedra,

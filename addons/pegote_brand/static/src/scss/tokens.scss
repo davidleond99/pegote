@@ -30,6 +30,12 @@
     --pg-reserved: #c9b9a4; // reservado sin pagar (barras de capacidad)
     --pg-white: #fff;      // texto sobre Vino, campos del backoffice
 
+    // Papeles (Alberto, 2026-12-10: «invertir el color, pasarlo a blanco», como la factura PDF).
+    // Los fondos se pintan SOLO con estos tres, nunca con Papel o Lienzo directamente:
+    --pg-fondo: var(--pg-white);        // página, marco, barra lateral, panel principal
+    --pg-superficie: var(--pg-papel);   // tarjetas y paneles sobre el fondo
+    --pg-hundido: var(--pg-white);      // lo que va dentro de una superficie
+
     // Estados (fondo / texto)
     --pg-ok-bg: #e4ebdc;   --pg-ok: #3f5a3a;   // confirmado, libre
     --pg-pay-bg: #f3e6cc;  --pg-pay: #7a5410;  // esperando pago, avisos

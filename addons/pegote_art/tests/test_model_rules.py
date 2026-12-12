@@ -80,12 +80,11 @@ REQUIRED_FIELDS = {
     "pegote.mensaje": {"conversation_id": True, "role": True, "body": True, "user_id": False},
     "pegote.escenario": {"name": True, "sequence": False, "active": False},
     "pegote.escenario.linea": {"escenario_id": True, "body": True, "sequence": False},
-    "pegote.prompt": {"name": True, "tone": True, "signature": True, "instructions": True},
-    "pegote.conocimiento": {"prompt_id": True, "name": True, "kind": True, "body": True, "sequence": False},
+    "pegote.prompt": {"name": True, "signature": True, "instructions": True},
+    "pegote.conocimiento": {"prompt_id": True, "name": True, "body": True, "sequence": False},
     "pegote.prompt.version": {
         "prompt_id": True,
         "number": True,
-        "tone": True,
         "signature": True,
         "instructions": True,
         "knowledge_snapshot": True,
@@ -303,17 +302,15 @@ class TestModelRules(TransactionCase):
             return {
                 "prompt_id": self.records["pegote.prompt"].id,
                 "name": "Pregunta P1.7",
-                "kind": "faq",
                 "body": "Se encarga por mensaje.",
             }
         if model == "pegote.prompt.version":
             return {
                 "prompt_id": self.records["pegote.prompt"].id,
                 "number": 900,
-                "tone": "close",
                 "signature": "Un abrazo",
                 "instructions": "Responde con calma.",
-                "knowledge_snapshot": [{"name": "Pregunta", "kind": "faq", "body": "Texto", "sequence": 10}],
+                "knowledge_snapshot": [{"name": "Pregunta", "body": "Texto", "sequence": 10}],
                 "body": "Responde con calma.",
             }
         return {
@@ -326,7 +323,6 @@ class TestModelRules(TransactionCase):
             "pegote.escenario": {"name": "Otro escenario P1.7"},
             "pegote.prompt": {
                 "name": "Prompt P1.7",
-                "tone": "neutral",
                 "signature": "Hasta pronto",
                 "instructions": "Responde con calma.",
             },

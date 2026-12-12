@@ -132,6 +132,15 @@ SCENARIOS = [
     },
     # --- Monigotes y datos ---------------------------------------------------------
     {
+        # Capturas de Alberto (2026-12-12): turno a turno, el asistente se disculpaba por «no haber
+        # guardado» lo que sí guardó, y daba la lista de semanas en vez de proponer la primera.
+        "name": "pedido en varios turnos sin disculpas",
+        "turns": ["Hola! Quiero un cuadro de pádel", "pequeño", "2", "con marco"],
+        "tools": ["guardar_pedido", "disponibilidad"],
+        "not_says": [r"perd[oó]n", r"disculp", r"no era verdad", r"no lo había"],
+        "handed_off": False,
+    },
+    {
         "name": "pedido paso a paso",
         "turns": [
             "Hola, quiero un cuadro pequeño de fútbol con un monigote, sin marco",

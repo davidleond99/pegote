@@ -70,6 +70,9 @@ class TestTools(PegoteCase):
             self.assertEqual(row["date_start"], week.date_start.isoformat())
             self.assertGreater(row["free"], 0)
             self.assertNotIn("€", str(row))
+        # Se propone la primera libre, no la lista entera (Alberto, 2026-12-12).
+        self.assertEqual(result["suggested_week_id"], result["weeks"][0]["id"])
+        self.assertIn("primera semana", result["note"])
 
     def test_guardar_pedido_writes_the_order_and_refuses_an_unknown_theme(self):
         conversation = self._conversation()
@@ -219,3 +222,23 @@ class TestTools(PegoteCase):
         self.assertNotIn("Odoo", str(status))
         order.pegote_stage = "quote"
         self.assertEqual(self._call(conversation, "estado_pedido")["stage_label"], "Presupuesto")
+
+    def test_order_state_tells_the_assistant_what_is_saved(self):
+        conversation = self._conversation()
+        self.assertIn("no hay pedido", tools.order_state(conversation))
+        self._call(
+            conversation,
+            "guardar_pedido",
+            {"size": "small", "monigotes": 2, "frame": True, "tematica": self.theme.name, "semana_id": self.week.id},
+        )
+        state = tools.order_state(conversation)
+        self.assertIn("Tamaño: Pequeño", state)
+        self.assertIn("Monigotes: 2", state)
+        self.assertIn("Marco: sí", state)
+        self.assertIn(f"Temática: {self.theme.name}", state)
+        self.assertIn(f"Semana: semana {self.week.date_start.isocalendar()[1]}", state)
+        self.assertIn("Fichas de los monigotes: a medias", state)
+        self.assertIn("Datos del cliente que faltan: nombre", state)
+        # Sin importes ni fechas: esos solo los da la herramienta en el turno.
+        self.assertNotIn("€", state)
+        self.assertNotRegex(state, r"\d{2}/\d{2}|dic|ene")

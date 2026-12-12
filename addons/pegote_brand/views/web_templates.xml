@@ -63,7 +63,7 @@
          Prioridad alta para aplicarse después de web_enterprise (que fija el morado). -->
     <template id="webclient_bootstrap" inherit_id="web.webclient_bootstrap" priority="99">
         <xpath expr="//meta[@name='theme-color']" position="replace">
-            <meta name="theme-color" t-att-content="'#242733' if color_scheme == 'dark' else '#f5efe6'"/>
+            <meta name="theme-color" t-att-content="'#242733' if color_scheme == 'dark' else '#ffffff'"/>
         </xpath>
         <xpath expr="//link[@rel='apple-touch-icon']" position="attributes">
             <attribute name="href">/pegote_brand/static/img/icon-ios.png</attribute>

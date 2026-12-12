@@ -1,11 +1,11 @@
 // Backoffice (agentes y administración): maqueta «Pegote Sistema Taller», sección 3c.
-// Marco Papel con la barra lateral a la izquierda y el contenido en un panel Lienzo
-// redondeado. Bordes de 1px en Línea, sin sombras.
+// Fondo blanco (pedido por Alberto el 2026-12-10) con la barra lateral a la izquierda y el
+// contenido en un panel blanco con borde Línea; tarjetas y columnas en Papel. Sin sombras.
 $pg-sidebar-width: 220px;
 
 body.o_web_client {
     font-family: var(--pg-font);
-    background: var(--pg-papel);
+    background: var(--pg-fondo);
     color: var(--pg-tinta);
 }
 
@@ -18,7 +18,7 @@ body.o_web_client {
     flex-direction: column;
     gap: 28px;
     padding: 24px 16px;
-    background: var(--pg-papel);
+    background: var(--pg-fondo);
     overflow-y: auto;
     .pg-sidebar-brand { padding: 0 8px; }
     .pg-sidebar-nav { display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
@@ -29,8 +29,8 @@ body.o_web_client {
         border-radius: var(--pg-r-nav);
         color: var(--pg-tinta);
         text-decoration: none;
-        &:hover { background: color-mix(in srgb, var(--pg-lienzo) 60%, transparent); color: var(--pg-tinta); }
-        &.active { background: var(--pg-lienzo); font-weight: 800; }
+        &:hover { background: color-mix(in srgb, var(--pg-superficie) 60%, transparent); color: var(--pg-tinta); }
+        &.active { background: var(--pg-superficie); font-weight: 800; }
     }
     .pg-nav-group { display: flex; flex-direction: column; gap: 2px; }
     .pg-nav-group-title { padding: 14px 12px 4px; @include pg-meta; }
@@ -44,7 +44,7 @@ body.o_web_client {
     }
 }
 
-// Escritorio con barra lateral: el contenido se desplaza y va en un panel Lienzo.
+// Escritorio con barra lateral: el contenido se desplaza y va en un panel blanco con borde Línea.
 // Sin la barra superior de Odoo (acciones a pantalla completa) no hay barra lateral.
 @include media-breakpoint-up(lg) {
     body.o_web_client.pg-with-sidebar {
@@ -61,28 +61,29 @@ body.o_web_client {
         > .o_action_manager {
             margin: 0 12px 12px 0;
             border-radius: var(--pg-r-card);
-            background: var(--pg-lienzo);
+            background: var(--pg-fondo);
+            border: 1px solid var(--pg-linea);
         }
     }
 }
 
 // --- Barra superior ------------------------------------------------------------------------
 .o_main_navbar {
-    background: var(--pg-papel);
+    background: var(--pg-fondo);
     border-bottom: 0;
     color: var(--pg-tinta);
     .o_menu_brand { font-weight: 800; }
     .o_menu_sections .o_nav_entry, .o_menu_sections .dropdown-toggle { border-radius: var(--pg-r-nav); }
-    .o_menu_sections .active, .o_menu_sections .show > .dropdown-toggle { background: var(--pg-lienzo); font-weight: 800; }
+    .o_menu_sections .active, .o_menu_sections .show > .dropdown-toggle { background: var(--pg-superficie); font-weight: 800; }
 
     // Systray (js/systray.js deja solo Actividades y usuario): iconos en Tinta y contadores
     // como en la barra lateral de la maqueta (número 12/800 en Vino, sin círculo).
     --o-navbar-badge-bg: transparent;
     --o-navbar-badge-color: var(--pg-vino);
     --o-navbar-badge-text-shadow: none;
-    --NavBar-entry-backgroundColor--hover: var(--pg-lienzo);
-    --NavBar-entry-backgroundColor--focus: var(--pg-lienzo);
-    --NavBar-entry-backgroundColor--active: var(--pg-lienzo);
+    --NavBar-entry-backgroundColor--hover: var(--pg-superficie);
+    --NavBar-entry-backgroundColor--focus: var(--pg-superficie);
+    --NavBar-entry-backgroundColor--active: var(--pg-superficie);
     .o_menu_systray {
         gap: 4px;
         > div > .dropdown-toggle, > div > button, .o_user_menu .dropdown-toggle {
@@ -102,9 +103,9 @@ body.o_web_client {
 }
 // Usuario root (modo superusuario): sin la cinta amarilla y negra de Odoo.
 body.o_is_superuser .o_menu_systray { border-image: none; }
-// Desplegable de actividades: panel Lienzo sin sombra y sin el icono de la app de Odoo.
+// Desplegable de actividades: panel Papel sin sombra y sin el icono de la app de Odoo.
 .o-mail-ActivityMenu {
-    background: var(--pg-lienzo);
+    background: var(--pg-superficie);
     .o-mail-ActivityGroup {
         border-radius: var(--pg-r-row);
         > img { display: none; }
@@ -115,16 +116,18 @@ body.o_is_superuser .o_menu_systray { border-image: none; }
     overflow: hidden;
     border: 1px solid var(--pg-linea);
     border-radius: var(--pg-r-card);
-    background: var(--pg-lienzo);
+    background: var(--pg-superficie);
     box-shadow: none !important;
 }
+// En el menú de aplicaciones Odoo vuelve a poner el fondo rojo al contador: sin círculo también ahí.
+body .o_main_navbar .o_menu_systray { --o-navbar-badge-bg: transparent; }
 // Menú de aplicaciones: sin la imagen de fondo de Odoo.
-body.o_home_menu_background { background: var(--pg-papel) !important; }
+body.o_home_menu_background { background: var(--pg-fondo) !important; }
 .o_home_menu_background .o_home_menu { background: transparent; }
 
 // --- Cabecera de página -----------------------------------------------------------------
 .o_control_panel {
-    background: var(--pg-lienzo);
+    background: var(--pg-fondo);
     border-bottom: 0;
     padding-top: 24px;
     padding-left: 36px;
@@ -188,19 +191,21 @@ body.o_home_menu_background { background: var(--pg-papel) !important; }
         border-bottom: 1px solid var(--pg-linea);
     }
     tbody td { border-bottom: 1px solid var(--pg-linea); }
-    tbody tr.o_data_row:hover > td { background: var(--pg-papel); }
+    tbody tr.o_data_row:hover > td { background: var(--pg-superficie); }
     tfoot { background: transparent; }
 }
 .o_list_view .o_list_renderer { padding: 0 24px; }
 
 // --- Tablero (kanban) ---------------------------------------------------------------------
 .o_kanban_renderer {
+    // Odoo pinta el tablero con Lienzo ($o-kanban-background): va sobre el fondo blanco.
+    --Kanban-background: var(--pg-fondo);
     // Columnas agrupadas: Papel con radio 16, título 14/800 y contador en Piedra.
     &.o_kanban_grouped {
         gap: 12px;
         padding: 20px 36px 32px;
         .o_kanban_group {
-            background: var(--pg-papel) !important;
+            background: var(--pg-superficie) !important;
             border: 0;
             border-radius: var(--pg-r-card);
             padding: 14px;
@@ -213,15 +218,15 @@ body.o_home_menu_background { background: var(--pg-papel) !important; }
     }
     // Sin agrupar (y tableros dentro de fichas, como los monigotes): mismo hueco de 8px.
     &.o_kanban_ungrouped { --Kanban-gap: 8px; .o_kanban_record { margin: 0; } }
-    // Tarjetas: Lienzo, radio 12, sin borde ni sombra.
+    // Tarjetas: blancas dentro de la columna Papel (Papel sin agrupar), radio 12, sin borde ni sombra.
     .o_kanban_record {
-        background: var(--pg-lienzo);
+        background: var(--pg-hundido);
         border: 0 !important;
         border-radius: var(--pg-r-control);
         box-shadow: none;
         &:hover, &:focus-within { box-shadow: none; outline: 1px solid var(--pg-linea); }
     }
-    &:not(.o_kanban_grouped) .o_kanban_record { background: var(--pg-papel); border-radius: var(--pg-r-row); }
+    &:not(.o_kanban_grouped) .o_kanban_record { background: var(--pg-superficie); border-radius: var(--pg-r-row); }
 }
 // Tarjeta de pedido (pegote_art, tablero por etapa).
 .o_pegote_order_kanban .o_kanban_record {
@@ -234,7 +239,7 @@ body.o_home_menu_background { background: var(--pg-papel) !important; }
 
 // --- Formularios ----------------------------------------------------------------------------
 .o_form_view {
-    .o_form_sheet_bg { background: var(--pg-lienzo); }
+    .o_form_sheet_bg { background: var(--pg-fondo); }
     .o_form_sheet { background: transparent; border: 0; box-shadow: none; }
     .oe_title h1 { @include pg-heading; font-size: 32px; }
     .o_horizontal_separator, .o_form_label.o_form_label_separator, .o_group .o_horizontal_separator {
@@ -294,9 +299,9 @@ body.o_home_menu_background { background: var(--pg-papel) !important; }
     > .o_arrow_button.o_arrow_button_current ~ .o_arrow_button::before { background-color: var(--pg-tinta); }
 }
 
-// Monigotes del pedido (pegote_art): tarjetas Papel con filas etiqueta / valor.
+// Monigotes del pedido (pegote_art): tarjetas Papel sobre la ficha blanca con filas etiqueta / valor.
 .pg-monigote-card {
-    background: var(--pg-papel) !important;
+    background: var(--pg-superficie) !important;
     border-radius: var(--pg-r-row) !important;
     padding: 16px;
     .pg-monigote-photos {
