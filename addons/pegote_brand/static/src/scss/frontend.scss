@@ -91,6 +91,9 @@ body.pg-login-body { background: var(--pg-papel); }
     }
 }
 
+// Pedido (3b · Pedido): una sola columna centrada, sin lateral ni historial.
+.pg-order-page { max-width: 560px; margin-inline: auto; }
+
 // Pedido (3b · Pedido): titular, tarjeta del cuadro, pasos y acciones.
 .pg-order-head {
     display: flex;
