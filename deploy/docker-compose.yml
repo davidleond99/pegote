@@ -1,0 +1,51 @@
+# Odoo de Pegote en el servidor (staging; producción con el mismo fichero y otro .env).
+# No se usa a mano: scripts/server_env.sh fija COMPOSE_FILE, COMPOSE_PROJECT_NAME y
+# COMPOSE_ENV_FILES (/srv/pegote/<entorno>/.env). Plantilla del .env: deploy/env.example.
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD en el .env del entorno}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odoo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  odoo:
+    build:
+      context: ../docker
+    image: pegote-odoo:19
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    # Solo en local: entra Nginx del servidor (deploy/nginx/pegote.conf).
+    ports:
+      - "127.0.0.1:${PEGOTE_HTTP_PORT:-8069}:8069"
+      - "127.0.0.1:${PEGOTE_WS_PORT:-8072}:8072"
+    environment:
+      # libpq la usa al conectar: así la contraseña de Postgres no se repite en odoo.conf.
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PEGOTE_CLAUDE_API_KEY: ${PEGOTE_CLAUDE_API_KEY:-}
+      PEGOTE_META_APP_SECRET: ${PEGOTE_META_APP_SECRET:-}
+      PEGOTE_META_VERIFY_TOKEN: ${PEGOTE_META_VERIFY_TOKEN:-}
+      PEGOTE_META_ACCESS_TOKEN: ${PEGOTE_META_ACCESS_TOKEN:-}
+      PEGOTE_STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      PEGOTE_STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
+      PEGOTE_STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+    volumes:
+      - ${PEGOTE_ODOO_SRC:?falta PEGOTE_ODOO_SRC}:/opt/odoo:ro
+      - ../addons:/mnt/extra-addons:ro
+      - ${PEGOTE_ODOO_CONF:?falta PEGOTE_ODOO_CONF}:/etc/odoo/odoo.conf:ro
+      - odoo-data:/var/lib/odoo
+
+volumes:
+  pg-data:
+  odoo-data:
