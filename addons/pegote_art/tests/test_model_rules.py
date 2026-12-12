@@ -10,6 +10,7 @@ from collections import deque
 from datetime import date
 from itertools import pairwise
 
+from lxml import etree
 from psycopg2 import IntegrityError
 
 from odoo import Command
@@ -441,6 +442,18 @@ class TestModelRules(TransactionCase):
             order.with_user(self.users["portal"]).write({"pegote_stage": "confirmed"})
         self.assertEqual(order.pegote_stage, "pending_payment")
         self.assertEqual(order.state, "draft")
+
+    def test_pegote_form_confirms_only_by_stage(self):
+        """En el formulario de Pegote no está el «Confirmar» estándar: se saltaría la tabla de
+        etapas y el hueco de la semana. A mano se confirma con la barra de etapas."""
+        form = self.env.ref("pegote_art.view_order_form_pegote").id
+        for role in ("agent", "admin"):
+            with self.subTest(role=role):
+                arch = etree.fromstring(self.order.with_user(self.users[role]).get_view(form)["arch"])
+                buttons = arch.xpath("//header/button[@name='action_confirm']")
+                self.assertTrue(buttons)
+                self.assertTrue(all(button.get("invisible") == "1" for button in buttons))
+                self.assertEqual(len(arch.xpath("//header/field[@name='pegote_stage']")), 1)
 
     # --- Permisos por rol ----------------------------------------------------------------
 

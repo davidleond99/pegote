@@ -139,6 +139,15 @@
                     options="{'clickable': '1'}"
                     statusbar_visible="inquiry,quote,pending_payment,confirmed,production,shipped,done"/>
             </xpath>
+            <!-- «Confirmar» estándar fuera: confirmaría desde Consulta o Presupuesto y con la semana
+                 llena. A mano se confirma con la barra de etapas, que valida transición y hueco;
+                 el pago confirma por su cuenta (P1.4, P1.15). -->
+            <xpath expr="//header/button[@id='action_confirm']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_confirm'][not(@id)]" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
         </field>
     </record>
 
