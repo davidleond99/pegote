@@ -55,7 +55,7 @@ create_database() {
   gestor="$(secret)"
 
   docker compose run --rm -T odoo -c /etc/odoo/odoo.conf -d "$DB" --no-http \
-    -i pegote_art,pegote_brand --without-demo=all --stop-after-init --log-level=warn
+    -i pegote_art,pegote_brand --stop-after-init --log-level=warn
   # Fuera lo que entra solo por auto_install y Pegote no usa (scripts/modules.py).
   scripts/modules.sh prune "$DB"
 
