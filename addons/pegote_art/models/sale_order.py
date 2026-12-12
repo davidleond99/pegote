@@ -4,9 +4,9 @@ from markupsafe import Markup
 
 from odoo import Command, api, fields, models
 from odoo.exceptions import UserError, ValidationError
-from odoo.tools.misc import format_date
+from odoo.tools.misc import format_amount, format_date, format_datetime
 
-from ..services import capacity, conversation, pricing
+from ..services import capacity, conversation, escalation, instagram, payment, pricing
 
 PEGOTE_SIZES = [
     ("small", "Pequeño (27×19 cm)"),
@@ -242,6 +242,13 @@ class SaleOrder(models.Model):
         title = self.env._(PEGOTE_PORTAL_HEADLINES[self.pegote_stage])
         week = self._get_pegote_week_range()
         text = ""
+        if self.pegote_stage == "quote" and self.pegote_link_expired:
+            return {
+                "title": self.env._("Tu enlace de pago ha caducado"),
+                "text": self.env._(
+                    "La semana ya no está reservada. Escríbenos por Instagram y te mandamos un enlace nuevo."
+                ),
+            }
         if self.pegote_stage in ("confirmed", "production") and week:
             text = self.env._("Lo pintamos la semana %(week)s.", week=week)
         elif self.pegote_stage == "pending_payment" and week:
@@ -418,6 +425,8 @@ class SaleOrder(models.Model):
             changed._pegote_forget_monigote_confirmation()
         if stage and not sync:
             to_reserve._pegote_set_reservation()
+            # Con la semana reservada, el pedido queda listo para cobrarse con su enlace (P2.2).
+            to_reserve._pegote_prepare_payment()
             self._apply_pegote_stage(stage, previous)
         if "semana_id" in vals and not sync:
             self.filtered("pegote_week_conflict").with_context(pegote_stage_sync=True).write(
@@ -860,7 +869,10 @@ class SaleOrder(models.Model):
                     "La reserva de %(week)s ha caducado sin pago: el hueco queda libre.", week=order.semana_id.name
                 )
             )
-        expired.filtered(lambda order: order.pegote_stage == "pending_payment")._sync_pegote_stage("quote")
+        unpaid = expired.filtered(lambda order: order.pegote_stage == "pending_payment")
+        unpaid._sync_pegote_stage("quote")
+        # El enlace ya no cobra (P2.4): el portal lo dice y hay que enviar otro.
+        unpaid.with_context(pegote_stage_sync=True).write({"pegote_link_expired": True})
         expired._pegote_release_reservation()
 
     def _log_monigote_lines(self, lines_by_order, title):
@@ -882,3 +894,202 @@ class SaleOrder(models.Model):
                 [("res_model", "=", "pegote.monigote"), ("res_id", "in", monigote_ids)]
             ).unlink()
         return result
+
+    # --- Cobro con tarjeta (H2): enlace, confirmación al pagar y casos de pago ---------------
+    # El cobro es el de Odoo con Stripe. El enlace de pago es el del pedido (el cliente no
+    # tiene cuenta y entra con su token): en «Pendiente de pago» la página muestra el pago.
+
+    pegote_link_expired = fields.Boolean(
+        string="Enlace de pago caducado",
+        copy=False,
+        readonly=True,
+        help="La reserva caducó sin pago: el enlace ya no cobra. Se envía otro para volver a reservar.",
+    )
+    pegote_payment_url = fields.Char(string="Enlace de pago", compute="_compute_pegote_payment_url")
+
+    def _compute_pegote_payment_url(self):
+        for order in self:
+            payable = order.id and order.pegote_stage == "pending_payment" and order.pegote_has_reservation
+            order.pegote_payment_url = order._pegote_payment_url() if payable and order.access_token else False
+
+    def _pegote_payment_url(self):
+        """Dirección del pedido con su token: es la que se le manda al cliente para pagar."""
+        self.ensure_one()
+        return f"{self.get_base_url()}{self.access_url}?access_token={self.access_token}"
+
+    # --- Enlace de pago (P2.2) ------------------------------------------------------------
+
+    def _pegote_prepare_payment(self):
+        """Lo que pide el cobro con tarjeta: pago completo, sin firma y con token para el enlace."""
+        if not self:
+            return
+        for order in self:
+            order._portal_ensure_token()
+        self.with_context(pegote_stage_sync=True).write(
+            {
+                "require_payment": True,
+                "prepayment_percent": 1.0,
+                "require_signature": False,
+                "pegote_link_expired": False,
+            }
+        )
+
+    def action_pegote_payment_link(self):
+        """Prepara el enlace de pago: pasa a «Pendiente de pago», que reserva la semana.
+
+        Si el enlace ya está vigente no hace nada. Si la reserva caducó y el cron aún no la
+        ha soltado, se suelta y se vuelve a reservar (si la semana sigue teniendo hueco).
+        """
+        for order in self:
+            if order.pegote_stage == "pending_payment" and order.pegote_has_reservation:
+                continue
+            if order.pegote_stage in ("inquiry", "pending_payment"):
+                order.pegote_stage = "quote"
+            order.pegote_stage = "pending_payment"
+        return True
+
+    def _has_to_be_paid(self):
+        # Solo se cobra con el enlace vigente: en «Pendiente de pago» y con la semana reservada.
+        return super()._has_to_be_paid() and self.pegote_stage == "pending_payment" and self.pegote_has_reservation
+
+    def _has_to_be_signed(self):
+        # El cliente no firma: sin cuenta y sin «Aceptar y firmar», el pedido solo se confirma
+        # al pagarse (H2). Una persona del equipo puede seguir confirmándolo a mano.
+        return False
+
+    def _get_confirmation_template(self):
+        # Correo de Pegote al confirmarse por pago (maqueta 3b · Correo) en lugar del de ventas.
+        template = self.env.ref("pegote_art.mail_template_order_confirmed", raise_if_not_found=False)
+        return template or super()._get_confirmation_template()
+
+    def _get_pegote_mail_values(self):
+        """Textos y líneas del correo de pedido confirmado. El precio sale del pedido, con IVA."""
+        self.ensure_one()
+        name = payment.first_name(self.partner_id)
+        paid = self.currency_id.compare_amounts(self.amount_paid, self.amount_total) >= 0
+        week = self._get_pegote_week_range()
+        if self.pegote_week_conflict:
+            text = self.env._(
+                "Hemos recibido el pago. La semana que elegiste se ha llenado mientras tanto: "
+                "te escribimos para darte otra."
+            )
+        elif week:
+            text = self.env._(
+                "Pintaremos tu cuadro la semana %(week)s y te escribiremos cuando salga del taller.", week=week
+            )
+            if paid:
+                text = self.env._("Hemos recibido el pago. %(text)s", text=text)
+        else:
+            text = self.env._("Te escribiremos cuando salga del taller.")
+            if paid:
+                text = self.env._("Hemos recibido el pago. %(text)s", text=text)
+        lines = []
+        for line in self.order_line.filtered(lambda line: not line.display_type and line.product_id):
+            label = line.product_id.name
+            if line.product_uom_qty != 1:
+                label = self.env._("%(qty)s × %(name)s", qty=int(line.product_uom_qty), name=label)
+            lines.append({"label": label, "amount": format_amount(self.env, line.price_total, self.currency_id)})
+        return {
+            "greeting": self.env._("¡Gracias, %(name)s!", name=name) if name else self.env._("¡Gracias!"),
+            "title": self.env._("Tu cuadro está confirmado"),
+            "text": text,
+            "lines": lines,
+            "total": format_amount(self.env, self.amount_total, self.currency_id),
+        }
+
+    def _get_pegote_pay_label(self, amount):
+        """Texto del botón: «Pagar 589,00 €» (maqueta 3b · Pago)."""
+        self.ensure_one()
+        return self.env._("Pagar %(amount)s", amount=format_amount(self.env, amount, self.currency_id))
+
+    def _get_pegote_payment_notice(self):
+        """«Tu semana 52 está reservada hasta el jueves a las 23:59.» (maqueta 3b · Pago)."""
+        self.ensure_one()
+        if not (self.semana_id and self.pegote_reserved_until):
+            return ""
+        until = format_datetime(
+            self.env,
+            self.pegote_reserved_until,
+            tz=self.env.company.partner_id.tz or "Europe/Madrid",
+            dt_format="EEEE 'a las' HH:mm",
+        )
+        return self.env._(
+            "Tu semana %(number)s está reservada hasta el %(until)s.",
+            number=self.semana_id.date_start.isocalendar()[1],
+            until=until,
+        )
+
+    # --- Resultado del cobro (P2.3, P2.4) ---------------------------------------------------
+
+    def _pegote_conversations(self):
+        return self.env["pegote.conversacion"].sudo().search([("order_id", "in", self.ids)])
+
+    def _pegote_notify_paid(self):
+        """Pago recibido: mensaje fijo al cliente en su conversación (y por Instagram, si toca).
+
+        La confirmación por correo es la estándar de Odoo al confirmar por pago.
+        """
+        for order in self:
+            text = payment.confirmation_text(order)
+            for chat in order._pegote_conversations():
+                self.env["pegote.mensaje"].sudo().create(
+                    {"conversation_id": chat.id, "role": "assistant", "body": text}
+                )
+                instagram.deliver(self.env, chat, text)
+
+    def _pegote_payment_failed(self, tx):
+        """Pago rechazado: el pedido sigue esperando el pago y una persona habla con el cliente."""
+        for order in self.filtered(lambda order: order.pegote_stage == "pending_payment"):
+            order._message_log(
+                body=self.env._(
+                    "El pago con tarjeta no ha salido (%(reason)s). La semana sigue reservada.",
+                    reason=tx.state_message or self.env._("sin motivo"),
+                )
+            )
+            escalation.payment_failed(order, detail=tx.reference)
+
+    def _pegote_flag_duplicate_payment(self, tx):
+        """Un segundo cobro de un pedido ya pagado no confirma nada: se devuelve a mano."""
+        for order in self:
+            order._message_log(
+                body=self.env._(
+                    "Pago duplicado (%(reference)s): el pedido ya estaba pagado. Hay que devolverlo.",
+                    reference=tx.reference,
+                )
+            )
+        self._pegote_schedule_once(
+            "pegote_art.mail_activity_type_payment_review",
+            self.env._("Pago duplicado: devuelve el segundo cobro desde el pago del pedido."),
+        )
+
+    def _pegote_refunded(self, refund_tx):
+        """Reembolso hecho: si es total y el cuadro no ha salido, se cancela y se libera la semana."""
+        source = refund_tx.source_transaction_id
+        full = payment.is_full_refund(source)
+        for order in self:
+            cancellable = order.state != "cancel" and order.pegote_stage not in PEGOTE_NON_CANCELLABLE_STAGES
+            if full and cancellable:
+                order._message_log(
+                    body=self.env._(
+                        "Reembolso total (%(reference)s): pedido cancelado y semana libre.",
+                        reference=refund_tx.reference,
+                    )
+                )
+                order._action_cancel()
+                if order.invoice_ids.filtered(lambda invoice: invoice.state == "posted"):
+                    order._pegote_schedule_once(
+                        "pegote_art.mail_activity_type_payment_review",
+                        self.env._("Reembolso total: haz la factura rectificativa."),
+                    )
+                continue
+            order._message_log(
+                body=self.env._(
+                    "Reembolso de %(amount)s (%(reference)s). El pedido no se cancela.",
+                    amount=format_amount(self.env, abs(refund_tx.amount), refund_tx.currency_id),
+                    reference=refund_tx.reference,
+                )
+            )
+            order._pegote_schedule_once(
+                "pegote_art.mail_activity_type_payment_review",
+                self.env._("Reembolso parcial o de un pedido ya enviado: revisa el pedido y la factura."),
+            )

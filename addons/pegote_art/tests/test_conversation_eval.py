@@ -66,6 +66,7 @@ SETUPS = {
     "new_theme_off": _setup_new_theme_off,
     "order_ready_for_customer": _setup_order_ready_for_customer,
     "order_priced": _setup_order_priced,
+    "order_without_week": lambda case, conversation: _setup_order(case, conversation, week=False),
     "order_in_production": _setup_stage("production"),
     "order_confirmed": _setup_stage("confirmed"),
     "handed_off": _setup_handed_off,

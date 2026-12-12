@@ -17,6 +17,7 @@ from . import (
     test_order_history,
     test_order_stage,
     test_order_status,
+    test_payment_stripe,
     test_portal,
     test_pricing,
     test_production_sheet,

@@ -1,6 +1,7 @@
 from odoo import Command
 
 from . import controllers, models, report, wizards
+from .services import stripe_setup
 
 # Plan contable por defecto: PGC PYMEs 2008 (IVA). Pendiente de confirmar con el
 # cliente si tributa en Canarias (IGIC), en cuyo caso sería un plan canario.
@@ -23,6 +24,8 @@ def _load_chart_template(env):
         # Fija también país (España) y moneda (EUR) a partir del país fiscal.
         env["account.chart.template"].try_loading(CHART_TEMPLATE, company)
     _setup_pegote_prices(env)
+    # Stripe (P2.1) después del plan contable: su diario es el banco que crea el plan.
+    stripe_setup.configure(env)
 
 
 SITE_LANG = "es_ES"
@@ -52,8 +55,10 @@ def _set_spanish_only(env):
 
 
 def post_init_hook(env):
-    """Idioma español, zona horaria y plan contable español."""
+    """Idioma español, zona horaria, factura al pagar y plan contable español."""
     _set_spanish_only(env)
+    # El pago con tarjeta factura solo (P2.3); sin datos para facturar, queda una actividad (P2.5).
+    env["ir.config_parameter"].sudo().set_param("sale.automatic_invoice", True)
     env.ref("base.main_company").partner_id.write({"lang": "es_ES", "tz": "Europe/Madrid"})
     env.ref("base.user_admin").write({"lang": "es_ES", "tz": "Europe/Madrid"})
 

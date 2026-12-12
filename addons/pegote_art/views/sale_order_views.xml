@@ -40,6 +40,12 @@
                             class="btn-link p-0" colspan="2"
                             invisible="not semana_id or pegote_week_availability == 'free' or pegote_stage not in ('inquiry', 'quote')"/>
                         <field name="pegote_reserved_until" invisible="not pegote_reserved_until"/>
+                        <field name="pegote_payment_url" widget="CopyClipboardChar"
+                            invisible="not pegote_payment_url"/>
+                        <field name="pegote_link_expired" invisible="not pegote_link_expired or pegote_stage != 'quote'"/>
+                        <button name="action_pegote_payment_link" type="object" string="Preparar enlace de pago"
+                            class="btn-link p-0" colspan="2"
+                            invisible="pegote_stage not in ('inquiry', 'quote') or not semana_id or state not in ('draft', 'sent')"/>
                         <field name="pegote_week_conflict" invisible="1"/>
                         <field name="pegote_channel"/>
                         <field name="pegote_instagram_user_id" invisible="not pegote_instagram_user_id"/>

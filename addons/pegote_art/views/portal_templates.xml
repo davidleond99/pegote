@@ -35,6 +35,40 @@
         </ol>
     </template>
 
+    <!-- 3b · Pago (móvil): el pago va en la página del pedido, no en el modal de Odoo. Los
+         valores del pago (importe, proveedores, ruta de la transacción) los pone el controlador
+         del portal cuando el pedido tiene que pagarse. -->
+    <template id="portal_payment" name="Pegote: pago del pedido">
+        <section id="pegote_payment" class="pg-card pg-pay" aria-label="Pago del pedido">
+            <p class="pg-eyebrow mb-1">Pago del pedido <t t-out="order.name"/></p>
+            <p class="pg-pay-total" t-out="amount or order.amount_total"
+               t-options="{'widget': 'monetary', 'display_currency': order.currency_id}"/>
+            <p t-if="order._get_pegote_payment_notice()" class="pg-notice pg-pay-notice"
+               t-out="order._get_pegote_payment_notice()"/>
+            <div t-if="company_mismatch"><t t-call="payment.company_mismatch_warning"/></div>
+            <div t-elif="transaction_route" id="payment_method" class="pg-pay-form">
+                <!-- sale_order_id: Stripe lo usa para saber si hay que guardar la tarjeta. -->
+                <t t-call="payment.form">
+                    <t t-set="sale_order_id" t-value="order.id"/>
+                    <t t-set="submit_button_label" t-value="order._get_pegote_pay_label(amount)"/>
+                </t>
+                <p class="pg-meta mt-2 mb-0">Pago seguro. Confirmamos tu pedido al momento.</p>
+            </div>
+            <p t-else="" class="pg-text mb-0">El pago con tarjeta no está disponible ahora mismo. Escríbenos por Instagram.</p>
+        </section>
+    </template>
+
+    <!-- Sin el pago estándar (botón «Aceptar y pagar» y su modal): el pago está en la página. -->
+    <template id="sale_order_portal_template" inherit_id="sale.sale_order_portal_template" name="Pegote: sin modal de pago">
+        <xpath expr="//a[@id='o_sale_portal_paynow']" position="attributes">
+            <attribute name="t-elif">False</attribute>
+        </xpath>
+        <xpath expr="//div[@name='sale_order_actions']" position="replace"/>
+        <xpath expr="//div[@id='modalaccept']" position="attributes">
+            <attribute name="t-if">not sale_order._has_to_be_paid()</attribute>
+        </xpath>
+    </template>
+
     <!-- 1c · Pedido: titular, tarjeta del cuadro, pasos y semana en lugar del título
          «Pedido de venta - S…». El resto (líneas, totales, firma, pago y mensajes) es el estándar. -->
     <template id="sale_order_portal_content" inherit_id="sale.sale_order_portal_content" name="Pegote: pedido">
@@ -63,6 +97,7 @@
                 <t t-set="pegote_steps" t-value="order._get_pegote_portal_steps()"/>
                 <t t-if="pegote_steps" t-call="pegote_art.portal_steps"/>
                 <p t-if="pegote_headline['text']" class="pg-text pg-order-text" t-out="pegote_headline['text']"/>
+                <t t-if="order._has_to_be_paid()" t-call="pegote_art.portal_payment"/>
                 <div class="pg-order-actions">
                     <t t-call="pegote_art.portal_invoice_button"/>
                     <a class="btn pg-btn-text" href="https://www.instagram.com/pegote.art/">Escríbenos por Instagram</a>

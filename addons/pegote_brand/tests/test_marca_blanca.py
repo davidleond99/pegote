@@ -226,6 +226,10 @@ class TestMarcaBlanca(HttpCase, MockEmail):
         records = {
             "sale.email_template_edi_sale": self.order,
             "account.email_template_edi_invoice": self.invoice,
+            # Cobro con tarjeta (H2): pedido confirmado al pagar y pago recibido.
+            "sale.mail_template_sale_confirmation": self.order,
+            "sale.mail_template_sale_payment_executed": self.order,
+            "pegote_art.mail_template_order_confirmed": self.order,
         }
         for xmlid, record in records.items():
             for lang in ("en_US", "es_ES"):
@@ -250,6 +254,37 @@ class TestMarcaBlanca(HttpCase, MockEmail):
         page = self.get_page(url)
         self.assertIn('id="o_payment_form"', page, "el enlace muestra el formulario de pago")
         self.assertNoOdoo(page, url)
+
+    def test_stripe_payment_page(self):
+        """Página de pago del pedido con Stripe (3b · Pago): el enlace que recibe el cliente."""
+        stripe = self.env.ref("payment.payment_provider_stripe")
+        stripe.write(
+            {
+                "stripe_secret_key": "sk_test_pegote",
+                "stripe_publishable_key": "pk_test_pegote",
+                "payment_method_ids": [Command.set(self.env.ref("payment.payment_method_card").ids)],
+                "is_published": True,
+                "state": "test",
+            }
+        )
+        self.env.ref("payment.payment_method_card").active = True
+        week = self.env["pegote.semana"].create({"date_start": "2031-01-06", "capacity": 2})
+        self.order.semana_id = week
+        self.order.action_pegote_payment_link()
+        url = self.order.pegote_payment_url.removeprefix(self.order.get_base_url())
+        page = self.get_page(url)
+        self.assertIn('id="pegote_payment"', page)
+        self.assertIn('data-provider-code="stripe"', page)
+        self.assertNoOdoo(page, url)
+
+    def test_order_confirmation_emails(self):
+        """Correos al confirmarse el pedido por pago: confirmación del pedido (con su PDF)."""
+        with self.mock_mail_gateway():
+            self.order.with_context(send_email=True).action_confirm()
+        self.assertTrue(self._new_mails)
+        for subject, body in self._sent_bodies():
+            self.assertNoOdoo(body, f"correo «{subject}»")
+            self.assertNoOdoo(subject, f"asunto «{subject}»")
 
     def test_generic_payment_page(self):
         amount, currency = 230.0, self.env.company.currency_id

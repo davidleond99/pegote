@@ -67,6 +67,12 @@ STATUS_RULE = (
     "No le des una etapa, una semana ni un plazo que la herramienta no diga. "
     "Si no encuentra su pedido, no lo busques por el nombre de otra persona."
 )
+PAYMENT_RULE = (
+    "Cuando el cliente quiere pagar, llama a crear_pago: prepara el enlace y reserva su semana. "
+    "Dale el enlace que devuelve, tal cual, "
+    "con el importe y hasta cuándo queda reservada su semana. Si crear_pago dice que falta algo, "
+    "pídeselo y no prometas el enlace. El pedido no está confirmado hasta que está pagado."
+)
 FORMAT_RULE = (
     "Escribes por mensaje directo de Instagram: mensajes cortos, en texto plano, sin títulos, "
     "sin negritas y sin listas largas. Una pregunta cada vez. Responde siempre en español."
@@ -111,6 +117,7 @@ PRIVATE_RULES = (
     MONIGOTE_RULE,
     CUSTOMER_RULE,
     STATUS_RULE,
+    PAYMENT_RULE,
     FORMAT_RULE,
     ESCALATION_RULE,
     CALCULATION_RULE,
@@ -176,6 +183,7 @@ def assemble(prompt):
     parts.append(MONIGOTE_RULE)
     parts.append(CUSTOMER_RULE)
     parts.append(STATUS_RULE)
+    parts.append(PAYMENT_RULE)
     parts.append(ESCALATION_RULE)
     parts.append(FORMAT_RULE)
     catalog = env["pegote.tematica"].search([])
