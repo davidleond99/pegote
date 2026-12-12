@@ -1,0 +1,30 @@
+[options]
+; Odoo de un entorno del servidor: /srv/pegote/<entorno>/odoo.conf. Nunca al repo.
+; scripts/server_init.sh lo crea a partir de este fichero y rellena lo marcado con __...__.
+; La contraseña de Postgres no va aquí: llega como PGPASSWORD (deploy/docker-compose.yml).
+addons_path = /opt/odoo/odoo/addons,/mnt/extra-addons
+data_dir = /var/lib/odoo
+db_host = db
+db_port = 5432
+db_user = odoo
+admin_passwd = __ADMIN_PASSWD__
+
+; Una sola base por entorno: el webhook de Instagram necesita que el filtro deje solo una.
+db_name = pegote___ENTORNO__
+dbfilter = ^pegote___ENTORNO__$
+list_db = False
+without_demo = all
+
+; Detrás de Nginx (X-Forwarded-*). Solo con proxy delante.
+proxy_mode = True
+
+; Servidor 4 vCPU / 8 GB compartido por staging y producción.
+workers = 2
+max_cron_threads = 1
+limit_memory_soft = 1073741824
+limit_memory_hard = 1610612736
+limit_time_cpu = 300
+limit_time_real = 600
+limit_request = 8192
+
+log_level = info
