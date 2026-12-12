@@ -13,7 +13,7 @@ admin_passwd = __ADMIN_PASSWD__
 db_name = pegote___ENTORNO__
 dbfilter = ^pegote___ENTORNO__$
 list_db = False
-without_demo = all
+without_demo = True
 
 ; Detrás de Nginx (X-Forwarded-*). Solo con proxy delante.
 proxy_mode = True
