@@ -48,6 +48,7 @@
             "pegote_brand/static/src/js/error_dialogs.js",
             "pegote_brand/static/src/js/title_service.js",
             "pegote_brand/static/src/js/user_menu.js",
+            "pegote_brand/static/src/js/systray.js",
             "pegote_brand/static/src/xml/error_dialogs.xml",
             "pegote_brand/static/src/xml/notification_alert.xml",
         ],

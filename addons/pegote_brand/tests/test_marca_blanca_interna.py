@@ -20,7 +20,7 @@ for (const title of titles) {
     if (/odoo/i.test(String(title))) problems.push(`título: ${title}`);
 }
 const userMenu = registry.category("user_menuitems");
-for (const key of ["support", "odoo_account"]) {
+for (const key of ["support", "odoo_account", "im_status"]) {
     if (userMenu.contains(key)) problems.push(`menú de usuario: ${key}`);
 }
 const btn = document.createElement("button");
@@ -36,6 +36,29 @@ if (!sidebar || !sidebar.querySelector(".pg-sello") || !wordmark || wordmark.tex
     problems.push("barra lateral sin la marca de Pegote");
 }
 if (sidebar && /odoo/i.test(sidebar.textContent)) problems.push(`barra lateral: ${sidebar.textContent}`);
+// Barra superior (js/systray.js): solo Actividades y el menú de usuario.
+const systray = registry.category("systray");
+for (const key of ["mail.messaging_menu", "SwitchCompanyMenu", "PromoteStudioSystrayItem"]) {
+    if (systray.contains(key)) problems.push(`barra superior: ${key}`);
+}
+for (const key of ["mail.activity_menu", "web.user_menu"]) {
+    if (!systray.contains(key)) problems.push(`barra superior sin ${key}`);
+}
+// Estados vacíos: el sello de Pegote en lugar de la carita y la carpeta de Odoo.
+const empty = document.createElement("div");
+empty.className = "o_view_nocontent";
+empty.innerHTML = '<div class="o_nocontent_help">' +
+    '<p class="o_view_nocontent_smiling_face">Vacío</p>' +
+    '<p class="o_view_nocontent_neutral_face">Vacío</p>' +
+    '<p class="o_view_nocontent_empty_folder">Vacío</p></div>';
+document.body.appendChild(empty);
+for (const p of empty.querySelectorAll("p")) {
+    const image = getComputedStyle(p, "::before").backgroundImage;
+    if (!image.includes("/pegote_brand/static/img/logo.png")) {
+        problems.push(`estado vacío ${p.className}: ${image}`);
+    }
+}
+empty.remove();
 if (problems.length) {
     console.error("Odoo visible en el backend: " + problems.join(" | "));
 } else {

@@ -159,6 +159,14 @@ Ejemplos (QWeb y OWL usan las mismas clases):
   actual (los de Odoo, con sus permisos), «Aplicaciones» si hay más de una y el usuario con su
   rol al pie. Los roles los registra cada módulo en `pegote_brand.sidebar_roles`.
 - El contenido va en un panel Lienzo r16; la barra superior de Odoo se queda con el systray.
+- Barra superior (`static/src/js/systray.js`): solo **Actividades** y el **menú de usuario** (y
+  depuración, que Odoo solo pone en modo desarrollador). Fuera el chat interno de Odoo, el nombre
+  de la empresa, el anuncio de Studio y el estado de presencia («En línea»). Iconos en Tinta,
+  contador como en la barra lateral (número 12/800 en Vino, sin círculo), avatar redondo sin punto
+  de presencia y desplegables en panel Lienzo r16 con borde Línea, sin sombra.
+- **Estados vacíos**: lista o tablero sin registros → sello de Pegote a 96 px (sin recolorear),
+  título 24/800 Tinta y ayuda 15 Piedra. Las vistas siguen usando `o_view_nocontent_smiling_face`
+  (también `_neutral_face` y `_empty_folder`); el sello lo pone `backend.scss`.
 - Las pantallas nuevas (Inicio, Conversaciones, Semanas, Presupuesto, Asistente) se construyen
   con los componentes de arriba siguiendo su pantalla de la sección 3c.
 - Si la maqueta choca con una función de Odoo, se conserva la función y se adapta con CSS

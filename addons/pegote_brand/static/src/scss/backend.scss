@@ -74,6 +74,49 @@ body.o_web_client {
     .o_menu_brand { font-weight: 800; }
     .o_menu_sections .o_nav_entry, .o_menu_sections .dropdown-toggle { border-radius: var(--pg-r-nav); }
     .o_menu_sections .active, .o_menu_sections .show > .dropdown-toggle { background: var(--pg-lienzo); font-weight: 800; }
+
+    // Systray (js/systray.js deja solo Actividades y usuario): iconos en Tinta y contadores
+    // como en la barra lateral de la maqueta (número 12/800 en Vino, sin círculo).
+    --o-navbar-badge-bg: transparent;
+    --o-navbar-badge-color: var(--pg-vino);
+    --o-navbar-badge-text-shadow: none;
+    --NavBar-entry-backgroundColor--hover: var(--pg-lienzo);
+    --NavBar-entry-backgroundColor--focus: var(--pg-lienzo);
+    --NavBar-entry-backgroundColor--active: var(--pg-lienzo);
+    .o_menu_systray {
+        gap: 4px;
+        > div > .dropdown-toggle, > div > button, .o_user_menu .dropdown-toggle {
+            border-radius: var(--pg-r-control);
+            color: var(--pg-tinta);
+        }
+        .badge {
+            padding: 0;
+            font-size: 12px;
+            font-weight: 800;
+            transform: translate(-0.2em, -45%);
+        }
+    }
+    // Avatar redondo y sin el punto de presencia del chat de Odoo.
+    .o_user_avatar { border-radius: var(--pg-r-pill) !important; }
+    .o-web-UserMenu-imStatus { display: none !important; }
+}
+// Usuario root (modo superusuario): sin la cinta amarilla y negra de Odoo.
+body.o_is_superuser .o_menu_systray { border-image: none; }
+// Desplegable de actividades: panel Lienzo sin sombra y sin el icono de la app de Odoo.
+.o-mail-ActivityMenu {
+    background: var(--pg-lienzo);
+    .o-mail-ActivityGroup {
+        border-radius: var(--pg-r-row);
+        > img { display: none; }
+    }
+}
+.o-mail-DiscussSystray:not(.o-mail-systrayFullscreenDropdownMenu),
+.o-dropdown--menu:has([data-menu="logout"]) {
+    overflow: hidden;
+    border: 1px solid var(--pg-linea);
+    border-radius: var(--pg-r-card);
+    background: var(--pg-lienzo);
+    box-shadow: none !important;
 }
 // Menú de aplicaciones: sin la imagen de fondo de Odoo.
 body.o_home_menu_background { background: var(--pg-papel) !important; }
@@ -313,3 +356,28 @@ body.o_home_menu_background { background: var(--pg-papel) !important; }
     &.o-sendMessageActive { background-color: var(--pg-arena); outline-color: var(--pg-tinta); }
 }
 .o_avatar, .o-mail-Message-avatar { border-radius: 50%; }
+
+// --- Estados vacíos ---------------------------------------------------------------------------
+// Lista o tablero sin registros: el sello de Pegote (sin recolorear) en lugar de la carita o la
+// carpeta de Odoo, el título en 24/800 Tinta y la ayuda en Piedra. Las vistas siguen usando las
+// clases de Odoo (o_view_nocontent_smiling_face…).
+body.o_web_client .o_nocontent_help {
+    max-width: 420px;
+    color: var(--pg-piedra);
+    font-size: 15px;
+    > p:first-of-type {
+        @include pg-heading;
+        font-size: 24px;
+        color: var(--pg-tinta);
+    }
+    .o_view_nocontent_smiling_face, .o_view_nocontent_neutral_face, .o_view_nocontent_empty_folder {
+        &::before {
+            content: "";
+            display: block;
+            width: 96px;
+            height: 96px;
+            margin: 0 auto 20px;
+            background: transparent url(/pegote_brand/static/img/logo.png) no-repeat center / contain;
+        }
+    }
+}
