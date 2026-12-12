@@ -147,6 +147,26 @@ class TestPortalPages(HttpCase):
         self.assertNotIn("o_portal_submenu", page)
         self.assertNotIn('href="/web/login', page)
 
+    def test_order_page_only_has_the_mockup_blocks(self):
+        """3b · Pedido: una columna con el cuadro, los pasos y las acciones. Nada del pedido
+        estándar del portal: lateral, «Su contacto», datos de venta, direcciones, últimas
+        facturas, líneas con totales ni historial de mensajes."""
+        page = self.url_open(self.order.get_portal_url()).text
+        self.assertIn('class="col-12 pg-order-page"', page)
+        for block in (
+            "o_portal_sidebar_content",
+            "bs-sidenav",
+            'id="sale_info"',
+            'id="customer_info"',
+            'id="sale_invoices"',
+            'id="details"',
+            'id="sales_order_table"',
+            'id="sale_order_communication"',
+            "o_portal_chatter",
+        ):
+            with self.subTest(block=block):
+                self.assertNotIn(block, page)
+
     def test_no_customer_pages_without_session(self):
         for url in ("/my", "/my/orders", "/my/quotes", "/my/invoices", "/my/account", "/my/security"):
             with self.subTest(url=url):
