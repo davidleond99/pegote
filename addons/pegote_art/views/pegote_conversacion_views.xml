@@ -42,25 +42,25 @@
                             <span class="pg-sim-label">Te pasa la conversación cuando…</span>
                             <div class="pg-sim-choices">
                                 <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'payment'}"
-                                    string="Falla un pago" class="pg-toggle is-on" invisible="not handoff_payment"/>
+                                    string="Falla un pago" class="pg-check is-on" title="Marcado: te la pasa. Pulsa para quitarlo" invisible="not handoff_payment"/>
                                 <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'payment'}"
-                                    string="Falla un pago" class="pg-toggle" invisible="handoff_payment"/>
+                                    string="Falla un pago" class="pg-check" title="Sin marcar: la sigue el asistente. Pulsa para marcarlo" invisible="handoff_payment"/>
                                 <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'new_theme'}"
-                                    string="Piden temática nueva" class="pg-toggle is-on" invisible="not handoff_new_theme"/>
+                                    string="Piden temática nueva" class="pg-check is-on" title="Marcado: te la pasa. Pulsa para quitarlo" invisible="not handoff_new_theme"/>
                                 <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'new_theme'}"
-                                    string="Piden temática nueva" class="pg-toggle" invisible="handoff_new_theme"/>
+                                    string="Piden temática nueva" class="pg-check" title="Sin marcar: la sigue el asistente. Pulsa para marcarlo" invisible="handoff_new_theme"/>
                                 <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'custom_size'}"
-                                    string="Medida especial" class="pg-toggle is-on" invisible="not handoff_custom_size"/>
+                                    string="Medida especial" class="pg-check is-on" title="Marcado: te la pasa. Pulsa para quitarlo" invisible="not handoff_custom_size"/>
                                 <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'custom_size'}"
-                                    string="Medida especial" class="pg-toggle" invisible="handoff_custom_size"/>
+                                    string="Medida especial" class="pg-check" title="Sin marcar: la sigue el asistente. Pulsa para marcarlo" invisible="handoff_custom_size"/>
                                 <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'complaint'}"
-                                    string="Hay una queja" class="pg-toggle is-on" invisible="not handoff_complaint"/>
+                                    string="Hay una queja" class="pg-check is-on" title="Marcado: te la pasa. Pulsa para quitarlo" invisible="not handoff_complaint"/>
                                 <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'complaint'}"
-                                    string="Hay una queja" class="pg-toggle" invisible="handoff_complaint"/>
+                                    string="Hay una queja" class="pg-check" title="Sin marcar: la sigue el asistente. Pulsa para marcarlo" invisible="handoff_complaint"/>
                                 <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'full_week'}"
-                                    string="Semana llena" class="pg-toggle is-on" invisible="not handoff_full_week"/>
+                                    string="Semana llena" class="pg-check is-on" title="Marcado: te la pasa. Pulsa para quitarlo" invisible="not handoff_full_week"/>
                                 <button name="action_toggle_handoff" type="object" context="{'pegote_handoff': 'full_week'}"
-                                    string="Semana llena" class="pg-toggle" invisible="handoff_full_week"/>
+                                    string="Semana llena" class="pg-check" title="Sin marcar: la sigue el asistente. Pulsa para marcarlo" invisible="handoff_full_week"/>
                             </div>
                             <span class="pg-meta">Otros casos, el tono y lo que sabe se escriben con tus palabras en Conocimiento.</span>
                         </div>
@@ -337,6 +337,7 @@
         <field name="view_mode">list</field>
         <field name="view_id" ref="view_pegote_conversacion_inbox_list"/>
         <field name="domain">[('channel', '=', 'instagram')]</field>
+        <field name="context">{'pegote_menu': 'pegote_art.menu_pegote_inbox'}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Todavía no hay conversaciones</p>
             <p>Cuando alguien escriba por Instagram, la verás aquí.</p>

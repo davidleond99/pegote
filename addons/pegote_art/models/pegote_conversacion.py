@@ -270,6 +270,8 @@ class PegoteConversacion(models.Model):
             "view_mode": "form",
             "views": [(False, "form")],
             "target": "current",
+            # La barra lateral marca «Asistente» (no es la acción del menú, que es de servidor).
+            "context": {"pegote_menu": "pegote_art.menu_pegote_simulator"},
         }
 
     @api.model
@@ -542,7 +544,7 @@ class PegoteConversacion(models.Model):
             "view_mode": "form",
             "views": [(view.id, "form")],
             "target": "current",
-            "context": {"pegote_inbox": mode},
+            "context": {"pegote_inbox": mode, "pegote_menu": "pegote_art.menu_pegote_inbox"},
         }
 
     def action_open_prompt(self):
