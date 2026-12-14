@@ -55,8 +55,11 @@ function followThread(root) {
         }
         const bar = scroller.querySelector(".o_form_statusbar");
         const top = (bar?.offsetHeight || 0) + GAP;
+        // Antes de bajar la página el panel empieza más abajo (debajo del título): se acorta
+        // para que el compositor se vea siempre, y crece hasta quedarse fijo.
+        const offset = panel.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
         panel.style.setProperty("--pg-sim-top", `${top}px`);
-        panel.style.setProperty("--pg-sim-height", `${scroller.clientHeight - top - GAP}px`);
+        panel.style.setProperty("--pg-sim-height", `${scroller.clientHeight - Math.max(top, offset) - GAP}px`);
     };
     let height = -1;
     const toEnd = () => {
@@ -74,12 +77,14 @@ function followThread(root) {
     });
     if (scroller) {
         resize.observe(scroller);
+        scroller.addEventListener("scroll", fit, { passive: true });
     }
     fit();
     toEnd();
     return () => {
         mutations.disconnect();
         resize.disconnect();
+        scroller?.removeEventListener("scroll", fit);
     };
 }
 
