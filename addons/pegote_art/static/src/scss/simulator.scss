@@ -171,4 +171,25 @@
         gap: 32px;
         align-items: start;
     }
+
+    // «Pruébalo» se queda quieto al bajar la página y el hilo hace scroll por dentro
+    // (Alberto, 2026-12-13). Chips arriba y compositor abajo siempre a la vista.
+    .o_form_view.o_pegote_simulator .pg-sim {
+        // Debajo de la barra de botones, que también es fija; la altura la ajusta el
+        // compositor (simulator.js) a la ventana. Los valores de reserva son los de 1440×900.
+        position: sticky;
+        top: var(--pg-sim-top, 65px);
+        max-height: var(--pg-sim-height, calc(100vh - 200px));
+
+        > .o_pegote_sim_thread {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            border-radius: var(--pg-r-control);
+        }
+
+        > .pg-sim-head,
+        > .o_widget_pegote_sim_composer { flex: none; }
+    }
 }

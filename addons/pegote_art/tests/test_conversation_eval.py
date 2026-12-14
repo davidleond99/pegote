@@ -135,6 +135,12 @@ class TestConversationEval(PegoteCase):
         for pattern in scenario.get("not_says", []):
             if re.search(pattern, joined, re.IGNORECASE):
                 problems.append(f"dice /{pattern}/")
+        theme = scenario.get("theme")
+        if theme and conversation.order_id.tematica_id.name != theme:
+            problems.append(f"no guardó la temática {theme}")
+        details = scenario.get("details")
+        if details and not re.search(details, conversation.order_id.pegote_details or "", re.IGNORECASE):
+            problems.append(f"no guardó los detalles /{details}/")
         expected = scenario.get("handed_off")
         if expected is not None and conversation.handed_off != expected:
             problems.append("tenía que pasar a una persona" if expected else "no tenía que pasar a una persona")

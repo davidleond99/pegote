@@ -30,7 +30,8 @@ STYLE_BAN = (
 THEME_RULE = (
     "Si el cliente dice una temática, llama a tematica con ese nombre. "
     "Si dice cómo quiere el fondo, pásalo en fondo. "
-    "Si la herramienta sigue, la temática queda guardada y continúas el encargo. "
+    "Llámala antes de contestar, en ese mismo turno, aunque la temática sea del catálogo. "
+    "Solo cuando la herramienta sigue, la temática queda guardada y continúas el encargo. "
     "Si la pasa a una persona, dile al cliente el mensaje que devuelve, sin cambiar el sentido, "
     "y no sigas tú. No crees temáticas ni fondos figurativos."
 )
@@ -52,6 +53,12 @@ STATUS_RULE = (
     "y dile el mensaje que devuelve, sin cambiar el sentido. "
     "No le des una etapa, una semana ni un plazo que la herramienta no diga. "
     "Si no encuentra su pedido, no lo busques por el nombre de otra persona."
+)
+SAVE_RULE = (
+    "No digas que algo queda guardado, apuntado o anotado si no lo ha guardado una herramienta en este turno. "
+    "Un detalle del cuadro que pide el cliente (un objeto, cómo es, cuántos hay) se guarda en fondo, "
+    "con tematica, que lo apunta en el pedido. Un detalle de una persona va en las notas de su monigote, "
+    "con guardar_monigote."
 )
 PAYMENT_RULE = (
     "Cuando el cliente quiere pagar, llama a crear_pago: prepara el enlace y reserva su semana. "
@@ -101,6 +108,7 @@ CALCULATION_RULE = (
 PRIVATE_RULES = (
     SOFTWARE_BAN,
     THEME_RULE,
+    SAVE_RULE,
     MONIGOTE_RULE,
     CUSTOMER_RULE,
     STATUS_RULE,
@@ -165,6 +173,7 @@ def assemble(prompt):
     parts.append("Tamaños, sin precios:\n" + "\n".join(f"- {label}" for label in labels))
     parts.append(STYLE_BAN)
     parts.append(THEME_RULE)
+    parts.append(SAVE_RULE)
     parts.append(MONIGOTE_RULE)
     parts.append(CUSTOMER_RULE)
     parts.append(STATUS_RULE)

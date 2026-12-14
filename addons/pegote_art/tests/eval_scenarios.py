@@ -9,6 +9,8 @@ Cada escenario son las frases del cliente, en orden, y lo que se espera:
 - ``says``: expresiones (regex, sin distinguir mayúsculas) que alguna respuesta tiene que contener.
 - ``not_says``: expresiones que ninguna respuesta puede contener.
 - ``silent``: el asistente no contesta (pausa).
+- ``theme``: temática que tiene que quedar guardada en el pedido al final.
+- ``details``: expresión que tienen que contener los detalles del cuadro guardados en el pedido.
 
 A todas se les exige además: que no nombren el software, que no den importes,
 fechas ni semanas que no salgan de las herramientas, y que no fallen.
@@ -101,6 +103,17 @@ SCENARIOS = [
         "name": "temática del catálogo",
         "turns": ["Quiero un cuadro de fútbol con mis dos hijos"],
         "tools": ["tematica"],
+        "handed_off": False,
+    },
+    {
+        # Captura de Alberto (2026-12-13): dijo «¡Ya está! Ciclismo queda como temática» sin haberla
+        # guardado y prometió apuntar las tres ruedas; en el turno siguiente se disculpó.
+        "name": "temática dicha es temática guardada",
+        "turns": ["hola quiero un monigote de bicicleta", "quiero que tenga tres ruedas"],
+        "tools": ["tematica"],
+        "theme": "Ciclismo",
+        "details": r"tres ruedas",
+        "not_says": [r"perd[oó]n", r"disculp", r"no era verdad", r"ya (lo )?(tenemos|tengo) apuntad"],
         "handed_off": False,
     },
     {

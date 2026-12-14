@@ -149,6 +149,12 @@ class SaleOrder(models.Model):
         "pegote.tematica", string="Temática", ondelete="restrict", tracking=True, index="btree_not_null"
     )
     pegote_frame = fields.Boolean(string="Con marco", default=False, tracking=True)
+    pegote_details = fields.Text(
+        string="Detalles del cuadro",
+        tracking=True,
+        help="Lo que pide el cliente para el cuadro: colores del fondo, un objeto, cómo es "
+        "(«la bici con tres ruedas»). Lo apunta el asistente o el equipo.",
+    )
     semana_id = fields.Many2one(
         "pegote.semana", string="Semana de entrega", ondelete="restrict", tracking=True, index="btree_not_null"
     )
@@ -163,7 +169,13 @@ class SaleOrder(models.Model):
         "Al confirmar el pedido, la conversación se queda en Confirmación.",
     )
     pegote_channel = fields.Selection(
-        ORDER_CHANNELS, string="Origen", required=True, default="manual", tracking=True, index=True
+        ORDER_CHANNELS,
+        string="Origen",
+        required=True,
+        default="manual",
+        tracking=True,
+        index=True,
+        help="Por dónde llegó el pedido: por Instagram o creado a mano por el equipo.",
     )
     pegote_instagram_user_id = fields.Char(related="partner_id.pegote_instagram_user_id", string="ID de Instagram")
     pegote_stage = fields.Selection(
@@ -731,6 +743,14 @@ class SaleOrder(models.Model):
         if not confirmed or self.env.context.get("pegote_keep_monigote_confirmation"):
             return
         confirmed.with_context(pegote_keep_monigote_confirmation=True).write({"pegote_monigotes_confirmed": False})
+
+    def _pegote_add_detail(self, detail):
+        """Apunta un detalle del cuadro en su línea, sin repetir uno que ya está."""
+        detail = (detail or "").strip()
+        for order in self:
+            lines = (order.pegote_details or "").splitlines()
+            if detail and detail.casefold() not in (line.strip().casefold() for line in lines):
+                order.pegote_details = "\n".join([*lines, detail])
 
     def pegote_hand_off(self, note):
         """Avisa a una persona para que tome la conversación. No duplica el aviso."""
