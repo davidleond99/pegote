@@ -23,6 +23,7 @@
                         <field name="tematica_id" options="{'no_create': True}"/>
                         <field name="pegote_monigote_qty"/>
                         <field name="pegote_frame"/>
+                        <field name="pegote_details" placeholder="Fondo en azul, la bici con tres ruedas…"/>
                         <field name="pegote_manual_quote" invisible="1"/>
                         <field name="pegote_custom_price" invisible="not pegote_manual_quote"/>
                         <field name="pegote_custom_frame_price" invisible="not pegote_manual_quote or not pegote_frame"/>
@@ -47,9 +48,8 @@
                             class="btn-link p-0" colspan="2"
                             invisible="pegote_stage not in ('inquiry', 'quote') or not semana_id or state not in ('draft', 'sent')"/>
                         <field name="pegote_week_conflict" invisible="1"/>
-                        <field name="pegote_channel"/>
+                        <field name="pegote_channel" readonly="1"/>
                         <field name="pegote_instagram_user_id" invisible="not pegote_instagram_user_id"/>
-                        <field name="conversation_phase"/>
                     </group>
                 </group>
             </group>
@@ -146,6 +146,24 @@
                 <attribute name="invisible">1</attribute>
             </xpath>
             <xpath expr="//header/button[@name='action_confirm'][not(@id)]" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <!-- Campos de venta estándar que Pegote no usa (Alberto, 2026-12-13): vencimiento,
+                 tarifa, condiciones de pago y «Otra información». Siguen en el modelo; la tarifa
+                 entra en el cálculo del presupuesto. -->
+            <xpath expr="//group[@name='order_details']/field[@name='validity_date']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//group[@name='order_details']/label[@for='pricelist_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//group[@name='order_details']/div[field[@name='pricelist_id']]" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//group[@name='order_details']/field[@name='payment_term_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//page[@name='other_information']" position="attributes">
                 <attribute name="invisible">1</attribute>
             </xpath>
         </field>

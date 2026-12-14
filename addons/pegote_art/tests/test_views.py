@@ -62,6 +62,30 @@ class TestOrderViews(TransactionCase):
         self.assertTrue(form.xpath("//page[@name='pegote_monigotes']/field[@name='monigote_ids']"))
         self.assertTrue(form.xpath("//group[@name='pegote_order']//field[@name='tematica_id']"))
 
+    def test_form_hides_unused_sale_fields(self):
+        """Alberto, 2026-12-13: fuera vencimiento, tarifa, condiciones de pago, «Otra información»
+        y la fase de la conversación (repite la etapa). El origen se ve, pero no se edita."""
+        form = etree.fromstring(self._views(self.agent)["form"]["arch"])
+
+        def shown(xpath):
+            return [
+                node
+                for node in form.xpath(xpath)
+                if not any(item.get("invisible") in ("1", "True") for item in (node, *node.iterancestors()))
+            ]
+
+        for xpath in (
+            "//field[@name='validity_date']",
+            "//label[@for='pricelist_id']",
+            "//field[@name='pricelist_id']",
+            "//field[@name='payment_term_id']",
+            "//page[@name='other_information']",
+            "//field[@name='conversation_phase']",
+        ):
+            self.assertFalse(shown(xpath), xpath)
+        (channel,) = shown("//group[@name='pegote_order']//field[@name='pegote_channel']")
+        self.assertIn(channel.get("readonly"), ("1", "True"))
+
     def test_standard_form_keeps_sale_state_bar(self):
         """En Ventas se mantiene el estado estándar, pero también se ven los datos del encargo."""
         arch = self.env["sale.order"].get_view(self.env.ref("sale.view_order_form").id, "form")["arch"]

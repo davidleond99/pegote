@@ -1,4 +1,4 @@
-import { Component, onWillStart, reactive, useRef, useState } from "@odoo/owl";
+import { Component, onMounted, onWillStart, onWillUnmount, reactive, useRef, useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
@@ -33,6 +33,56 @@ async function sendLines(orm, record, lines) {
     }
 }
 
+const GAP = 16;
+
+/**
+ * «Pruébalo» fijo con el hilo con scroll (Alberto, 2026-12-13).
+ *
+ * - Ajusta el panel a lo que se ve del formulario, debajo de su barra de botones (fija).
+ * - Baja el hilo al último mensaje cada vez que cambia. El hilo es el kanban de mensajes,
+ *   hermano del compositor, y se vuelve a pintar entero al cambiar de prueba: se observa
+ *   el panel y se busca el hilo en cada cambio.
+ */
+function followThread(root) {
+    const panel = root?.closest(".pg-sim");
+    if (!panel) {
+        return null;
+    }
+    const scroller = panel.closest(".o_form_sheet_bg");
+    const fit = () => {
+        if (!scroller) {
+            return;
+        }
+        const bar = scroller.querySelector(".o_form_statusbar");
+        const top = (bar?.offsetHeight || 0) + GAP;
+        panel.style.setProperty("--pg-sim-top", `${top}px`);
+        panel.style.setProperty("--pg-sim-height", `${scroller.clientHeight - top - GAP}px`);
+    };
+    let height = -1;
+    const toEnd = () => {
+        const thread = panel.querySelector(".o_pegote_sim_thread");
+        if (thread && thread.scrollHeight !== height) {
+            height = thread.scrollHeight;
+            thread.scrollTop = height;
+        }
+    };
+    const mutations = new MutationObserver(toEnd);
+    mutations.observe(panel, { childList: true, subtree: true });
+    const resize = new ResizeObserver(() => {
+        fit();
+        toEnd();
+    });
+    if (scroller) {
+        resize.observe(scroller);
+    }
+    fit();
+    toEnd();
+    return () => {
+        mutations.disconnect();
+        resize.disconnect();
+    };
+}
+
 async function saveIfDirty(record) {
     if (await record.isDirty()) {
         await record.save();
@@ -48,6 +98,12 @@ export class SimulatorComposer extends Component {
         this.sim = useState(sim);
         this.state = useState({ text: "" });
         this.input = useRef("input");
+        this.root = useRef("root");
+        let stop = null;
+        onMounted(() => {
+            stop = followThread(this.root.el);
+        });
+        onWillUnmount(() => stop?.());
     }
 
     async send() {

@@ -104,13 +104,29 @@ class TestThemes(PegoteCase):
         self.assertEqual(colors.order_id.tematica_id, self.futbol)
         only_colors = self._conversation()
         self.assertEqual(self._call(only_colors, {"fondo": "colores vino y crema"})["result"], "continue")
-        self.assertFalse(only_colors.order_id)
+        self.assertFalse(only_colors.order_id.tematica_id)
+        self.assertEqual(only_colors.order_id.pegote_details, "colores vino y crema")
         other = self._conversation()
         self.assertEqual(self._call(other, {"name": "Fútbol", "fondo": "con olas"})["result"], "continue")
         own = self._conversation()
         waves = self._call(own, {"name": "Hockey P3.5", "fondo": "con olas"})
         self.assertEqual(waves["result"], "figurative")
         self.assertEqual(own.order_id.tematica_id, self.hockey)
+
+    def test_details_are_kept_in_the_order(self):
+        """Alberto, 2026-12-13: «quiero que tenga tres ruedas» quedaba «apuntado» sin guardarse."""
+        conversation = self._conversation()
+        saved = self._call(conversation, {"name": "Fútbol", "fondo": "la portería con tres balones"})
+        order = conversation.order_id
+        self.assertEqual(saved["result"], "continue")
+        self.assertEqual(saved["detalles"], "la portería con tres balones")
+        self._call(conversation, {"fondo": "rojo y azul"})
+        self._call(conversation, {"fondo": "Rojo y azul "})
+        self.assertEqual(order.pegote_details, "la portería con tres balones\nrojo y azul")
+        self.assertIn("rojo y azul", tools.order_state(conversation))
+        # Un fondo figurativo no se hace: no se apunta.
+        self._call(conversation, {"name": "Fútbol", "fondo": "un estadio"})
+        self.assertNotIn("estadio", order.pegote_details)
 
     def test_new_theme_with_a_figurative_background_explains_both(self):
         conversation = self._conversation()

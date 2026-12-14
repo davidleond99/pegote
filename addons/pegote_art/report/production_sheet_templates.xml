@@ -41,6 +41,10 @@
                                 </td>
                             </tr>
                         </table>
+                        <div t-if="o.pegote_details" class="pg-prod-card">
+                            <div class="pg-prod-label">Detalles del cuadro</div>
+                            <div t-field="o.pegote_details"/>
+                        </div>
                         <p t-if="not o.monigote_ids" class="pg-prod-empty">Este encargo todavía no tiene monigotes.</p>
                         <t t-foreach="o.monigote_ids" t-as="monigote">
                             <t t-set="sheet_photos" t-value="monigote._production_sheet_photos()"/>

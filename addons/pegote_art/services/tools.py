@@ -95,6 +95,8 @@ def definitions(env):
             "name": "tematica",
             "description": (
                 "Decide una temática o un fondo. Si está en el catálogo, la guarda y se sigue. "
+                "En fondo van los colores y los detalles que pide el cliente para el cuadro; si se "
+                "pueden hacer, quedan apuntados en el pedido. "
                 "Si es nueva o el fondo es figurativo, explica y pasa la conversación a una persona. "
                 "No crea temáticas."
             ),
@@ -343,6 +345,7 @@ def order_state(conversation):
         f"Monigotes: {order.pegote_monigote_qty}",
         f"Marco: {'sí' if order.pegote_frame else 'no, o sin decidir'}",
         f"Temática: {theme or 'sin elegir'}",
+        f"Detalles del cuadro: {order.pegote_details or 'ninguno'}",
         f"Semana: {_week_number(order.semana_id) or 'sin elegir'}",
     ]
     figures = monigotes.status(order)
@@ -591,10 +594,14 @@ def _tematica(env, arguments, conversation):
         decision.update(escalate=False, message=env._(themes.EXPLAIN_NEW_CATALOG))
     conversation = _need_conversation(env, conversation)
     order = conversation.order_id
-    if decision["tematica_id"] or decision["escalate"]:
+    # Un fondo o un detalle que sí se hace queda apuntado en el pedido (Alberto, 2026-12-13).
+    keep_detail = bool(background) and decision["result"] in ("continue", "new")
+    if decision["tematica_id"] or decision["escalate"] or keep_detail:
         order = _ensure_order(env, conversation)
     if decision["tematica_id"]:
         order.tematica_id = decision["tematica_id"]
+    if keep_detail:
+        order._pegote_add_detail(background)
     if decision["escalate"]:
         conversation.write({"handed_off": True, "handoff_reason": decision["reason"]})
         order.pegote_hand_off(_handoff_note(env, decision))
@@ -605,6 +612,7 @@ def _tematica(env, arguments, conversation):
         "message": decision["message"],
         "tematica_id": order.tematica_id.id if order and order.tematica_id else None,
         "tematica": order.tematica_id.name if order and order.tematica_id else None,
+        "detalles": order.pegote_details or None if order else None,
         "handed_off": conversation.handed_off,
     }
 

@@ -58,6 +58,7 @@ class TestProductionSheet(TransactionCase):
 
     def test_sheet_lists_order_and_each_monigote(self):
         order = self._order(
+            pegote_details="La bici con tres ruedas",
             monigote_ids=[
                 Command.create(
                     {
@@ -74,7 +75,7 @@ class TestProductionSheet(TransactionCase):
                     }
                 ),
                 Command.create({"name": "Lucía"}),
-            ]
+            ],
         )
         html = self._html(order, self.agent)
         self.assertIn("Ficha de producción", html)
@@ -86,6 +87,8 @@ class TestProductionSheet(TransactionCase):
         self.assertIn("Fútbol", html)
         self.assertIn("Con marco", html)
         self.assertIn(self.week.name, html)
+        self.assertIn("Detalles del cuadro", html)
+        self.assertIn("La bici con tres ruedas", html)
         self.assertIn("Monigote 1 · Papá", html)
         self.assertIn("Castaño, Corto", html)
         self.assertIn("Camiseta del Betis", html)

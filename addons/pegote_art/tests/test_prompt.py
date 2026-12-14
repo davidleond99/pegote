@@ -10,7 +10,13 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import tagged
 
 from odoo.addons.pegote_art.services import engine, escalation
-from odoo.addons.pegote_art.services.prompt import DEFAULT_SIGNATURE, HANDOFF_ARTICLE, system_prompt
+from odoo.addons.pegote_art.services.prompt import (
+    DEFAULT_SIGNATURE,
+    HANDOFF_ARTICLE,
+    SAVE_RULE,
+    THEME_RULE,
+    system_prompt,
+)
 
 from .common import PegoteCase
 
@@ -67,6 +73,9 @@ class TestPrompt(PegoteCase):
         self.assertIn("Cómo se encarga", body)
         self.assertIn("figurativ", body)
         self.assertIn("Nunca menciones el programa", body)
+        # Alberto, 2026-12-13: no da por guardado lo que no guardó una herramienta.
+        self.assertIn(THEME_RULE, body)
+        self.assertIn(SAVE_RULE, body)
         self.assertIn(DEFAULT_SIGNATURE, body)
         self.assertIn("cercanas", body)
         for label in SIZES:

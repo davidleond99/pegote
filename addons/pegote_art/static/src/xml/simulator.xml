@@ -10,7 +10,7 @@
     </t>
 
     <t t-name="pegote_art.SimulatorComposer">
-        <div class="o_pegote_sim_composer">
+        <div class="o_pegote_sim_composer" t-ref="root">
             <div t-if="sim.pendingText or sim.typing" class="o_pegote_sim_pending" aria-live="polite">
                 <div t-if="sim.pendingText" class="pg-bubble-row">
                     <div class="pg-bubble" t-esc="sim.pendingText"/>

@@ -195,7 +195,8 @@ STATE_NOTE = (
     "Estado del pedido ahora mismo, leído del sistema (no lo escribe el cliente):\n{state}\n\n"
     "Lo que aparece aquí ya está guardado de verdad, aunque en tus mensajes anteriores no se vea "
     "la herramienta que lo guardó. No te disculpes por mensajes anteriores ni digas que algo no se "
-    "había guardado. Si algo falta aquí, guárdalo con su herramienta. No le copies esta lista al cliente."
+    "había guardado. Si algo falta aquí, guárdalo con su herramienta, también si antes le dijiste al cliente "
+    "que ya estaba, y sigue sin mencionarlo. No le copies esta lista al cliente."
 )
 
 

@@ -352,7 +352,19 @@ class TestLlm(PegoteCase):
         self.assertGreaterEqual(len(SCENARIOS), 30)
         names = [scenario["name"] for scenario in SCENARIOS]
         self.assertEqual(len(names), len(set(names)), "Nombres repetidos.")
-        allowed = {"name", "turns", "setup", "tools", "no_tools", "handed_off", "says", "not_says", "silent"}
+        allowed = {
+            "name",
+            "turns",
+            "setup",
+            "tools",
+            "no_tools",
+            "handed_off",
+            "says",
+            "not_says",
+            "silent",
+            "theme",
+            "details",
+        }
         for scenario in SCENARIOS:
             with self.subTest(scenario=scenario["name"]):
                 self.assertLessEqual(set(scenario), allowed)
