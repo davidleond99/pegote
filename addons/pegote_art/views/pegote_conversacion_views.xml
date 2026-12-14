@@ -5,7 +5,7 @@
         <field name="name">pegote.conversacion.form</field>
         <field name="model">pegote.conversacion</field>
         <field name="arch" type="xml">
-            <form string="Asistente" class="o_pegote_simulator">
+            <form string="Asistente" class="o_pegote_simulator" create="false">
                 <header>
                     <button name="action_new" type="object" string="Nueva prueba" class="btn-secondary"/>
                     <button name="action_open_save_scenario" type="object" string="Guardar escenario" class="btn-secondary"/>
