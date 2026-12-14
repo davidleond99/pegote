@@ -18,7 +18,7 @@ from odoo.exceptions import AccessError
 from odoo.tests import HttpCase, new_test_user, tagged
 from odoo.tools import mute_logger
 
-from odoo.addons.pegote_art.services import engine, instagram, tools
+from odoo.addons.pegote_art.services import engine, instagram, llm, tools
 
 from .common import PegoteCase
 
@@ -126,9 +126,13 @@ class TestInstagramWebhook(PegoteCase):
         people = self.env["res.partner"].search([("pegote_instagram_user_id", "in", ("1789", "2000"))])
         self.assertEqual(set(people.mapped("pegote_instagram_user_id")), {"1789", "2000"})
 
-    def test_echo_other_object_and_photo_do_not_wake_the_assistant(self):
+    def test_echo_and_other_object_are_not_saved(self):
         self._accept(_notice(mid="eco", echo=True, text="Lo enviamos nosotros"))
         self._accept(_notice(mid="pagina", kind="page", text="No es Instagram"))
+        self.assertFalse(self.env["pegote.instagram.evento"].search([]))
+
+    def test_a_photo_alone_enters_the_conversation_and_wakes_the_assistant(self):
+        """Antes una foto sola no despertaba al asistente: pedía la foto y, al llegar, callaba."""
         photo = _notice(
             mid="foto",
             text="",
@@ -138,14 +142,37 @@ class TestInstagramWebhook(PegoteCase):
             self._accept(photo)
         event = self.env["pegote.instagram.evento"].search([])
         self.assertEqual(event.mid, "foto")
-        self.assertEqual(event.state, "waiting_media")
+        self.assertEqual(event.state, "pending")
         self.assertTrue(event.has_media)
         self.assertNotIn("cdn.example", event.media or "")
-        self.assertEqual(base64.b64decode(self._photos(event).datas), PHOTO)
-        self.assertFalse(event.conversation_id.message_ids)
+        saved = self._photos(event)
+        self.assertEqual(base64.b64decode(saved.datas), PHOTO)
+        message = event.conversation_id.message_ids
+        self.assertEqual(message.role, "customer")
+        self.assertEqual(message.body, "📷 Foto")
+        self.assertEqual(message.photo_ids, saved)
+        self.assertIn(f"[foto n.º {saved.id}]", llm.history(event.conversation_id)[-1]["content"])
         event._cron_pegote_instagram_reply()
-        self.assertEqual(event.state, "waiting_media")
-        self.assertFalse(event.conversation_id.message_ids)
+        self.assertEqual(event.state, "done")
+        self.assertEqual(event.conversation_id.message_ids[-1].body, engine.PENDING_REPLY)
+
+    def test_photo_then_text_get_a_single_answer(self):
+        """Instagram manda la foto y el texto como dos avisos: el asistente contesta una vez."""
+        with self._downloaded():
+            self._accept(
+                _notice(
+                    mid="f-1",
+                    text="",
+                    attachments=[{"type": "image", "payload": {"url": "https://cdn.example/f.jpg"}}],
+                )
+            )
+        self._accept(_notice(mid="f-2", text="Esta es mi familia"))
+        events = self.env["pegote.instagram.evento"].search([])
+        self.assertEqual(events.mapped("state"), ["pending", "pending"])
+        events._cron_pegote_instagram_reply()
+        self.assertEqual(events.mapped("state"), ["done", "done"])
+        chat = events.conversation_id
+        self.assertEqual(chat.message_ids.mapped("role"), ["customer", "customer", "assistant"])
 
     def test_text_with_a_photo_is_answered_and_the_file_is_already_saved(self):
         with self._downloaded():
@@ -162,6 +189,7 @@ class TestInstagramWebhook(PegoteCase):
         self.assertNotIn("cdn.example", event.media or "")
         self.assertEqual(self._photos(event).name, "Instagram · 1.png")
         self.assertEqual(event.conversation_id.message_ids.body, "Mira")
+        self.assertEqual(event.conversation_id.message_ids.photo_ids, self._photos(event))
         event._cron_pegote_instagram_reply()
         self.assertEqual(event.state, "done")
         self.assertEqual(event.conversation_id.message_ids[-1].body, engine.PENDING_REPLY)

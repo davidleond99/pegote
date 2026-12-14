@@ -146,6 +146,7 @@ Solo fotos reales de los cuadros, a color, en vertical **3:4** y con radio 12
 | `.pg-kpi` (+ `-label/-value/-note`) | Cifra destacada |
 | `.pg-lines` (+ `.pg-lines-total`) | Desglose de importes |
 | `.pg-bubble` (`.pg-bubble-out`) | Burbuja de conversación. Va dentro de `.pg-bubble-row` (`.is-assistant` a la derecha) con `.pg-bubble-meta` debajo. Entre burbujas, ≥ 8 px |
+| `.pg-bubble-photos` | Fotos que manda el cliente, dentro de su `.pg-bubble`, debajo del texto: miniaturas de 160 px de alto, radio 12, borde Línea, 8 px entre ellas; cada una enlaza a la foto entera |
 | `.pg-sim` (`.pg-sim-head`, `.pg-sim-composer`) | Panel «Pruébalo» del simulador: título, chips y compositor en fila |
 | `.pg-typing` (`.pg-typing-dots`) | «Escribiendo…» del asistente: va dentro de `.pg-bubble`; tres puntos que laten (quietos con `prefers-reduced-motion`) |
 | `.pg-notice` | Aviso ocre (reserva, pago pendiente) |

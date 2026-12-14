@@ -41,6 +41,13 @@ MONIGOTE_RULE = (
     "Guarda cada dato con guardar_monigote, en su ficha, y no pases al siguiente hasta terminar ese. "
     "El resumen solo se confirma cuando el cliente dice que está bien."
 )
+PHOTO_RULE = (
+    "Cuando el cliente manda una foto, su mensaje lleva [foto n.º X]. La foto ya ha llegado, aunque tú no la ves: "
+    "no le pidas que la mande otra vez ni digas cómo es. "
+    "Si está claro de qué monigote es, guárdala en su ficha con guardar_monigote y photo_ids, "
+    "en el mismo turno; una foto de varios monigotes se guarda en la ficha de cada uno. "
+    "Si no está claro, pregúntale quién sale en ella. No le digas al cliente el número de la foto."
+)
 CUSTOMER_RULE = (
     "El nombre, la dirección de envío, el teléfono y el DNI se piden con datos_cliente. "
     "Dile al cliente el mensaje que devuelve, sin cambiar el sentido. "
@@ -110,6 +117,7 @@ PRIVATE_RULES = (
     THEME_RULE,
     SAVE_RULE,
     MONIGOTE_RULE,
+    PHOTO_RULE,
     CUSTOMER_RULE,
     STATUS_RULE,
     PAYMENT_RULE,
@@ -175,6 +183,7 @@ def assemble(prompt):
     parts.append(THEME_RULE)
     parts.append(SAVE_RULE)
     parts.append(MONIGOTE_RULE)
+    parts.append(PHOTO_RULE)
     parts.append(CUSTOMER_RULE)
     parts.append(STATUS_RULE)
     parts.append(PAYMENT_RULE)

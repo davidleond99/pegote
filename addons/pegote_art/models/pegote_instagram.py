@@ -18,6 +18,10 @@ class PegoteInstagramEvento(models.Model):
     después, fuera de la petición. El ID de Instagram queda en el contacto
     y en la conversación (P4.4). El pedido usa ese mismo contacto. La respuesta
     se envía entonces, si la ventana de 24 horas sigue abierta (P4.5).
+
+    Una foto descargada entra en la conversación como mensaje del cliente, con
+    la foto pegada, y el asistente contesta igual que a un texto: así sabe que
+    ha llegado y la puede guardar en la ficha del monigote.
     """
 
     _name = "pegote.instagram.evento"
@@ -34,7 +38,7 @@ class PegoteInstagramEvento(models.Model):
     state = fields.Selection(
         [
             ("pending", "Pendiente del asistente"),
-            ("waiting_media", "Solo foto"),
+            ("waiting_media", "Sin texto ni foto"),
             ("done", "Contestado"),
         ],
         string="Estado",
@@ -50,32 +54,32 @@ class PegoteInstagramEvento(models.Model):
         for item in messages:
             try:
                 with mute_logger("odoo.sql_db"), self.env.cr.savepoint():
-                    self._accept_one(item)
+                    event = self._accept_one(item)
             except IntegrityError:
                 _logger.info("Mensaje de Instagram repetido %s", item["mid"])
                 continue
-            if item["body"]:
-                pending = True
+            pending = pending or event.state == "pending"
         if pending:
             self.env.ref("pegote_art.ir_cron_instagram_reply").sudo()._trigger()
 
     def _accept_one(self, item):
         conversation = self._conversation_for(item["sender_id"])
         conversation.instagram_customer_at = instagram.received_at(item.get("timestamp"))
-        if item["body"]:
-            conversation.store_customer_text(item["body"], author=False)
         event = self.sudo().create(
             {
                 "mid": item["mid"],
                 "sender_id": item["sender_id"],
                 "body": item["body"] or False,
                 "has_media": item["has_media"],
-                "state": "pending" if item["body"] else "waiting_media",
+                "state": "waiting_media",
                 "conversation_id": conversation.id,
             }
         )
-        if item["media"]:
-            instagram.store_photos(self.env, event, item["media"])
+        photos = instagram.store_photos(self.env, event, item["media"]) if item["media"] else None
+        if item["body"] or photos:
+            conversation.store_customer_text(item["body"], author=False, photos=photos)
+            event.state = "pending"
+        return event
 
     def _conversation_for(self, sender_id):
         """La conversación de ese ID, unida a su contacto.
@@ -111,22 +115,13 @@ class PegoteInstagramEvento(models.Model):
         )
 
     def _cron_pegote_instagram_reply(self):
-        """Contesta los mensajes de texto ya guardados. La foto ya está en el aviso."""
-        for event in self.search([("state", "=", "pending")], order="id"):
-            event._reply()
+        """Contesta lo ya guardado: una respuesta por conversación, aunque lleguen foto y texto seguidos."""
+        pending = self.search([("state", "=", "pending")], order="id")
+        for conversation in pending.conversation_id:
+            pending.filtered(lambda event, chat=conversation: event.conversation_id == chat)._reply()
+        pending.filtered(lambda event: not event.conversation_id).state = "done"
 
     def _reply(self):
-        self.ensure_one()
-        conversation = self.conversation_id
-        if conversation and (self.body or "").strip():
-            before = len(conversation.message_ids)
-            conversation.answer_customer()
-            fresh = conversation.message_ids[before:].filtered(lambda message: message.role == "assistant")
-            if fresh:
-                instagram.deliver(
-                    self.env,
-                    conversation,
-                    fresh[-1].body,
-                    with_table=not conversation.instagram_table_sent,
-                )
+        """Contesta en la conversación de estos avisos, si lo último lo escribió el cliente."""
+        self.conversation_id[:1]._answer_pending_customer()
         self.state = "done"
