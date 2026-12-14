@@ -51,6 +51,7 @@
             "pegote_brand/static/src/js/systray.js",
             "pegote_brand/static/src/xml/error_dialogs.xml",
             "pegote_brand/static/src/xml/notification_alert.xml",
+            "pegote_brand/static/src/xml/loading_indicator.xml",
         ],
         "web.assets_frontend": [
             "pegote_brand/static/src/scss/tokens.scss",

@@ -38,3 +38,17 @@ class TestAssets(TransactionCase):
                     if RAW_BACKGROUND.search(line):
                         offenders.append(f"{module}/{path.relative_to(root)}:{number}")
         self.assertFalse(offenders, "Usa --pg-fondo, --pg-superficie o --pg-hundido")
+
+    def test_loading_indicator_is_the_pegote_one(self):
+        """«Cargando…» con el sello en el centro, no el «Loading» de Odoo abajo a la derecha."""
+        bundle = self.env["ir.qweb"]._get_asset_bundle("web.assets_backend", css=False)
+        urls = [entry["url"] for entry in bundle.files]
+        override = "/pegote_brand/static/src/xml/loading_indicator.xml"
+        self.assertIn(override, urls)
+        self.assertGreater(
+            urls.index(override), urls.index("/web/static/src/webclient/loading_indicator/loading_indicator.xml")
+        )
+        template = (Path(get_module_path("pegote_brand")) / "static/src/xml/loading_indicator.xml").read_text()
+        self.assertIn("Cargando…", template)
+        self.assertIn("pg-loading", template)
+        self.assertNotIn(">Loading", template)

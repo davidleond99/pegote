@@ -134,6 +134,52 @@
     }
 }
 
+// Chip casilla (sí/no): sin marcar, blanco con borde y «+»; marcado (.is-on), Tinta con «✓».
+// El estado se lee por el signo, no solo por el color (David, 2026-12-14).
+.pg-check,
+.btn.pg-check {
+    --btn-bg: var(--pg-hundido);
+    --btn-color: var(--pg-tinta);
+    --btn-border-color: var(--pg-linea);
+    --btn-hover-bg: var(--pg-hundido);
+    --btn-hover-color: var(--pg-tinta);
+    --btn-hover-border-color: var(--pg-tinta);
+    --btn-active-bg: var(--pg-hundido);
+    --btn-active-border-color: var(--pg-tinta);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px 7px 11px;
+    border: 1px solid var(--pg-linea);
+    border-radius: var(--pg-r-pill);
+    background: var(--pg-hundido);
+    color: var(--pg-tinta);
+    font-size: 14px;
+    font-weight: 600;
+    &::before {
+        content: "+";
+        width: 14px;
+        text-align: center;
+        color: var(--pg-piedra);
+        font-weight: 700;
+    }
+    &:hover { border-color: var(--pg-tinta); }
+    &.is-on,
+    &.is-on:hover {
+        --btn-bg: var(--pg-tinta);
+        --btn-color: var(--pg-lienzo);
+        --btn-hover-bg: var(--pg-tinta);
+        --btn-hover-color: var(--pg-lienzo);
+        --btn-border-color: var(--pg-tinta);
+        --btn-hover-border-color: var(--pg-tinta);
+        background: var(--pg-tinta);
+        border-color: var(--pg-tinta);
+        color: var(--pg-lienzo);
+        font-weight: 700;
+        &::before { content: "✓"; color: var(--pg-lienzo); }
+    }
+}
+
 // Interruptor (maqueta 3c · «Asistente activo»): pastilla 46×28 con bolita blanca.
 // Encendido en Tinta con la bolita a la derecha; apagado en Arena, a la izquierda.
 // Va en un <button> vacío: la bolita es ::after. Foco de teclado: contorno Tinta separado.
@@ -320,6 +366,34 @@
 @keyframes pg-typing {
     0%, 80%, 100% { opacity: 0.35; }
     40% { opacity: 1; }
+}
+
+// --- Cargando: el sello girando en una tarjeta Papel (aviso de carga del backoffice) -----
+// Sin sombra ni velo: no tapa la pantalla. Quieto si el sistema pide menos movimiento.
+.pg-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 20px 28px;
+    background: var(--pg-superficie);
+    border: 1px solid var(--pg-linea);
+    border-radius: var(--pg-r-panel);
+    color: var(--pg-piedra);
+    font-size: 15px;
+    font-weight: 600;
+    pointer-events: none;
+    .pg-loading-sello {
+        width: 44px;
+        height: 44px;
+        animation: pg-loading-spin 1.6s linear infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .pg-loading-sello { animation: none; }
+    }
+}
+@keyframes pg-loading-spin {
+    to { transform: rotate(360deg); }
 }
 .pg-sim {
     display: flex;

@@ -33,6 +33,14 @@ class TestSimulator(PegoteCase):
     def _customer_lines(self, conversation):
         return conversation.message_ids.filtered(lambda message: message.role == "customer").mapped("body")
 
+    def test_simulator_screens_say_their_menu(self):
+        """La barra lateral marca «Asistente», también tras «Nueva prueba»."""
+        menu = "pegote_art.menu_pegote_simulator"
+        model = self.env["pegote.conversacion"].with_user(self.agent)
+        self.assertEqual(model.action_open_simulator()["context"]["pegote_menu"], menu)
+        self.assertEqual(self._conversation().action_new()["context"]["pegote_menu"], menu)
+        self.env.ref(menu)
+
     def test_starter_scenarios_match_the_mockup(self):
         self.assertEqual(self.precio.line_ids.body, PRECIO_LINE)
         for xmlid in ("escenario_precio", "escenario_tematica", "escenario_queja"):

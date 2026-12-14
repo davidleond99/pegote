@@ -386,3 +386,15 @@ body.o_web_client .o_nocontent_help {
         }
     }
 }
+
+// Aviso de carga de Odoo (abajo a la derecha, color de Odoo) → .pg-loading en el centro.
+.o_loading_indicator.pg-loading {
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    transform: translate(-50%, -50%);
+    background-color: var(--pg-superficie);
+    color: var(--pg-piedra);
+    padding: 20px 28px;
+}

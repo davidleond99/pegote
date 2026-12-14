@@ -54,6 +54,17 @@ class TestInbox(PegoteCase):
         self.assertEqual(action["res_id"], latest.id)
         self.assertEqual(action["context"]["pegote_inbox"], "all")
 
+    def test_inbox_screens_say_their_menu(self):
+        """La barra lateral marca «Conversaciones»: el menú abre una acción de servidor."""
+        menu = "pegote_art.menu_pegote_inbox"
+        empty = self.env["pegote.conversacion"].action_open_inbox()
+        self.assertIn(menu, str(empty["context"]))
+        conversation = self._instagram()
+        self.assertEqual(self.env["pegote.conversacion"].action_open_inbox()["context"]["pegote_menu"], menu)
+        for action in (conversation.action_show_needs(), conversation.action_show_all()):
+            self.assertEqual(action["context"]["pegote_menu"], menu)
+        self.env.ref(menu)
+
     def test_the_open_row_is_marked_on_the_first_read(self):
         current = self._instagram()
         other = self._instagram(sender="ig-otro", name="Javier Soto")

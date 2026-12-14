@@ -135,6 +135,8 @@ Solo fotos reales de los cuadros, a color, en vertical **3:4** y con radio 12
 | `.pg-btn-lg` | Botón grande del portal (13 × 22) |
 | `.pg-chip.pg-chip-ok/-pay/-need/-neutral` | Etiqueta de estado (`.pg-chip-sm` para 12 px) |
 | `.pg-toggle` (+ `.active`) | Chip seleccionable: filtros, pestañas, opciones |
+| `.pg-check` (+ `.is-on`) | Chip casilla sí/no: sin marcar blanco con borde Línea y «+»; marcado Tinta con «✓». El estado se lee por el signo, no solo por el color (Asistente · «Te pasa la conversación cuando…») |
+| `.pg-loading` | Aviso «Cargando…» del backoffice: sello girando en tarjeta Papel r20 en el centro, sin sombra ni velo (quieto con `prefers-reduced-motion`). Sustituye al «Loading» de Odoo |
 | `.pg-switch` (+ `.is-on`) | Interruptor 46×28: encendido Tinta, apagado Arena; bolita blanca. En un `<button>` vacío con `aria-label`; foco de teclado con contorno Tinta separado 2 px |
 | `.pg-card` · `.pg-panel` · `.pg-box` | Tarjeta Papel r16 · panel Papel r20 · caja Papel r14 (filas dentro, en blanco) |
 | `.pg-row` (+ `.pg-row-main/-title/-meta/-action`) | Fila de lista Papel r14 |

@@ -1,4 +1,5 @@
 import { Component, onMounted, onWillStart, onWillUnmount, useState } from "@odoo/owl";
+import { browser } from "@web/core/browser/browser";
 import { registry } from "@web/core/registry";
 import { user } from "@web/core/user";
 import { useBus, useService } from "@web/core/utils/hooks";
@@ -18,6 +19,9 @@ export const sidebarRoles = registry.category("pegote_brand.sidebar_roles");
  * (backend.scss): así no se altera el DOM de Odoo, que da por hecho que la barra superior
  * y el gestor de acciones son hijos directos de <body>.
  */
+// Última entrada marcada en esta pestaña: sobrevive a recargar la página.
+const LAST_MENU_KEY = "pegote_brand.sidebar_menu";
+
 export class PegoteSidebar extends Component {
     static template = "pegote_brand.Sidebar";
     static props = {};
@@ -68,11 +72,30 @@ export class PegoteSidebar extends Component {
         return this.apps.length > 1;
     }
 
-    /** Activa si la vista que se está viendo pertenece a la acción de la entrada. */
+    /**
+     * Entrada que corresponde a la vista abierta.
+     *
+     * - La acción de la entrada (Pedidos, Semanas…).
+     * - ``pegote_menu`` en el contexto de la acción: lo ponen las pantallas que se abren con
+     *   una acción de servidor y devuelven otra (Conversaciones, Asistente).
+     * - Si no casa ninguna (una ficha abierta desde un botón, o al recargar una de esas
+     *   pantallas), se queda la última marcada en esta pestaña.
+     */
+    get activeMenuXmlid() {
+        const action = this.actionService.currentController?.action;
+        const entries = this.sections.flatMap((section) => [section, ...section.childrenTree]);
+        const match =
+            entries.find((menu) => menu.actionID && action?.id === menu.actionID) ||
+            entries.find((menu) => menu.xmlid && action?.context?.pegote_menu === menu.xmlid);
+        if (match) {
+            browser.sessionStorage.setItem(LAST_MENU_KEY, match.xmlid);
+            return match.xmlid;
+        }
+        return browser.sessionStorage.getItem(LAST_MENU_KEY);
+    }
+
     isActive(menu) {
-        const controller = this.actionService.currentController;
-        const actionId = controller?.action?.id;
-        return Boolean(menu.actionID && actionId === menu.actionID);
+        return Boolean(menu.actionID && menu.xmlid && menu.xmlid === this.activeMenuXmlid);
     }
 
     href(menu) {
@@ -84,6 +107,7 @@ export class PegoteSidebar extends Component {
             return; // abrir en otra pestaña: comportamiento normal del enlace
         }
         ev.preventDefault();
+        browser.sessionStorage.setItem(LAST_MENU_KEY, menu.xmlid);
         this.menuService.selectMenu(menu);
     }
 

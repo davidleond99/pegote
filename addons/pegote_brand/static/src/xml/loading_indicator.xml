@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- «Cargando» de Odoo (abajo a la derecha, «Loading») cambiado por el sello girando
+         en el centro (David, 2026-12-14). Misma lógica de Odoo: sale a los 250 ms de una llamada. -->
+    <t t-inherit="web.LoadingIndicator" t-inherit-mode="extension">
+        <xpath expr="//span[hasclass('o_loading_indicator')]" position="replace">
+            <div class="o_loading_indicator pg-loading" t-att-class="transition.className" role="status" aria-live="polite">
+                <img class="pg-sello pg-loading-sello" src="/pegote_brand/static/img/logo.png" alt=""/>
+                <span class="pg-loading-text">Cargando…</span>
+            </div>
+        </xpath>
+    </t>
+</templates>
