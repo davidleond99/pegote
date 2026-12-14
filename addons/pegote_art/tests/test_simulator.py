@@ -183,3 +183,5 @@ class TestSimulator(PegoteCase):
         self.assertIn("pegote_sim_composer", views)
         self.assertIn("pegote_sim_scenarios", views)
         self.assertNotIn("Odoo", views)
+        # Sin botón «Nuevo»: una prueba sin guardar mandaba el mensaje sin conversación (staging, 2026-12-14).
+        self.assertIn('create="false"', views)

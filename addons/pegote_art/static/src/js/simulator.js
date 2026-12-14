@@ -88,8 +88,9 @@ function followThread(root) {
     };
 }
 
+// Una prueba nueva aún no existe en la base: sin guardarla, el mensaje no tendría conversación.
 async function saveIfDirty(record) {
-    if (await record.isDirty()) {
+    if (record.isNew || (await record.isDirty())) {
         await record.save();
     }
 }
