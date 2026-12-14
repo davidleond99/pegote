@@ -155,7 +155,11 @@ def tool_schemas(env):
 
 
 def history(conversation):
-    """La conversación guardada, solo texto, empezando por el cliente. Sin lo que bloqueó el filtro."""
+    """La conversación guardada, solo texto, empezando por el cliente. Sin lo que bloqueó el filtro.
+
+    Una foto del cliente va como «[foto n.º 12]»: el modelo no la ve, pero sabe
+    que ha llegado y con qué número guardarla en la ficha del monigote.
+    """
     messages = []
     for message in conversation.message_ids.sorted(lambda line: (line.create_date, line.id)):
         if message.blocked:
@@ -163,10 +167,13 @@ def history(conversation):
         role = "user" if message.role == "customer" else "assistant"
         if not messages and role == "assistant":
             continue
+        content = message.body
+        if role == "user" and message.photo_ids:
+            content += "\n" + " ".join(f"[foto n.º {photo_id}]" for photo_id in message.sudo().photo_ids.ids)
         if messages and messages[-1]["role"] == role:
-            messages[-1]["content"] += f"\n\n{message.body}"
+            messages[-1]["content"] += f"\n\n{content}"
         else:
-            messages.append({"role": role, "content": message.body})
+            messages.append({"role": role, "content": content})
     return messages
 
 

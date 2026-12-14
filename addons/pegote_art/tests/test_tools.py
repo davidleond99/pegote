@@ -6,6 +6,8 @@ Cada una se llama aquí directamente. No hay cliente del modelo de IA ni de Stri
 import base64
 from pathlib import Path
 
+import pytz
+
 from odoo.tests import tagged
 
 from odoo.addons.pegote_art.services import tools
@@ -183,6 +185,54 @@ class TestTools(PegoteCase):
         again = self._call(conversation, "crear_pago")
         self.assertEqual(again["url"], ready["url"], "Con la reserva vigente, el mismo enlace.")
         self.assertEqual(again["reserved_until"], ready["reserved_until"])
+
+    def test_crear_pago_says_until_when_in_words_and_local_time(self):
+        """«miércoles 16 de diciembre a las 20:43»: ni la fecha en bruto ni la hora UTC."""
+        conversation = self._conversation()
+        self._call(
+            conversation,
+            "guardar_pedido",
+            {"size": "medium", "monigotes": 1, "frame": False, "semana_id": self.week.id},
+        )
+        ready = self._call(conversation, "crear_pago")
+        until = conversation.order_id.pegote_reserved_until
+        local = pytz.utc.localize(until).astimezone(pytz.timezone("Europe/Madrid"))
+        self.assertIn(f"{local.day} de ", ready["reserved_until"])
+        self.assertTrue(ready["reserved_until"].endswith(f"a las {local:%H:%M}"), ready["reserved_until"])
+        self.assertNotRegex(ready["reserved_until"], r"\d{4}-\d{2}-\d{2}")
+
+    def test_guardar_monigote_adds_photos_and_a_group_photo_fits_two_cards(self):
+        conversation = self._conversation()
+        self._call(conversation, "guardar_pedido", {"size": "small", "monigotes": 2})
+        first, second = (
+            self.env["ir.attachment"].create(
+                {
+                    "name": name,
+                    "datas": base64.b64encode(b"png"),
+                    "res_model": "pegote.conversacion",
+                    "res_id": conversation.id,
+                }
+            )
+            for name in ("uno.png", "grupo.png")
+        )
+        conversation.store_customer_text("", author=False, photos=first)
+        conversation.store_customer_text("Salimos los dos", author=False, photos=second)
+        self.assertEqual(conversation.message_ids.mapped("body"), ["📷 Foto", "Salimos los dos"])
+        self.assertIn(f"n.º {first.id}, {second.id}", tools.order_state(conversation))
+        papa = self._call(conversation, "guardar_monigote", {"name": "Papá", "photo_ids": [first.id]})
+        self._call(conversation, "guardar_monigote", {"monigote_id": papa["monigote_id"], "photo_ids": [second.id]})
+        mama = self._call(conversation, "guardar_monigote", {"name": "Mamá", "photo_ids": [second.id]})
+        monigotes = conversation.order_id.monigote_ids
+        papa_card, mama_card = monigotes.browse(papa["monigote_id"]), monigotes.browse(mama["monigote_id"])
+        self.assertEqual(papa_card.photo_ids, first | second)
+        # La foto de grupo es una copia para Mamá: cada ficha nombra y borra la suya.
+        self.assertNotEqual(mama_card.photo_ids, second)
+        self.assertEqual(mama_card.photo_ids.checksum, second.checksum)
+        self.assertIn("Mamá", mama_card.photo_ids.name)
+        self.assertNotIn("Mamá", " ".join(papa_card.photo_ids.mapped("name")))
+        self.assertNotIn("no están en ninguna ficha", tools.order_state(conversation))
+        mama_card.unlink()
+        self.assertTrue(second.exists())
 
     def test_crear_pago_does_not_reserve_a_full_week(self):
         conversation = self._conversation()

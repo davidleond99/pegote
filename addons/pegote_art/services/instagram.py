@@ -128,9 +128,13 @@ def fetch_image(url):
 
 
 def store_photos(env, event, media):
-    """Descarga cada foto y la deja en el aviso. No guarda el enlace, que caduca."""
+    """Descarga cada foto y la deja en el aviso. No guarda el enlace, que caduca.
+
+    Devuelve los adjuntos guardados, para enseñarlos en la conversación.
+    """
     notes = []
     saved = 0
+    photos = env["ir.attachment"].sudo()
     for item in media or []:
         kind = (item.get("type") or "").lower()
         if kind != "image":
@@ -143,7 +147,7 @@ def store_photos(env, event, media):
             continue
         raw, mimetype = fetched
         saved += 1
-        env["ir.attachment"].sudo().create(
+        photos |= photos.create(
             {
                 "name": f"Instagram · {saved}{_PHOTO_EXT.get(mimetype, '.jpg')}",
                 "datas": base64.b64encode(raw),
@@ -154,6 +158,7 @@ def store_photos(env, event, media):
         )
         notes.append({"type": "image", "saved": True})
     event.media = json.dumps(notes, ensure_ascii=False) if notes else False
+    return photos
 
 
 def _image_type(raw, header):

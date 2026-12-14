@@ -262,11 +262,18 @@
                                 class="o_pegote_inbox_thread" invisible="not message_ids">
                                 <kanban create="false" delete="false" can_open="0" records_draggable="0" groups_draggable="0">
                                     <field name="role"/>
+                                    <field name="photo_ids"/>
                                     <templates>
                                         <t t-name="card">
                                             <div t-attf-class="pg-bubble-row {{ record.role.raw_value == 'customer' ? '' : 'is-assistant' }}">
                                                 <div t-attf-class="pg-bubble {{ record.role.raw_value == 'customer' ? '' : 'pg-bubble-out' }}">
                                                     <field name="body"/>
+                                                    <div t-if="record.photo_ids.raw_value.length" class="pg-bubble-photos">
+                                                        <a t-foreach="record.photo_ids.raw_value" t-as="photo_id" t-key="photo_id"
+                                                            t-att-href="'/web/image/' + photo_id" target="_blank" title="Ver la foto">
+                                                            <img t-att-src="'/web/image/' + photo_id + '/0x320'" alt="Foto del cliente"/>
+                                                        </a>
+                                                    </div>
                                                 </div>
                                                 <span class="pg-bubble-meta"><field name="meta"/></span>
                                             </div>

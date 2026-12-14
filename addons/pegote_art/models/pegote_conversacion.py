@@ -336,10 +336,15 @@ class PegoteConversacion(models.Model):
         self.store_customer_text(text)
         return self.answer_customer()
 
-    def store_customer_text(self, text, author=True):
-        """Guarda un mensaje del cliente. Sin autor si llega de Instagram (nadie del equipo lo escribió)."""
+    def store_customer_text(self, text, author=True, photos=None):
+        """Guarda un mensaje del cliente. Sin autor si llega de Instagram (nadie del equipo lo escribió).
+
+        Las fotos van pegadas al mensaje. Una foto sin texto se guarda como «📷 Foto».
+        """
         self.ensure_one()
         body = (text or "").strip()
+        if not body and photos:
+            body = self.env._("📷 Foto") if len(photos) == 1 else self.env._("📷 %(count)s fotos", count=len(photos))
         if not body:
             raise UserError(self.env._("Escribe el mensaje del cliente antes de enviarlo."))
         return self.env["pegote.mensaje"].create(
@@ -348,8 +353,14 @@ class PegoteConversacion(models.Model):
                 "role": "customer",
                 "body": body,
                 "user_id": self.env.user.id if author else False,
+                "photo_ids": [Command.set(photos.ids)] if photos else False,
             }
         )
+
+    def _customer_photos(self):
+        """Fotos que ha mandado el cliente en esta conversación."""
+        self.ensure_one()
+        return self.message_ids.filtered(lambda message: message.role == "customer").photo_ids
 
     def answer_customer(self):
         """Respuesta del motor al último mensaje del cliente."""
@@ -575,6 +586,15 @@ class PegoteMensaje(models.Model):
     body = fields.Text(string="Mensaje", required=True)
     # El filtro no lo dejó pasar: no se le enseña al asistente (``services.guard``).
     blocked = fields.Boolean(string="Bloqueado", default=False, copy=False)
+    # Fotos que mandó el cliente con este mensaje (Instagram). Se ven en la bandeja.
+    photo_ids = fields.Many2many(
+        "ir.attachment",
+        "pegote_mensaje_photo_rel",
+        "mensaje_id",
+        "attachment_id",
+        string="Fotos",
+        copy=False,
+    )
     user_id = fields.Many2one("res.users", string="Escrito por", index=True)
     meta = fields.Char(compute="_compute_meta")
 

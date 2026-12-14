@@ -342,6 +342,23 @@
     &.is-assistant { align-items: flex-end; }
 }
 .pg-bubble-meta { @include pg-meta; }
+// Fotos que manda el cliente: miniaturas debajo del texto de su burbuja, enlazan a la foto entera.
+.pg-bubble-photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+    white-space: normal;
+    img {
+        display: block;
+        height: 160px;
+        max-width: 100%;
+        object-fit: cover;
+        border: 1px solid var(--pg-linea);
+        border-radius: var(--pg-r-control);
+        background: var(--pg-hundido);
+    }
+}
 // «Escribiendo…»: burbuja del asistente mientras contesta. Tres puntos que laten; quietos si
 // el sistema pide menos movimiento. Va dentro de .pg-bubble (con .pg-bubble-out si es el asistente).
 .pg-typing {

@@ -108,7 +108,10 @@ def definitions(env):
         },
         {
             "name": "guardar_monigote",
-            "description": "Crea o actualiza la ficha de un monigote del pedido de esta conversación.",
+            "description": (
+                "Crea o actualiza la ficha de un monigote del pedido de esta conversación. "
+                "photo_ids añade a la ficha fotos que mandó el cliente en esta conversación."
+            ),
             "parameters": {
                 "monigote_id": {"type": "integer"},
                 "name": {"type": "string"},
@@ -348,6 +351,10 @@ def order_state(conversation):
         f"Detalles del cuadro: {order.pegote_details or 'ninguno'}",
         f"Semana: {_week_number(order.semana_id) or 'sin elegir'}",
     ]
+    loose = conversation._customer_photos() - order.monigote_ids.photo_ids
+    if loose:
+        numbers = ", ".join(str(photo_id) for photo_id in loose.ids)
+        lines.append(f"Fotos del cliente que aún no están en ninguna ficha: n.º {numbers}")
     figures = monigotes.status(order)
     if figures["confirmed"]:
         lines.append("Fichas de los monigotes: completas y confirmadas por el cliente")
@@ -481,10 +488,32 @@ def _photos(env, photo_ids, monigote, conversation):
     return photos
 
 
+def _own_photos(photos, monigote):
+    """Una foto que ya es de otro monigote (una foto de grupo) se copia para esta ficha.
+
+    Cada ficha nombra y borra sus fotos; si compartieran el mismo adjunto, la de un
+    monigote llevaría el nombre del otro y se perdería al borrar el otro. La copia
+    no duplica el archivo: el almacén lo guarda una vez.
+    """
+    taken = photos.filtered(
+        lambda photo: photo.res_model == monigote._name and photo.res_id and photo.res_id != monigote.id
+    )
+    copies = photos.browse()
+    for photo in taken.sudo():
+        copies |= photo.copy({"res_model": False, "res_id": False})
+    return (photos - taken) | copies.with_env(photos.env)
+
+
 def _conversation_photos(env, conversation):
-    """Adjuntos que llegaron en esta conversación: los avisos de Instagram y los de la propia conversación."""
+    """Adjuntos que llegaron en esta conversación: los de sus mensajes, los avisos de Instagram y los suyos.
+
+    Los de los mensajes siguen valiendo cuando ya están en la ficha de otro monigote
+    (una foto de grupo sirve para varios).
+    """
+    if not conversation:
+        return env["ir.attachment"]
     events = env["pegote.instagram.evento"].sudo().search([("conversation_id", "=", conversation.id)])
-    return (
+    return conversation.sudo()._customer_photos() | (
         env["ir.attachment"]
         .sudo()
         .search(
@@ -521,8 +550,8 @@ def _guardar_monigote(env, arguments, conversation):
             raise ToolError("invalid", env._("El monigote necesita un nombre."))
         monigote = env["pegote.monigote"].create({"order_id": order.id, **vals})
     if "photo_ids" in arguments:
-        photos = _photos(env, arguments["photo_ids"], monigote, conversation)
-        monigote.photo_ids = photos
+        # Se añaden: una foto nueva no quita las que ya tenía la ficha.
+        monigote.photo_ids |= _own_photos(_photos(env, arguments["photo_ids"], monigote, conversation), monigote)
     return {
         "ok": True,
         "monigote_id": monigote.id,
@@ -576,7 +605,7 @@ def _crear_pago(env, arguments, conversation):
         "url": order.pegote_payment_url,
         "amount": order.amount_total,
         "currency": order.currency_id.name,
-        "reserved_until": fields.Datetime.to_string(order.pegote_reserved_until),
+        "reserved_until": order._pegote_reserved_until_label(),
         "week": order.semana_id.name,
         "stage": order.pegote_stage,
     }

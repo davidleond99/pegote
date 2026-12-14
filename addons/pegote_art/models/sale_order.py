@@ -1022,6 +1022,22 @@ class SaleOrder(models.Model):
         self.ensure_one()
         return self.env._("Pagar %(amount)s", amount=format_amount(self.env, amount, self.currency_id))
 
+    def _pegote_reserved_until_label(self):
+        """«miércoles 16 de diciembre a las 20:43», en la hora de la empresa. Vacío sin reserva.
+
+        Es lo que el asistente le dice al cliente: nunca la fecha en bruto ni en UTC.
+        """
+        self.ensure_one()
+        if not self.pegote_reserved_until:
+            return ""
+        return format_datetime(
+            self.env,
+            self.pegote_reserved_until,
+            tz=self.env.company.partner_id.tz or "Europe/Madrid",
+            dt_format="EEEE d 'de' MMMM 'a las' HH:mm",
+            lang_code="es_ES",
+        )
+
     def _get_pegote_payment_notice(self):
         """«Tu semana 52 está reservada hasta el jueves a las 23:59.» (maqueta 3b · Pago)."""
         self.ensure_one()
