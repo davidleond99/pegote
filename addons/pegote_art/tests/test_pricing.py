@@ -1,7 +1,7 @@
 """Cotizador (P1.8–P1.12): productos, motor de precio, medida especial y líneas automáticas."""
 
 from odoo import Command
-from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tests import tagged
 
 from odoo.addons.pegote_art.services.pricing import PricingError, compute_quote
@@ -44,12 +44,10 @@ class TestPricing(PegoteCase):
                 {"name": "Monigote con tamaño", "pegote_kind": "extra_monigote", "pegote_size": "small"}
             )
 
-    def test_admin_edits_prices_agent_does_not(self):
+    def test_team_edits_prices(self):
         canvas = self.env.ref("pegote_art.product_canvas_small")
         canvas.with_user(self.admin).list_price = 200.0
         self.assertEqual(compute_quote(self.env, "small").total, 200.0)
-        with self.assertRaises(AccessError):
-            canvas.with_user(self.agent).list_price = 1.0
 
     # --- Motor de precio (P1.9, P1.12) ---------------------------------------------------
 

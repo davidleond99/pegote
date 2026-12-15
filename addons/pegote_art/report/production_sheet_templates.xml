@@ -98,7 +98,7 @@
         <field name="print_report_name">'Ficha de producción - %s' % (object.name)</field>
         <field name="binding_model_id" ref="sale.model_sale_order"/>
         <field name="binding_type">report</field>
-        <field name="group_ids" eval="[(4, ref('pegote_art.group_pegote_agent'))]"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_user')])]"/>
     </record>
 
     <record id="view_order_form_production_sheet" model="ir.ui.view">
@@ -109,7 +109,7 @@
             <xpath expr="//form/header" position="inside">
                 <button name="%(pegote_art.action_report_production_sheet)d" type="action"
                     string="Ficha de producción" class="btn-secondary"
-                    groups="pegote_art.group_pegote_agent"/>
+                    groups="base.group_user"/>
             </xpath>
         </field>
     </record>

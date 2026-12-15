@@ -35,7 +35,7 @@ class TestEscalation(PegoteCase):
     def _replies(self, conversation):
         return conversation.message_ids.filtered(lambda message: message.role == "assistant")
 
-    def test_defaults_follow_the_mockup_and_only_an_admin_changes_them(self):
+    def test_defaults_follow_the_mockup_and_the_team_changes_them(self):
         self.assertTrue(self.prompt.bot_active)
         for code in ("payment", "new_theme", "custom_size", "complaint"):
             self.assertTrue(escalation.enabled(self.env, code), code)
@@ -44,11 +44,6 @@ class TestEscalation(PegoteCase):
             self.assertTrue(escalation.enabled(self.env, code), code)
 
         conversation = self._conversation()
-        with self.assertRaises(UserError):
-            conversation.with_context(pegote_handoff="complaint").action_toggle_handoff()
-        with self.assertRaises(UserError):
-            conversation.with_context(pegote_bot_active=False).action_set_bot_active()
-
         as_admin = conversation.with_user(self.admin)
         as_admin.with_context(pegote_handoff="full_week").action_toggle_handoff()
         self.assertTrue(self.prompt.handoff_full_week)

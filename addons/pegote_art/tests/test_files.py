@@ -16,6 +16,8 @@ from odoo import Command
 from odoo.exceptions import AccessError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
+from .common import TEAM_GROUPS
+
 # nombre original, tipo, contenido, sufijo del expediente, ¿entra en el PDF?
 FORMATS = (
     ("pelo.png", "image/png", b"\x89PNG\r\n", ".png", True),
@@ -36,11 +38,10 @@ FORMATS = (
 SIZES = (1, 1024, 64 * 1024)
 
 # leer el contenido, añadir una foto, borrar el archivo
+# Sin roles propios: cualquier usuario interno es del equipo (solo existe «admin»).
 PHOTO_RIGHTS = {
-    "agent": "rau",
-    "admin": "rau",
-    "salesman": "",
-    "internal": "",
+    "team": "rau",
+    "internal": "rau",
     "portal": "",
     "portal_other": "",
 }
@@ -52,9 +53,7 @@ class TestFiles(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.users = {
-            "agent": new_test_user(cls.env, login="pegote_agente_p29", groups="pegote_art.group_pegote_agent"),
-            "admin": new_test_user(cls.env, login="pegote_admin_p29", groups="pegote_art.group_pegote_admin"),
-            "salesman": new_test_user(cls.env, login="vendedor_p29", groups="sales_team.group_sale_salesman"),
+            "team": new_test_user(cls.env, login="pegote_equipo_p29", groups=TEAM_GROUPS),
             "internal": new_test_user(cls.env, login="interno_p29", groups="base.group_user"),
             "portal": new_test_user(cls.env, login="portal_p29", groups="base.group_portal"),
             "portal_other": new_test_user(cls.env, login="portal_otro_p29", groups="base.group_portal"),
@@ -136,13 +135,6 @@ class TestFiles(TransactionCase):
                 photo = self._monigote().photo_ids
                 allowed = self._succeeds(lambda photo=photo, user=user: photo.with_user(user).unlink())
                 self.assertEqual(allowed, "u" in rights)
-
-    def test_the_salesperson_reads_the_order_not_the_photos(self):
-        salesman = self.users["salesman"]
-        monigote = self._monigote(user_id=salesman.id)
-        monigote.order_id.with_user(salesman).read(["name"])
-        with self.assertRaises(AccessError):
-            monigote.photo_ids.with_user(salesman).read(["datas"])
 
     def test_the_customer_reads_the_order_not_the_photos(self):
         portal = self.users["portal"]

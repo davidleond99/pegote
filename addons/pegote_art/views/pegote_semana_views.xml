@@ -29,9 +29,9 @@
             <form string="Semana" create="false" delete="false" class="o_pegote_semana_form">
                 <header>
                     <button name="action_pegote_block" type="object" string="Bloquear semana"
-                        class="btn-secondary" invisible="blocked" groups="pegote_art.group_pegote_admin"/>
+                        class="btn-secondary" invisible="blocked"/>
                     <button name="action_pegote_unblock" type="object" string="Desbloquear semana"
-                        class="btn-secondary" invisible="not blocked" groups="pegote_art.group_pegote_admin"/>
+                        class="btn-secondary" invisible="not blocked"/>
                     <field name="availability" widget="statusbar" statusbar_visible="free,full,blocked"/>
                 </header>
                 <sheet>

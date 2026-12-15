@@ -165,8 +165,8 @@ for (const [name, path] of [
     await check(anon, name, go(path));
 }
 
-// Cliente: sin cuenta, abre su pedido con el enlace con token (lo pide el gestor por RPC).
-const linkSession = await session(browser, "/equipo", "gestor");
+// Cliente: sin cuenta, abre su pedido con el enlace con token (lo pide admin por RPC).
+const linkSession = await session(browser, "/equipo", "admin");
 const orderUrl = await linkSession.evaluate(async () => {
     const call = async (method, args) => {
         const response = await fetch("/web/dataset/call_kw", {
@@ -182,41 +182,37 @@ const orderUrl = await linkSession.evaluate(async () => {
 await linkSession.context().close();
 if (orderUrl) await check(anon, "pedido-por-enlace", go(orderUrl));
 
-// Equipo: gestor y agente.
-for (const user of ["gestor", "agente"]) {
-    const page = await session(browser, "/equipo", user);
-    await check(page, `${user}-entrada`);
-    await check(page, `${user}-menu-usuario`, click(".o_user_menu button, .o_user_menu .dropdown-toggle"));
-    await page.keyboard.press("Escape");
-    await check(page, `${user}-lista`, click(".o_switch_view.o_list"));
-    await check(page, `${user}-filtros`, click(".o_searchview_dropdown_toggler"));
-    await page.keyboard.press("Escape");
-    await check(page, `${user}-ficha`, click(".o_data_row .o_data_cell"));
-    await check(page, `${user}-ficha-monigotes`, async (p) => {
-        const tab = p.locator(".o_notebook .nav-link", { hasText: "Monigotes" });
-        if (await tab.count()) await tab.first().click();
-    });
-}
-const gestor = await session(browser, "/equipo", "gestor");
-await check(gestor, "gestor-tematicas", go("/odoo/action-pegote_art.action_pegote_tematica"));
-await check(gestor, "gestor-dialogo-descartar", async (page) => {
+// Equipo: solo existe admin (Odoo Enterprise cobra por usuario interno).
+const admin = await session(browser, "/equipo", "admin");
+await check(admin, "admin-entrada");
+await check(admin, "admin-menu-usuario", click(".o_user_menu button, .o_user_menu .dropdown-toggle"));
+await admin.keyboard.press("Escape");
+await check(admin, "admin-lista", click(".o_switch_view.o_list"));
+await check(admin, "admin-filtros", click(".o_searchview_dropdown_toggler"));
+await admin.keyboard.press("Escape");
+await check(admin, "admin-ficha", click(".o_data_row .o_data_cell"));
+await check(admin, "admin-ficha-monigotes", async (page) => {
+    const tab = page.locator(".o_notebook .nav-link", { hasText: "Monigotes" });
+    if (await tab.count()) await tab.first().click();
+});
+await check(admin, "admin-tematicas", go("/odoo/action-pegote_art.action_pegote_tematica"));
+await check(admin, "admin-dialogo-descartar", async (page) => {
     await go("/odoo/action-pegote_art.action_pegote_tematica/new")(page);
     await page.click(".o_form_button_cancel, .o_form_button_save").catch(() => {});
 });
 
-// Usuario técnico: apps de Odoo que siguen instaladas.
-const admin = await session(browser, "/equipo", "admin");
+// Apps de Odoo que siguen instaladas (solo para admin).
 for (const [name, path] of [
-    ["admin-entrada", "/odoo"],
+    ["admin-inicio-odoo", "/odoo"],
     ["admin-ajustes", "/odoo/settings"],
     ["admin-facturas", "/odoo/action-account.action_move_out_invoice_type"],
     ["admin-discuss", "/odoo/discuss"],
     ["admin-usuarios", "/odoo/action-base.action_res_users"],
-    ["gestor-pedido-nuevo", "/odoo/pedidos/new"],
+    ["admin-pedido-nuevo", "/odoo/pedidos/new"],
 ]) {
     await check(admin, name, go(path));
 }
-// Cuadrícula de apps: solo el usuario técnico en modo desarrollador tiene más de una app.
+// Cuadrícula de apps: solo en modo desarrollador hay más de una app.
 await check(admin, "admin-apps-debug", async (page) => {
     await go("/odoo/pedidos?debug=1")(page);
     await page.click(".pg-nav-apps");
@@ -226,9 +222,8 @@ await check(admin, "admin-apps-debug", async (page) => {
 // Navegador en modo oscuro: Pegote se ve siempre en claro (pegote_brand/models/ir_http.py).
 const darkAnon = await session(browser, null, null, "dark");
 await check(darkAnon, "oscuro-login-equipo", go("/equipo"));
-const darkGestor = await session(browser, "/equipo", "gestor", "dark");
-await check(darkGestor, "oscuro-gestor-entrada");
 const darkAdmin = await session(browser, "/equipo", "admin", "dark");
+await check(darkAdmin, "oscuro-admin-entrada");
 await check(darkAdmin, "oscuro-admin-apps-debug", async (page) => {
     await go("/odoo/pedidos?debug=1")(page);
     await page.click(".pg-nav-apps");

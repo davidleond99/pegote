@@ -10,7 +10,7 @@ class ReportProductionSheet(models.AbstractModel):
 
     @api.model
     def _get_report_values(self, docids, data=None):
-        if not self.env.su and not self.env.user.has_group("pegote_art.group_pegote_agent"):
+        if not self.env.su and not self.env.user.has_group("base.group_user"):
             raise AccessError(self.env._("La ficha de producción es solo del taller."))
         docs = self.env["sale.order"].browse(docids or []).exists()
         docs.check_access("read")

@@ -4,6 +4,8 @@ from odoo.exceptions import UserError
 from odoo.tests import Form, TransactionCase, new_test_user, tagged
 from odoo.tools.safe_eval import safe_eval
 
+from .common import TEAM_GROUPS
+
 
 @tagged("post_install", "-at_install", "pegote")
 class TestOrderViews(TransactionCase):
@@ -12,8 +14,8 @@ class TestOrderViews(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.agent = new_test_user(cls.env, login="pegote_agente_p15", groups="pegote_art.group_pegote_agent")
-        cls.admin = new_test_user(cls.env, login="pegote_admin_p15", groups="pegote_art.group_pegote_admin")
+        cls.agent = new_test_user(cls.env, login="pegote_agente_p15", groups=TEAM_GROUPS)
+        cls.admin = new_test_user(cls.env, login="pegote_admin_p15", groups=TEAM_GROUPS)
         cls.customer = cls.env["res.partner"].create({"name": "Cliente P1.5"})
         cls.tematica = cls.env["pegote.tematica"].create({"name": "Temática P1.5"})
         cls.action = cls.env.ref("pegote_art.action_pegote_orders")
@@ -184,17 +186,15 @@ class TestOrderViews(TransactionCase):
 
     # --- Menús -----------------------------------------------------------------------
 
-    def test_menus_by_role(self):
+    def test_team_menus(self):
         root = self.env.ref("pegote_art.menu_pegote_root")
         orders = self.env.ref("pegote_art.menu_pegote_orders")
         config = self.env.ref("pegote_art.menu_pegote_config")
         simulator = self.env.ref("pegote_art.menu_pegote_simulator")
         Menu = self.env["ir.ui.menu"]
-        agent_menus = Menu.with_user(self.agent)._visible_menu_ids()
-        admin_menus = Menu.with_user(self.admin)._visible_menu_ids()
-        self.assertTrue({root.id, orders.id, simulator.id} <= agent_menus)
-        self.assertNotIn(config.id, agent_menus)
-        self.assertTrue({root.id, orders.id, config.id, simulator.id} <= admin_menus)
+        # Sin roles propios: todo el equipo ve también «Catálogo».
+        menus = Menu.with_user(self.agent)._visible_menu_ids()
+        self.assertTrue({root.id, orders.id, config.id, simulator.id} <= menus)
         # Nombres de la barra lateral del sistema Taller (3c): «Pedidos», «Catálogo» y «Asistente».
         self.assertEqual(orders.with_context(lang="es_ES").name, "Pedidos")
         self.assertEqual(config.with_context(lang="es_ES").name, "Catálogo")

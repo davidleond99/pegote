@@ -9,6 +9,14 @@ EXTRA_MONIGOTE_PRICE = 35.0
 FRAME_PRICES = {"small": 30.0, "medium": 35.0, "large": 40.0, "large_plus": 45.0}
 
 
+# Usuario del equipo: Pegote no tiene roles propios (solo existe «admin», Odoo Enterprise cobra
+# por usuario interno). Son los grupos de Odoo que lleva admin (security/pegote_security.xml).
+TEAM_GROUPS = (
+    "base.group_user,sales_team.group_sale_manager,product.group_product_manager,"
+    "account.group_account_invoice,base.group_partner_manager"
+)
+
+
 def table_price(size, monigotes, frame):
     """Precio esperado según la tabla del cliente."""
     return BASE_PRICES[size] + EXTRA_MONIGOTE_PRICE * (monigotes - 1) + (FRAME_PRICES[size] if frame else 0.0)
@@ -23,8 +31,8 @@ class PegoteCase(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.agent = new_test_user(cls.env, login="pegote_agente_cap", groups="pegote_art.group_pegote_agent")
-        cls.admin = new_test_user(cls.env, login="pegote_admin_cap", groups="pegote_art.group_pegote_admin")
+        cls.agent = new_test_user(cls.env, login="pegote_agente_cap", groups=TEAM_GROUPS)
+        cls.admin = new_test_user(cls.env, login="pegote_admin_cap", groups=TEAM_GROUPS)
         cls.customer = cls.env["res.partner"].create({"name": "Cliente cotizador"})
         cls.env.company.pegote_responsible_id = cls.admin
         cls.env.company.pegote_reservation_hours = 48

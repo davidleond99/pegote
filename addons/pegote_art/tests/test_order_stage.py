@@ -6,6 +6,8 @@ from odoo.tests import TransactionCase, new_test_user, tagged
 
 from odoo.addons.pegote_art.models.sale_order import PEGOTE_STAGE_TRANSITIONS, PEGOTE_STAGES
 
+from .common import TEAM_GROUPS
+
 HAPPY_PATH = ["quote", "pending_payment", "confirmed", "production", "shipped", "done"]
 
 
@@ -14,7 +16,7 @@ class TestOrderStage(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.agent = new_test_user(cls.env, login="pegote_agente_p14", groups="pegote_art.group_pegote_agent")
+        cls.agent = new_test_user(cls.env, login="pegote_agente_p14", groups=TEAM_GROUPS)
         cls.salesman = new_test_user(cls.env, login="vendedor_p14", groups="sales_team.group_sale_salesman")
         cls.customer = cls.env["res.partner"].create({"name": "Cliente P1.4"})
         cls.product = cls.env["product.product"].create({"name": "Pegote Mediano P1.4", "list_price": 230.0})

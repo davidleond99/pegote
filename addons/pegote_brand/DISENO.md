@@ -177,7 +177,8 @@ Ejemplos (QWeb y OWL usan las mismas clases):
 
 - Barra lateral propia (`static/src/webclient/sidebar`): sello + «pegote», menús de la app
   actual (los de Odoo, con sus permisos), «Aplicaciones» si hay más de una y el usuario con su
-  rol al pie. Los roles los registra cada módulo en `pegote_brand.sidebar_roles`.
+  rol al pie. Los roles los registra cada módulo en `pegote_brand.sidebar_roles` (`pegote_art`
+  pone «Administrador» a cualquier usuario interno: Pegote no tiene roles propios).
 - El contenido va en un panel blanco r16 con borde Línea; la barra superior de Odoo se queda con el systray.
 - Barra superior (`static/src/js/systray.js`): solo **Actividades** y el **menú de usuario** (y
   depuración, que Odoo solo pone en modo desarrollador). Fuera el chat interno de Odoo, el nombre

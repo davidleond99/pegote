@@ -15,6 +15,8 @@ from odoo import Command
 from odoo.exceptions import AccessError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
+from .common import TEAM_GROUPS
+
 PNG = base64.b64encode(
     b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
     b"\x00\x00\x00\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82"
@@ -27,8 +29,7 @@ class TestProductionSheet(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.agent = new_test_user(cls.env, login="pegote_agente_p28", groups="pegote_art.group_pegote_agent")
-        cls.salesman = new_test_user(cls.env, login="vendedor_p28", groups="sales_team.group_sale_salesman_all_leads")
+        cls.agent = new_test_user(cls.env, login="pegote_agente_p28", groups=TEAM_GROUPS)
         cls.portal = new_test_user(cls.env, login="portal_p28", groups="base.group_portal")
         cls.customer = cls.env["res.partner"].create(
             {"name": "Lucía Taller", "street": "C/ Lienzo 3", "phone": "600 111 222", "lang": "es_ES"}
@@ -116,18 +117,15 @@ class TestProductionSheet(TransactionCase):
     def test_only_the_workshop_can_print_it(self):
         order = self._order(monigote_ids=[Command.create({"name": "Papá"})])
         action = self.env.ref("pegote_art.action_report_production_sheet")
-        self.assertEqual(action.group_ids, self.env.ref("pegote_art.group_pegote_agent"))
+        self.assertEqual(action.group_ids, self.env.ref("base.group_user"))
         self.assertEqual(action.binding_model_id.model, "sale.order")
-        for user in (self.portal, self.salesman):
-            with self.assertRaisesRegex(AccessError, "taller"):
-                self._html(order, user)
+        with self.assertRaisesRegex(AccessError, "taller"):
+            self._html(order, self.portal)
 
     def test_button_is_on_the_order_form(self):
         # get_view quita el atributo groups si el usuario puede ver el botón.
         view = self.env.ref("pegote_art.view_order_form_production_sheet")
-        self.assertIn('groups="pegote_art.group_pegote_agent"', view.arch)
+        self.assertIn('groups="base.group_user"', view.arch)
         for view_id in (None, self.env.ref("pegote_art.view_order_form_pegote").id):
             arch = self.env["sale.order"].with_user(self.agent).get_view(view_id)["arch"]
             self.assertEqual(len(etree.fromstring(arch).xpath("//header/button[@string='Ficha de producción']")), 1)
-        hidden = self.env["sale.order"].with_user(self.salesman).get_view()["arch"]
-        self.assertFalse(etree.fromstring(hidden).xpath("//header/button[@string='Ficha de producción']"))

@@ -7,7 +7,7 @@ from psycopg2 import IntegrityError
 from psycopg2.errors import LockNotAvailable
 
 from odoo import SUPERUSER_ID, api, fields, sql_db
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import UserError
 from odoo.tests import tagged
 from odoo.tools import mute_logger
 
@@ -340,13 +340,14 @@ class TestCapacity(PegoteCase):
         self.assertIn("capacity", tracked)
         self.assertIn("blocked", tracked)
 
-    def test_agent_reads_load_but_does_not_adjust(self):
+    def test_team_reads_load_and_adjusts(self):
+        """Sin roles propios: cualquiera del equipo ajusta la capacidad y bloquea semanas."""
         week = self.week.with_user(self.agent)
         self.assertEqual(week.free_count, 2)
-        with self.assertRaises(AccessError):
-            week.capacity = 9
-        with self.assertRaises(AccessError):
-            week.action_pegote_block()
+        week.capacity = 9
+        self.assertEqual(week.free_count, 9)
+        week.action_pegote_block()
+        self.assertTrue(week.blocked)
 
     def test_taller_settings(self):
         settings = self.env["pegote.taller.settings"].with_user(self.admin).create({})
@@ -355,8 +356,6 @@ class TestCapacity(PegoteCase):
         settings.action_save()
         self.assertEqual(self.env.company.pegote_week_capacity, 7)
         self.assertEqual(self.env.company.pegote_reservation_hours, 24)
-        with self.assertRaises(AccessError):
-            self.env["pegote.taller.settings"].with_user(self.agent).create({})
 
     def test_views_load(self):
         for view in ("list", "form", "search"):

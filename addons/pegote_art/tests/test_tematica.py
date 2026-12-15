@@ -4,6 +4,8 @@ from odoo import Command
 from odoo.exceptions import AccessError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
+from .common import TEAM_GROUPS
+
 PNG = base64.b64encode(
     b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
     b"\x00\x00\x00\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82"
@@ -15,9 +17,8 @@ class TestTematica(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.agent = new_test_user(cls.env, login="pegote_agente_p13", groups="pegote_art.group_pegote_agent")
-        cls.admin = new_test_user(cls.env, login="pegote_admin_p13", groups="pegote_art.group_pegote_admin")
-        cls.salesman = new_test_user(cls.env, login="vendedor_p13", groups="sales_team.group_sale_salesman_all_leads")
+        cls.agent = new_test_user(cls.env, login="pegote_agente_p13", groups=TEAM_GROUPS)
+        cls.admin = new_test_user(cls.env, login="pegote_admin_p13", groups=TEAM_GROUPS)
         cls.portal = new_test_user(cls.env, login="portal_p13", groups="base.group_portal")
         cls.general_forbidden = cls.env.ref("pegote_art.elemento_fondo_figurativo")
         cls.general_allowed = cls.env.ref("pegote_art.elemento_colores_fondo")
@@ -88,19 +89,17 @@ class TestTematica(TransactionCase):
 
     # --- Permisos --------------------------------------------------------------------
 
-    def test_agent_reads_but_does_not_manage(self):
+    def test_team_reads_and_manages(self):
         tematica = self.tematica.with_user(self.agent)
         self.assertEqual(tematica.name, "Hockey P1.3")
         self.assertTrue(tematica._get_elements("forbidden"))
         self.assertTrue(tematica.image_128)
-        with self.assertRaises(AccessError):
-            tematica.write({"name": "Hockey hielo"})
-        with self.assertRaises(AccessError):
-            self.env["pegote.tematica.elemento"].with_user(self.agent).create(
-                {"name": "Disco", "tematica_id": self.tematica.id}
-            )
-        with self.assertRaises(AccessError):
-            self.general_forbidden.with_user(self.agent).unlink()
+        tematica.write({"name": "Hockey hielo"})
+        self.assertEqual(tematica.name, "Hockey hielo")
+        self.env["pegote.tematica.elemento"].with_user(self.agent).create(
+            {"name": "Disco", "tematica_id": self.tematica.id}
+        )
+        self.general_forbidden.with_user(self.agent).unlink()
 
     def test_admin_manages(self):
         Tematica = self.env["pegote.tematica"].with_user(self.admin)
@@ -112,10 +111,8 @@ class TestTematica(TransactionCase):
         general.unlink()
         tematica.unlink()
 
-    def test_no_pegote_role_has_no_access(self):
-        for user in (self.salesman, self.portal):
-            with self.subTest(user=user.login):
-                with self.assertRaises(AccessError):
-                    self.tematica.with_user(user).read(["name"])
-                with self.assertRaises(AccessError):
-                    self.general_forbidden.with_user(user).read(["name"])
+    def test_portal_has_no_access(self):
+        with self.assertRaises(AccessError):
+            self.tematica.with_user(self.portal).read(["name"])
+        with self.assertRaises(AccessError):
+            self.general_forbidden.with_user(self.portal).read(["name"])
