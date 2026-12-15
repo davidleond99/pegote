@@ -4,8 +4,8 @@
 #   git clone /srv/pegote/repo.git /srv/pegote/<entorno>/app
 #   /srv/pegote/<entorno>/app/scripts/server_init.sh <entorno> <dominio>
 # Crea .env y odoo.conf con secretos aleatorios, la imagen, la base pegote_<entorno> con los
-# módulos de Pegote y los usuarios admin, agente y gestor. Las contraseñas se guardan en
-# /srv/pegote/<entorno>/credenciales.txt (solo root).
+# módulos de Pegote y el usuario admin (único: Odoo Enterprise cobra por usuario interno). Su contraseña
+# se guarda en /srv/pegote/<entorno>/credenciales.txt (solo root).
 set -euo pipefail
 
 main() {
@@ -49,10 +49,8 @@ secret() {
 }
 
 create_database() {
-  local domain="$1" admin agente gestor
+  local domain="$1" admin
   admin="$(secret)"
-  agente="$(secret)"
-  gestor="$(secret)"
 
   docker compose run --rm -T odoo -c /etc/odoo/odoo.conf -d "$DB" --no-http \
     -i pegote_art,pegote_brand --stop-after-init --log-level=warn
@@ -60,7 +58,7 @@ create_database() {
   scripts/modules.sh prune "$DB"
 
   docker compose run --rm -T \
-    -e PEGOTE_DOMAIN="$domain" -e PEGOTE_ADMIN="$admin" -e PEGOTE_AGENTE="$agente" -e PEGOTE_GESTOR="$gestor" \
+    -e PEGOTE_DOMAIN="$domain" -e PEGOTE_ADMIN="$admin" \
     odoo shell -c /etc/odoo/odoo.conf -d "$DB" --no-http --log-level=warn <<'PY'
 import os
 
@@ -69,27 +67,15 @@ ICP.set_param("web.base.url", "https://" + os.environ["PEGOTE_DOMAIN"])
 ICP.set_param("web.base.url.freeze", "True")
 
 env.ref("base.user_admin").write({"password": os.environ["PEGOTE_ADMIN"]})
-Users = env["res.users"].with_context(no_reset_password=True)
-for login, name, group, password in [
-    ("agente", "Agente de prueba", "pegote_art.group_pegote_agent", os.environ["PEGOTE_AGENTE"]),
-    ("gestor", "Administrador de prueba", "pegote_art.group_pegote_admin", os.environ["PEGOTE_GESTOR"]),
-]:
-    Users.create({
-        "login": login, "password": password, "name": name,
-        "lang": "es_ES", "tz": "Europe/Madrid",
-        "group_ids": [(6, 0, [env.ref("base.group_user").id, env.ref(group).id])],
-    })
 env.cr.commit()
 PY
 
   umask 077
   cat >"$BASE/credenciales.txt" <<EOF
 $PEGOTE_ENV · https://$domain/equipo
-admin  $admin
-agente $agente
-gestor $gestor
+admin $admin
 EOF
-  echo "• Base $DB creada. Usuarios y contraseñas en $BASE/credenciales.txt"
+  echo "• Base $DB creada. Usuario y contraseña en $BASE/credenciales.txt"
 }
 
 main "$@"

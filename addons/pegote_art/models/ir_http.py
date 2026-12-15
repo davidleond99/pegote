@@ -14,7 +14,7 @@ class IrHttp(models.AbstractModel):
         """
         info = super().session_info()
         user = self.env.user
-        if not info.get("home_action_id") and user._is_internal() and user.has_group("pegote_art.group_pegote_agent"):
+        if not info.get("home_action_id") and user._is_internal():
             action = self.env.ref(HOME_ACTION, raise_if_not_found=False)
             info["home_action_id"] = action.id if action else False
         return info

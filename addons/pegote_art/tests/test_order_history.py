@@ -4,6 +4,8 @@ from odoo import Command
 from odoo.tests import TransactionCase, new_test_user, tagged
 from odoo.tools import mute_logger
 
+from .common import TEAM_GROUPS
+
 
 @tagged("post_install", "-at_install", "pegote")
 class TestOrderHistory(TransactionCase):
@@ -12,7 +14,7 @@ class TestOrderHistory(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.agent = new_test_user(cls.env, login="pegote_agente_p16", groups="pegote_art.group_pegote_agent")
+        cls.agent = new_test_user(cls.env, login="pegote_agente_p16", groups=TEAM_GROUPS)
         cls.customer = cls.env["res.partner"].create({"name": "Cliente P1.6"})
 
     def _order(self, **values):

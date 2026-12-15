@@ -26,6 +26,8 @@ from odoo.addons.pegote_art.models.sale_order import (
     PEGOTE_STAGES,
 )
 
+from .common import TEAM_GROUPS
+
 # --- Contratos -----------------------------------------------------------------------
 
 # Campos de Pegote (y los estándar imprescindibles) → ¿obligatorio?
@@ -94,119 +96,34 @@ REQUIRED_FIELDS = {
 }
 
 # Rol → operaciones permitidas por modelo: r(ead) w(rite) c(reate) u(nlink).
-# Los registros de prueba son de un cliente con portal y los lleva el agente.
+# Pegote no tiene roles propios: cualquier usuario interno es del equipo (solo existe «admin»,
+# Odoo Enterprise cobra por usuario interno). Los registros de prueba son de un cliente con portal.
+# Lo que el equipo puede hacer en cada modelo de Pegote (security/ir.model.access.csv).
+TEAM_ACCESS = {
+    "pegote.monigote": "rwcu",
+    "pegote.tematica": "rwcu",
+    "pegote.tematica.elemento": "rwcu",
+    "pegote.semana": "rwcu",
+    "pegote.espera": "rwcu",
+    "pegote.conversacion": "rwcu",
+    "pegote.mensaje": "rwcu",
+    "pegote.instagram.evento": "r",  # los escribe el webhook
+    "pegote.escenario": "rwcu",
+    "pegote.escenario.linea": "rwcu",
+    "pegote.prompt": "rwc",  # hay uno solo y no se borra
+    "pegote.conocimiento": "rwcu",
+    "pegote.prompt.version": "rc",  # las versiones publicadas no se tocan
+}
 ACCESS_MATRIX = {
     "sale.order": {
-        "agent": "rwc",  # borrar pedidos: solo Administrador (permiso estándar de Ventas)
-        "admin": "rwcu",
-        "salesman": "c",  # sin rol Pegote solo ve sus propios pedidos
-        "internal": "",
+        "team": "rwcu",
+        "internal": "",  # interno sin los grupos de Ventas que lleva admin
         "portal": "r",  # solo los suyos, y sin modificarlos
         "portal_other": "",
     },
-    "pegote.monigote": {
-        "agent": "rwcu",
-        "admin": "rwcu",
-        "salesman": "",
-        "internal": "",
-        "portal": "",
-        "portal_other": "",
-    },
-    "pegote.tematica": {
-        "agent": "r",
-        "admin": "rwcu",
-        "salesman": "",
-        "internal": "",
-        "portal": "",
-        "portal_other": "",
-    },
-    "pegote.tematica.elemento": {
-        "agent": "r",
-        "admin": "rwcu",
-        "salesman": "",
-        "internal": "",
-        "portal": "",
-        "portal_other": "",
-    },
-    "pegote.semana": {
-        "agent": "r",
-        "admin": "rwcu",
-        "salesman": "",
-        "internal": "",
-        "portal": "",
-        "portal_other": "",
-    },
-    "pegote.espera": {
-        "agent": "rwcu",
-        "admin": "rwcu",
-        "salesman": "",
-        "internal": "",
-        "portal": "",
-        "portal_other": "",
-    },
-    "pegote.conversacion": {
-        "agent": "rwcu",
-        "admin": "rwcu",
-        "salesman": "",
-        "internal": "",
-        "portal": "",
-        "portal_other": "",
-    },
-    "pegote.mensaje": {
-        "agent": "rwcu",
-        "admin": "rwcu",
-        "salesman": "",
-        "internal": "",
-        "portal": "",
-        "portal_other": "",
-    },
-    "pegote.instagram.evento": {
-        "agent": "r",
-        "admin": "r",
-        "salesman": "",
-        "internal": "",
-        "portal": "",
-        "portal_other": "",
-    },
-    "pegote.escenario": {
-        "agent": "rwcu",
-        "admin": "rwcu",
-        "salesman": "",
-        "internal": "",
-        "portal": "",
-        "portal_other": "",
-    },
-    "pegote.escenario.linea": {
-        "agent": "rwcu",
-        "admin": "rwcu",
-        "salesman": "",
-        "internal": "",
-        "portal": "",
-        "portal_other": "",
-    },
-    "pegote.prompt": {
-        "agent": "r",
-        "admin": "rwc",
-        "salesman": "",
-        "internal": "",
-        "portal": "",
-        "portal_other": "",
-    },
-    "pegote.conocimiento": {
-        "agent": "r",
-        "admin": "rwcu",
-        "salesman": "",
-        "internal": "",
-        "portal": "",
-        "portal_other": "",
-    },
-    "pegote.prompt.version": {
-        "agent": "r",
-        "admin": "rc",
-        "salesman": "",
-        "internal": "",
-        "portal": "",
-        "portal_other": "",
+    **{
+        model: {"team": allowed, "internal": allowed, "portal": "", "portal_other": ""}
+        for model, allowed in TEAM_ACCESS.items()
     },
 }
 OPERATIONS = {"r": "read", "w": "write", "c": "create", "u": "unlink"}
@@ -220,14 +137,14 @@ class TestModelRules(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.users = {
-            "agent": new_test_user(cls.env, login="pegote_agente_p17", groups="pegote_art.group_pegote_agent"),
-            "admin": new_test_user(cls.env, login="pegote_admin_p17", groups="pegote_art.group_pegote_admin"),
-            "salesman": new_test_user(cls.env, login="vendedor_p17", groups="sales_team.group_sale_salesman"),
+            "team": new_test_user(cls.env, login="pegote_equipo_p17", groups=TEAM_GROUPS),
             "internal": new_test_user(cls.env, login="interno_p17", groups="base.group_user"),
             "portal": new_test_user(cls.env, login="portal_p17", groups="base.group_portal"),
             "portal_other": new_test_user(cls.env, login="portal_otro_p17", groups="base.group_portal"),
         }
-        cls.agent = cls.users["agent"]
+        cls.agent = cls.users["team"]
+        cls.colleague = new_test_user(cls.env, login="pegote_companero_p17", groups=TEAM_GROUPS)
+        cls.salesman = new_test_user(cls.env, login="vendedor_p17", groups="sales_team.group_sale_salesman")
         cls.customer = cls.users["portal"].partner_id
         cls.product = cls.env["product.product"].create({"name": "Pegote Mediano P1.7", "list_price": 230.0})
         cls.tematica = cls.env["pegote.tematica"].create(
@@ -405,7 +322,7 @@ class TestModelRules(TransactionCase):
     # --- Transiciones por rol ------------------------------------------------------------
 
     def test_team_walks_the_whole_lifecycle(self):
-        for role in ("agent", "admin"):
+        for role in ("team",):
             with self.subTest(role=role):
                 user = self.users[role]
                 order = self._new_order(user=user)
@@ -415,7 +332,7 @@ class TestModelRules(TransactionCase):
                 self.assertEqual(order.state, "sale")
 
     def test_team_cancels_and_reopens(self):
-        for role in ("agent", "admin"):
+        for role in ("team",):
             with self.subTest(role=role):
                 order = self._new_order(user=self.users[role]).with_user(self.users[role])
                 order.pegote_stage = "cancelled"
@@ -424,9 +341,10 @@ class TestModelRules(TransactionCase):
                 self.assertEqual(order.state, "draft")
 
     def test_others_cannot_change_stage(self):
+        others = {**self.users, "salesman": self.salesman}
         for role in ("salesman", "internal", "portal", "portal_other"):
             with self.subTest(role=role), self.assertRaises(AccessError):
-                self.order.with_user(self.users[role]).write({"pegote_stage": "quote"})
+                self.order.with_user(others[role]).write({"pegote_stage": "quote"})
         self.assertEqual(self.order.pegote_stage, "inquiry")
 
     def test_portal_cannot_confirm_by_stage(self):
@@ -443,7 +361,7 @@ class TestModelRules(TransactionCase):
         """En el formulario de Pegote no está el «Confirmar» estándar: se saltaría la tabla de
         etapas y el hueco de la semana. A mano se confirma con la barra de etapas."""
         form = self.env.ref("pegote_art.view_order_form_pegote").id
-        for role in ("agent", "admin"):
+        for role in ("team",):
             with self.subTest(role=role):
                 arch = etree.fromstring(self.order.with_user(self.users[role]).get_view(form)["arch"])
                 buttons = arch.xpath("//header/button[@name='action_confirm']")
@@ -468,7 +386,9 @@ class TestModelRules(TransactionCase):
 
     def test_access_matrix_matches_real_operations(self):
         """La matriz se cumple también al operar, no solo al preguntar."""
-        for role in ("agent", "salesman", "portal"):
+        # Un interno sin los grupos de Ventas no lee el pedido del que cuelga cada monigote:
+        # aquí solo se comparan el equipo (lo que lleva admin) y el portal.
+        for role in ("team", "portal"):
             user = self.users[role]
             for model in ("sale.order", "pegote.monigote", "pegote.tematica"):
                 record = self.records[model].with_user(user)
@@ -480,12 +400,12 @@ class TestModelRules(TransactionCase):
                             record.read(["display_name"])
 
     def test_agent_sees_every_order(self):
-        other = self._new_order(user_id=self.users["admin"].id)
+        other = self._new_order(user_id=self.colleague.id)
         orders = self.env["sale.order"].with_user(self.agent).search([("id", "in", (self.order | other).ids)])
         self.assertEqual(orders, self.order | other)
 
     def test_salesman_sees_only_own_orders(self):
-        salesman = self.users["salesman"]
+        salesman = self.salesman
         own = self._new_order(user_id=salesman.id)
         orders = self.env["sale.order"].with_user(salesman).search([("id", "in", (self.order | own).ids)])
         self.assertEqual(orders, own)

@@ -3,13 +3,13 @@
     <menuitem id="menu_pegote_root"
         name="Pegote"
         web_icon="pegote_art,static/description/icon.png"
-        groups="group_pegote_agent"
+        groups="base.group_user"
         sequence="5">
         <menuitem id="menu_pegote_inbox" name="Conversaciones" action="action_pegote_inbox_open" sequence="5"/>
         <menuitem id="menu_pegote_orders" name="Pedidos" action="action_pegote_orders" sequence="10"/>
         <menuitem id="menu_pegote_semana" name="Semanas" action="action_pegote_semana" sequence="20"/>
         <menuitem id="menu_pegote_simulator" name="Asistente" action="action_pegote_simulator_open" sequence="100"/>
-        <menuitem id="menu_pegote_config" name="Catálogo" groups="group_pegote_admin" sequence="90">
+        <menuitem id="menu_pegote_config" name="Catálogo" sequence="90">
             <menuitem id="menu_pegote_prices" name="Precios" action="action_pegote_prices" sequence="5"/>
             <menuitem id="menu_pegote_tematica" name="Temáticas" action="action_pegote_tematica" sequence="10"/>
             <menuitem id="menu_pegote_tematica_elemento_general"

@@ -1,5 +1,7 @@
 from odoo.tests import HttpCase, new_test_user, tagged
 
+from .common import TEAM_GROUPS
+
 
 @tagged("post_install", "-at_install", "pegote")
 class TestBackoffice(HttpCase):
@@ -8,11 +10,9 @@ class TestBackoffice(HttpCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.agent = new_test_user(cls.env, login="pegote_agente_bo", groups="pegote_art.group_pegote_agent")
-        cls.admin = new_test_user(cls.env, login="pegote_admin_bo", groups="pegote_art.group_pegote_admin")
-        cls.technical = new_test_user(
-            cls.env, login="pegote_tecnico_bo", groups="base.group_system,pegote_art.group_pegote_admin"
-        )
+        cls.agent = new_test_user(cls.env, login="pegote_agente_bo", groups=TEAM_GROUPS)
+        cls.admin = new_test_user(cls.env, login="pegote_admin_bo", groups=TEAM_GROUPS)
+        cls.technical = new_test_user(cls.env, login="pegote_tecnico_bo", groups="base.group_system," + TEAM_GROUPS)
         cls.home_action = cls.env.ref("pegote_art.action_pegote_orders")
 
     def _apps(self, user):

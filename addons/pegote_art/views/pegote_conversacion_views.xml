@@ -21,7 +21,7 @@
                     <field name="channel" invisible="1"/>
                     <field name="scenario_id" invisible="1"/>
                     <div class="pg-sim-layout">
-                    <div class="pg-sim-settings" groups="pegote_art.group_pegote_admin">
+                    <div class="pg-sim-settings">
                         <field name="bot_active" invisible="1"/>
                         <field name="handoff_payment" invisible="1"/>
                         <field name="handoff_new_theme" invisible="1"/>

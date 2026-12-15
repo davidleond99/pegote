@@ -7,7 +7,7 @@ al modelo.
 """
 
 from odoo.exceptions import AccessError, UserError, ValidationError
-from odoo.tests import tagged
+from odoo.tests import new_test_user, tagged
 
 from odoo.addons.pegote_art.services import engine, escalation
 from odoo.addons.pegote_art.services.prompt import (
@@ -166,19 +166,16 @@ class TestPrompt(PegoteCase):
         with self.assertRaises(UserError):
             version.unlink()
 
-    def test_agent_reads_the_prompt_and_cannot_change_it(self):
+    def test_only_the_team_changes_the_prompt(self):
+        """Sin roles propios: el equipo lo cambia; un usuario de portal ni lo lee."""
         style = self.env.ref("pegote_art.conocimiento_estilo")
         self.assertIn("figurativ", style.with_user(self.agent).body)
+        self.assertIn("Publicar versión", self._arch(self.agent))
+        portal = new_test_user(self.env, login="portal_prompt", groups="base.group_portal")
         with self.assertRaises(AccessError):
-            self.prompt.with_user(self.agent).write({"signature": "No"})
+            self.prompt.with_user(portal).read(["signature"])
         with self.assertRaises(UserError):
-            self.prompt.with_user(self.agent).action_publish()
-        conversation = self.env["pegote.conversacion"].with_user(self.agent).create({})
-        with self.assertRaises(AccessError):
-            conversation.prompt_signature = "No"
-        arch = self._arch(self.agent)
-        self.assertNotIn("Publicar versión", arch)
-        self.assertIn("Escribe como si fueras un cliente", arch)
+            self.prompt.with_user(portal)._check_editor()
 
     def test_admin_screen_shows_signature_and_knowledge(self):
         arch = self._arch(self.admin)

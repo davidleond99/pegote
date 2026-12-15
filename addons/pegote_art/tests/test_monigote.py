@@ -7,6 +7,8 @@ from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, new_test_user, tagged
 from odoo.tools import mute_logger
 
+from .common import TEAM_GROUPS
+
 PNG = base64.b64encode(
     b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
     b"\x00\x00\x00\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82"
@@ -18,9 +20,8 @@ class TestMonigote(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.agent = new_test_user(cls.env, login="pegote_agente_p12", groups="pegote_art.group_pegote_agent")
-        cls.admin = new_test_user(cls.env, login="pegote_admin_p12", groups="pegote_art.group_pegote_admin")
-        cls.salesman = new_test_user(cls.env, login="vendedor_p12", groups="sales_team.group_sale_salesman_all_leads")
+        cls.agent = new_test_user(cls.env, login="pegote_agente_p12", groups=TEAM_GROUPS)
+        cls.admin = new_test_user(cls.env, login="pegote_admin_p12", groups=TEAM_GROUPS)
         cls.portal = new_test_user(cls.env, login="portal_p12", groups="base.group_portal")
         cls.customer = cls.env["res.partner"].create({"name": "Cliente P1.2"})
         cls.product = cls.env["product.product"].create({"name": "Pegote Mediano", "list_price": 230.0})
@@ -230,13 +231,6 @@ class TestMonigote(TransactionCase):
             f"{order.name} · Monigote 1 · Papá · 1.png",
         )
         monigote.unlink()
-
-    def test_salesman_without_pegote_role_has_no_access(self):
-        order = self._order(monigote_ids=[Command.create({"name": "Papá"})])
-        with self.assertRaises(AccessError):
-            order.monigote_ids.with_user(self.salesman).read(["name"])
-        with self.assertRaises(AccessError):
-            self.env["pegote.monigote"].with_user(self.salesman).create({"order_id": order.id})
 
     def test_portal_has_no_access(self):
         order = self._order(

@@ -77,9 +77,9 @@ class PegotePrompt(models.Model):
         return prompt
 
     def _check_editor(self):
-        if self.env.su or self.env.user.has_group("pegote_art.group_pegote_admin"):
+        if self.env.su or self.env.user._is_internal():
             return
-        raise UserError(self.env._("Solo un administrador puede cambiar el asistente."))
+        raise UserError(self.env._("Solo el equipo puede cambiar el asistente."))
 
     def _draft_differs(self):
         self.ensure_one()

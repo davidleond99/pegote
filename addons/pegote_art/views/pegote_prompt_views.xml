@@ -8,8 +8,7 @@
         <field name="arch" type="xml">
             <form string="Conocimiento" class="o_pegote_prompt" create="false" delete="false">
                 <header>
-                    <button name="action_publish" type="object" string="Publicar versión" class="pg-btn-dark"
-                        groups="pegote_art.group_pegote_admin"/>
+                    <button name="action_publish" type="object" string="Publicar versión" class="pg-btn-dark"/>
                     <button name="action_open_versions" type="object" string="Versiones" class="btn-secondary"/>
                 </header>
                 <sheet>
@@ -66,8 +65,7 @@
         <field name="arch" type="xml">
             <form string="Versión" create="false" edit="false" delete="false">
                 <header>
-                    <button name="action_restore" type="object" string="Volver a este borrador" class="btn-secondary"
-                        groups="pegote_art.group_pegote_admin"/>
+                    <button name="action_restore" type="object" string="Volver a este borrador" class="btn-secondary"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
